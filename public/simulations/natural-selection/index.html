@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Natural selection simulation</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#000000,#f2f2f2);--soft:light-dark(#4a4a4a,#bdbdbd);--prompt:light-dark(#fbe3d6,#3b2a20);--key:light-dark(#e5f9de,#1f3320);--red:light-dark(#c00000,#ff6b6b);--blue:light-dark(#156082,#5fb7e0);--line:light-dark(#000000,#e0e0e0);--muted:light-dark(#d9d9d9,#3a3a3a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 48px}
+h1{font-size:40px;font-weight:400;line-height:1.1;margin:0 0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:flex-end;justify-content:space-between;margin-bottom:16px}
+.top p{margin:0;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button,.ctl button,.env button{font:inherit;font-size:17px;min-height:44px;padding:8px 18px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;border-radius:0}
+.tabs button[aria-pressed=true],.env button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+</style>
+<div class="top">
+  <div>
+    <h1>Natural selection, one generation at a time</h1>
+    <p>Pick an example, then press <b>Next step</b>.</p>
+  </div>
+  <div class="tabs" role="group" aria-label="Example">
+    <button id="t-moths" aria-pressed="true">Peppered moths</button>
+    <button id="t-rabbits" aria-pressed="false">Rabbits in snow</button>
+    <button id="t-bacteria" aria-pressed="false">Bacteria and antibiotic</button>
+  </div>
+</div>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.scene{width:100%;height:auto;display:block;border:2px solid var(--line);background:var(--bg)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:12px 0 0}
+.steps div{padding:10px 12px;border:2px solid var(--line);font-size:15px;line-height:1.25;color:var(--soft)}
+.steps div+div{border-left:none}
+.steps div.on{background:var(--ink);color:var(--bg)}
+.steps b{display:block;font-size:17px}
+.prompt{background:var(--prompt);padding:16px 20px}
+.prompt h2{font-size:22px;margin:0 0 6px}
+.prompt p{margin:0;font-size:19px}
+.think{margin:10px 0 0;color:var(--red);font-weight:700;font-size:18px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+.ctl button.go{background:var(--ink);color:var(--bg)}
+.env{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.env span{font-weight:700;margin-right:4px}
+.count{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.count div{border:2px solid var(--line);padding:8px 10px}
+.count b{display:block;font-size:30px;line-height:1.1}
+.count span{font-size:14px;color:var(--soft)}
+.graph h3{font-size:18px;margin:0 0 6px}
+#chart{width:100%;height:220px;display:block}
+.note{font-size:14px;color:var(--soft);margin:8px 0 0}
+</style>
+<div class="grid">
+  <section aria-label="Simulation">
+    <svg id="scene" class="scene" viewBox="0 0 700 400" role="img" aria-label="The population"></svg>
+    <div class="steps" id="steps">
+      <div><b>Variation</b>Different by chance</div>
+      <div><b>Survival</b>Some survive better</div>
+      <div><b>Breeding</b>Survivors pass it on</div>
+    </div>
+  </section>
+  <section aria-label="Controls and results">
+    <div class="prompt" aria-live="polite">
+      <h2 id="cap-h">Generation 1: variation</h2>
+      <p id="cap"></p>
+      <p class="think" id="think"></p>
+    </div>
+    <div class="ctl">
+      <button class="go" id="next">Next step</button>
+      <button id="play">Play</button>
+      <button id="reset">Start again</button>
+    </div>
+    <div class="env" id="env" role="group" aria-label="Tree colour">
+      <span>Trees:</span>
+      <button id="e-dark" aria-pressed="true">Dark (city)</button>
+      <button id="e-pale" aria-pressed="false">Pale (countryside)</button>
+    </div>
+    <div class="count" id="count"></div>
+    <div class="graph">
+      <h3 id="g-title">Percentage of dark moths</h3>
+      <svg id="chart" role="img" aria-label="Line graph of the percentage with the feature in each generation"></svg>
+      <p class="note">Each run is different because variation and survival happen by chance. Run it again and compare.</p>
+    </div>
+  </section>
+</div>
+</main>
+
+<script>
+{
+const N = 24, COLS = 6, ROWS = 4, MAXG = 15;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const EX = {
+  moths: {
+    a: 'dark moths', b: 'light moths', one: ['dark moth', 'light moth'], start: 4, mut: 0.04,
+    graph: 'Percentage of dark moths',
+    eat: env => t => env === 'dark' ? (t ? 0.15 : 0.6) : (t ? 0.6 : 0.15),
+    s0: g => `The moths are different colours by chance. Some are dark and some are light. Nobody chose their colour.`,
+    s1: (env, ea, eb) => `Birds hunt. On ${env === 'dark' ? 'dark' : 'pale'} trees, ${env === 'dark' ? 'light' : 'dark'} moths are easy to see. Birds ate ${eb} light ${eb === 1 ? 'moth' : 'moths'} and ${ea} dark ${ea === 1 ? 'moth' : 'moths'}.`,
+    s2: (m) => `The survivors breed. Each young moth gets its colour from its parent.${m ? ` By chance, ${m} came out a different colour from its parent.` : ''}`,
+    think: env => env === 'dark' ? 'Predict: will there be more or fewer dark moths next generation?' : 'Predict: what happens to the dark moths on pale trees?'
+  },
+  rabbits: {
+    a: 'white rabbits', b: 'brown rabbits', one: ['white rabbit', 'brown rabbit'], start: 6, mut: 0.04,
+    graph: 'Percentage of white rabbits',
+    eat: () => t => t ? 0.15 : 0.55,
+    s0: () => `The rabbits are different colours by chance. Some have white fur and some have brown fur.`,
+    s1: (env, ea, eb) => `Foxes hunt. Brown rabbits are easy to see on snow. Foxes caught ${eb} brown and ${ea} white.`,
+    s2: (m) => `The survivors breed. Each young rabbit gets its fur colour from its parent.${m ? ` By chance, ${m} came out a different colour from its parent.` : ''}`,
+    think: () => 'Predict: will there be more or fewer white rabbits next generation?'
+  },
+  bacteria: {
+    a: 'resistant', b: 'not resistant', one: ['resistant bacterium', 'bacterium that is not resistant'], start: 2, mut: 0.01,
+    graph: 'Percentage of resistant bacteria',
+    eat: () => t => t ? 0 : 0.9,
+    s0: () => `The bacteria are different by chance. A few are resistant: the antibiotic cannot kill them.`,
+    s1: (env, ea, eb) => `The antibiotic is added. It killed ${eb} bacteria that were not resistant. All ${ea === 0 ? 'the resistant ones' : 'but ' + ea + ' resistant ones'} survived.`,
+    s2: (m) => `The survivors divide to make new bacteria. Each one gets resistance from its parent.${m ? ` By chance, ${m} came out different from its parent.` : ''}`,
+    think: () => 'Predict: what happens when the antibiotic is used again?'
+  }
+};
+
+let ex = 'moths', env = 'dark', pop = [], gen = 1, phase = 0, hist = [], timer = null, last = {};
+
+const spot = i => {
+  const c = i % COLS, r = Math.floor(i / COLS);
+  return { x: 70 + c * 112 + (Math.random() * 24 - 12), y: 62 + r * 92 + (Math.random() * 16 - 8) };
+};
+
+function reset() {
+  stop();
+  const e = EX[ex];
+  pop = Array.from({ length: N }, (_, i) => ({ t: i < e.start, ...spot(0), dead: false, kid: false, mut: false }));
+  pop.sort(() => Math.random() - 0.5);
+  pop.forEach((p, i) => Object.assign(p, spot(i)));
+  gen = 1; phase = 0; hist = [pct()]; last = {};
+  render();
+}
+
+const pct = () => Math.round(100 * pop.filter(p => p.t).length / pop.length);
+
+function step() {
+  const e = EX[ex];
+  if (phase === 0) {
+    const f = e.eat(env);
+    pop.forEach(p => { p.kid = false; p.mut = false; p.dead = Math.random() < f(p.t); });
+    if (pop.every(p => p.dead)) pop[Math.floor(Math.random() * N)].dead = false;
+    last.ea = pop.filter(p => p.dead && p.t).length;
+    last.eb = pop.filter(p => p.dead && !p.t).length;
+    phase = 1;
+  } else if (phase === 1) {
+    const alive = pop.filter(p => !p.dead);
+    let m = 0;
+    pop.forEach((p, i) => {
+      if (!p.dead) return;
+      const parent = alive[Math.floor(Math.random() * alive.length)];
+      let t = parent.t, mt = false;
+      if (Math.random() < e.mut) { t = !t; mt = true; m++; }
+      Object.assign(p, { t, dead: false, kid: true, mut: mt });
+    });
+    last.m = m;
+    phase = 2;
+    hist.push(pct());
+  } else {
+    if (gen >= MAXG) { stop(); return; }
+    gen++; phase = 0;
+    pop.forEach(p => { p.kid = false; p.mut = false; });
+  }
+  render();
+}
+
+/* ---------- drawing ---------- */
+const MOTH = 'M0,-4C-18,-34 -60,-30 -56,-4C-54,12 -22,14 0,6ZM0,-4C18,-34 60,-30 56,-4C54,12 22,14 0,6ZM0,6C-16,14 -40,26 -32,40C-24,48 -8,34 0,18ZM0,6C16,14 40,26 32,40C24,48 8,34 0,18Z';
+const moth = (p) => `<g transform="translate(${p.x},${p.y}) scale(0.5)" stroke="#000" stroke-width="4" stroke-linejoin="round"><path d="${MOTH}" fill="${p.t ? '#262626' : '#ffffff'}"/><path d="M-2,-12C-6,-24 -12,-30 -18,-34M2,-12C6,-24 12,-30 18,-34" fill="none"/><ellipse cx="0" cy="6" rx="5" ry="20" fill="#000"/></g>`;
+const rabbit = (p) => { const f = p.t ? '#ffffff' : '#8a6a4f'; return `<g transform="translate(${p.x - 10},${p.y + 22}) scale(0.48)" stroke="#000" stroke-width="5" stroke-linejoin="round"><ellipse cx="-22" cy="-70" rx="9" ry="30" fill="${f}" transform="rotate(-12 -22 -70)"/><ellipse cx="-4" cy="-72" rx="9" ry="30" fill="${f}" transform="rotate(10 -4 -72)"/><circle cx="62" cy="-20" r="12" fill="${f}"/><ellipse cx="22" cy="-16" rx="44" ry="32" fill="${f}"/><circle cx="-16" cy="-38" r="24" fill="${f}"/><circle cx="-24" cy="-42" r="4" fill="#000" stroke="none"/></g>`; };
+const bact = (p, i) => `<rect x="${p.x - 26}" y="${p.y - 12}" width="52" height="24" rx="12" fill="${p.t ? '#c0504d' : '#ffffff'}" stroke="#000" stroke-width="2.5" transform="rotate(${(i * 37) % 180 - 90} ${p.x} ${p.y})"/>`;
+
+function backdrop() {
+  if (ex === 'moths') {
+    const bark = env === 'dark' ? '#5a5a5a' : '#e4ddd0', grain = env === 'dark' ? '#444' : '#cbbfa8';
+    let s = `<rect width="700" height="400" fill="${bark}"/>`;
+    for (let x = 40; x < 700; x += 70) s += `<path d="M${x},0 C${x - 12},120 ${x + 12},260 ${x},400" stroke="${grain}" stroke-width="3" fill="none"/>`;
+    return s;
+  }
+  if (ex === 'rabbits') {
+    let s = `<rect width="700" height="400" fill="#f4f8fb"/>`;
+    [[30, 20], [210, 40], [400, 15], [600, 30], [660, 210], [20, 300]].forEach(([x, y]) => s += `<g stroke="#9fb3c2" stroke-width="2"><line x1="${x - 7}" y1="${y}" x2="${x + 7}" y2="${y}"/><line x1="${x}" y1="${y - 7}" x2="${x}" y2="${y + 7}"/></g>`);
+    return s;
+  }
+  return `<rect width="700" height="400" fill="#fbf8ec"/><ellipse cx="350" cy="200" rx="345" ry="196" fill="#f3ecd2" stroke="#000" stroke-width="3"/>` +
+    (phase === 1 ? `<ellipse cx="350" cy="200" rx="345" ry="196" fill="#4fa3d1" opacity="0.18"/>` : '');
+}
+
+function render() {
+  const e = EX[ex];
+  const draw = ex === 'moths' ? moth : ex === 'rabbits' ? rabbit : bact;
+  let s = backdrop();
+  pop.forEach((p, i) => {
+    s += `<g opacity="${p.dead ? 0.35 : 1}">${draw(p, i)}</g>`;
+    if (p.dead) s += `<path d="M${p.x - 22},${p.y - 22} L${p.x + 22},${p.y + 22} M${p.x + 22},${p.y - 22} L${p.x - 22},${p.y + 22}" stroke="#e00000" stroke-width="6" stroke-linecap="round"/>`;
+    if (p.kid) s += `<circle cx="${p.x + 26}" cy="${p.y - 26}" r="9" fill="${p.mut ? '#0f9ed5' : '#ffd23f'}" stroke="#000" stroke-width="2"/>`;
+  });
+  const label = ex === 'moths' ? (env === 'dark' ? 'Dark trees in a city' : 'Pale trees in the countryside') : ex === 'rabbits' ? 'Snow' : 'Dish of bacteria' + (phase === 1 ? ' with antibiotic' : '');
+  s += `<rect x="8" y="370" width="${label.length * 9.2 + 20}" height="24" fill="#ffffff" stroke="#000" stroke-width="1.5"/><text x="18" y="388" font-family="Arial" font-size="16" fill="#000">${label}</text>`;
+  if (phase === 2) s += `<g font-family="Arial" font-size="15" fill="#000"><rect x="440" y="370" width="252" height="24" fill="#ffffff" stroke="#000" stroke-width="1.5"/><circle cx="456" cy="382" r="7" fill="#ffd23f" stroke="#000" stroke-width="1.5"/><text x="468" y="387">new</text><circle cx="516" cy="382" r="7" fill="#0f9ed5" stroke="#000" stroke-width="1.5"/><text x="528" y="387">new and different</text></g>`;
+  $('scene').innerHTML = s;
+  $('scene').setAttribute('aria-label', `${pop.filter(p => p.t).length} ${e.a} and ${pop.filter(p => !p.t).length} ${e.b}`);
+
+  const names = ['variation', ex === 'bacteria' ? 'antibiotic' : 'hunting', ex === 'bacteria' ? 'dividing' : 'breeding'];
+  $('cap-h').textContent = `Generation ${gen}: ${names[phase]}`;
+  $('cap').textContent = phase === 0 ? e.s0(gen) : phase === 1 ? e.s1(env, last.ea, last.eb) : e.s2(last.m);
+  $('think').textContent = phase === 0 ? e.think(env) : phase === 2 ? `Now ${pct()}% are ${e.a === 'resistant' ? 'resistant' : e.a}.` : '';
+  [...$('steps').children].forEach((d, i) => d.classList.toggle('on', i === phase));
+  $('next').textContent = phase === 2 ? (gen >= MAXG ? 'Finished' : 'Next generation') : 'Next step';
+  $('next').disabled = phase === 2 && gen >= MAXG;
+
+  const a = pop.filter(p => p.t && !p.dead).length, b = pop.filter(p => !p.t && !p.dead).length;
+  const cap = w => w.charAt(0).toUpperCase() + w.slice(1);
+  $('count').innerHTML = `<div><b>${gen}</b><span>Generation</span></div><div><b>${a}</b><span>${cap(e.a)}</span></div><div><b>${b}</b><span>${cap(e.b)}</span></div>`;
+  $('env').style.display = ex === 'moths' ? '' : 'none';
+  $('g-title').textContent = e.graph;
+  chart();
+}
+
+function chart() {
+  const svg = $('chart'), W = svg.clientWidth || 400, H = 220, L = 44, R = 12, T = 10, B = 34;
+  const x = g => L + (g - 1) * (W - L - R) / (MAXG - 1), y = v => T + (100 - v) * (H - T - B) / 100;
+  const ink = css('--ink') || '#000', mut = css('--muted') || '#ddd', blue = css('--blue') || '#156082';
+  let s = '';
+  [0, 50, 100].forEach(v => s += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${mut}"/><text x="${L - 8}" y="${y(v) + 5}" text-anchor="end" font-size="13" fill="${ink}">${v}%</text>`);
+  [1, 5, 10, 15].forEach(g => s += `<text x="${x(g)}" y="${H - 14}" text-anchor="middle" font-size="13" fill="${ink}">${g}</text>`);
+  s += `<text x="${(L + W - R) / 2}" y="${H - 1}" text-anchor="middle" font-size="13" fill="${ink}">Generation</text>`;
+  s += `<line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" stroke="${ink}"/><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="${ink}"/>`;
+  const pts = hist.map((v, i) => `${x(i + 1)},${y(v)}`).join(' ');
+  s += `<polyline points="${pts}" fill="none" stroke="${blue}" stroke-width="3"/>`;
+  hist.forEach((v, i) => s += `<circle cx="${x(i + 1)}" cy="${y(v)}" r="4.5" fill="${blue}"/>`);
+  const lv = hist[hist.length - 1];
+  s += `<text x="${Math.min(x(hist.length) + 8, W - R - 34)}" y="${Math.max(y(lv) - 8, 14)}" font-size="14" font-weight="700" fill="${ink}">${lv}%</text>`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = s;
+}
+const ro = new ResizeObserver(chart); ro.observe($('chart'));
+
+function stop() { clearInterval(timer); timer = null; $('play').textContent = 'Play'; }
+function play() {
+  if (timer) return stop();
+  $('play').textContent = 'Pause';
+  timer = setInterval(() => { if (phase === 2 && gen >= MAXG) return stop(); step(); }, 1100);
+}
+
+['moths', 'rabbits', 'bacteria'].forEach(k => $('t-' + k).addEventListener('click', () => {
+  ex = k;
+  ['moths', 'rabbits', 'bacteria'].forEach(j => $('t-' + j).setAttribute('aria-pressed', j === k));
+  reset();
+}));
+['dark', 'pale'].forEach(k => $('e-' + k).addEventListener('click', () => {
+  env = k;
+  ['dark', 'pale'].forEach(j => $('e-' + j).setAttribute('aria-pressed', j === k));
+  render();
+}));
+$('next').addEventListener('click', () => { stop(); step(); });
+$('play').addEventListener('click', play);
+$('reset').addEventListener('click', reset);
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' && !/INPUT|TEXTAREA/.test(e.target.tagName)) { stop(); step(); } });
+
+reset();
+}
+</script>
+</body>
+</html>

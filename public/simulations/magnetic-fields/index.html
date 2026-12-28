@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magnetic fields simulator</title>
+<style>
+:root{color-scheme:light;--bg:#ffffff;--ink:#000000;--soft:#3d3d3d;--fill:#fbe3d6;--key:#e5f9de;--blue:#156082;--sky:#0f9ed5;--red:#d00000;--orange:#e97132;--copper:#b5652b;--core:#8b9096;--clip:#7b8590;--line:#cfcfcf}
+:root[data-theme=dark]{color-scheme:dark;--bg:#11161b;--ink:#f3f3f3;--soft:#c9c9c9;--fill:#3b2a20;--key:#1e3320;--blue:#64b6e0;--sky:#3fc0f0;--red:#ff5c5c;--orange:#f08a52;--copper:#d98a4c;--core:#9aa1a8;--clip:#b8c0c8;--line:#3a4148}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#11161b;--ink:#f3f3f3;--soft:#c9c9c9;--fill:#3b2a20;--key:#1e3320;--blue:#64b6e0;--sky:#3fc0f0;--red:#ff5c5c;--orange:#f08a52;--copper:#d98a4c;--core:#9aa1a8;--clip:#b8c0c8;--line:#3a4148}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:17px/1.45 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:400;margin:0}
+h2{font-size:22px;margin:0 0 10px;font-weight:700}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px;padding:24px max(16px,3vw) 12px;max-width:1320px;margin:0 auto}
+.tabs{display:flex;gap:0;border:2px solid var(--ink)}
+.tabs button{min-height:48px;padding:0 22px;border:0;background:var(--bg);cursor:pointer;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header>
+<h1>Magnetic fields simulator</h1>
+<div class="tabs" role="group" aria-label="Choose a magnet">
+<button id="t-bar" aria-pressed="true">Bar magnet</button>
+<button id="t-em" aria-pressed="false">Electromagnet</button>
+</div>
+</header>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:8px max(16px,3vw) 32px;max-width:1320px;margin:0 auto;align-items:start}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;border:1px solid var(--line)}
+canvas{display:block;width:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+.hint{font-size:15px;color:var(--soft);margin:8px 0 0}
+.panel{background:var(--fill);padding:20px 22px;display:flex;flex-direction:column;gap:18px}
+.panel[hidden]{display:none}
+.row{display:flex;flex-direction:column;gap:6px}
+.row label{font-weight:700;display:flex;justify-content:space-between;gap:12px}
+.row output{font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:46px;padding:0 16px;border:2px solid var(--ink);background:var(--bg);cursor:pointer;font-weight:700}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.btn.power{flex:1 1 100%;font-size:20px}
+.btn.power[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:flex;border:2px solid var(--ink)}
+.seg button{flex:1;min-height:44px;border:0;background:var(--bg);cursor:pointer;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.checks{display:grid;gap:4px}
+.checks label{display:flex;align-items:center;gap:10px;min-height:40px;cursor:pointer}
+.checks input{width:22px;height:22px;accent-color:var(--blue)}
+.read{background:var(--bg);padding:14px 16px;display:grid;gap:10px}
+.big{font-size:44px;line-height:1;font-weight:700}
+.meter{height:16px;border:2px solid var(--ink);background:var(--bg)}
+.meter i{display:block;height:100%;width:0;background:var(--blue);transition:width .25s}
+.note{background:var(--key);padding:16px 20px;margin-top:16px}
+.note ul{margin:0;padding-left:22px}
+.note li{margin:4px 0}
+</style>
+<main>
+<div>
+<div class="stage" id="stage"><canvas id="cv" tabindex="0" role="img" aria-label="Magnetic field simulation"></canvas></div>
+<p class="hint">Drag the compass, or click the picture and use the arrow keys to move it.</p>
+<div class="note" id="note-bar">
+<h2>Notice</h2>
+<ul>
+<li>Field lines come out of the north pole and go into the south pole</li>
+<li>The lines are closest together at the poles, so the field is strongest there</li>
+<li>The compass needle’s north end lines up with the field line; far from the magnet it points north, along Earth’s field</li>
+</ul>
+</div>
+<div class="note" id="note-em" hidden>
+<h2>Notice</h2>
+<ul>
+<li>Outside the coil the field has the same shape as a bar magnet’s</li>
+<li>Inside the coil the lines are straight, parallel and evenly spaced: a uniform field</li>
+<li>More turns, more current or an iron core make the field stronger, so more paperclips are picked up</li>
+<li>Reversing the current swaps the north and south poles</li>
+</ul>
+</div>
+</div>
+
+<div>
+<section class="panel" id="p-bar" aria-label="Bar magnet controls">
+<div class="row"><label>Magnet strength</label>
+<div class="seg" id="b-str"><button data-v="1" aria-pressed="false">Weak</button><button data-v="2" aria-pressed="true">Medium</button><button data-v="3" aria-pressed="false">Strong</button></div></div>
+<div class="btns"><button class="btn" id="b-flip">Turn magnet round</button></div>
+<div class="checks">
+<label><input type="checkbox" id="b-lines" checked> Field lines</label>
+<label><input type="checkbox" id="b-arrows" checked> Arrows on field lines</label>
+<label><input type="checkbox" id="b-grid"> Plotting compasses</label>
+<label><input type="checkbox" id="b-shade"> Field strength shading</label>
+</div>
+</section>
+
+<section class="panel" id="p-em" aria-label="Electromagnet controls" hidden>
+<div class="btns"><button class="btn power" id="e-on" aria-pressed="true">Current on</button></div>
+<div class="row"><label for="e-turns">Number of turns <output id="o-turns">30</output></label>
+<input type="range" id="e-turns" min="5" max="50" step="5" value="30"></div>
+<div class="row"><label for="e-cur">Current <output id="o-cur">2.0 A</output></label>
+<input type="range" id="e-cur" min="0" max="5" step="0.5" value="2"></div>
+<div class="btns">
+<button class="btn" id="e-core" aria-pressed="false">Iron core</button>
+<button class="btn" id="e-rev">Reverse current</button>
+</div>
+<div class="read">
+<div><div class="big" id="o-clips">0</div>paperclips picked up</div>
+<div>Strength of electromagnet<div class="meter"><i id="o-meter"></i></div></div>
+</div>
+<div class="checks">
+<label><input type="checkbox" id="e-lines" checked> Field lines</label>
+<label><input type="checkbox" id="e-arrows" checked> Arrows on field lines</label>
+<label><input type="checkbox" id="e-grid"> Plotting compasses</label>
+<label><input type="checkbox" id="e-shade"> Field strength shading</label>
+</div>
+</section>
+</div>
+</main>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), ctx = cv.getContext('2d');
+const LW = 1000, LH = 720;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let mode = 'bar';
+const S = {
+  bar: { flip: false, str: 2, lines: true, arrows: true, grid: false, shade: false },
+  em: { on: true, turns: 30, cur: 2, core: false, rev: false, lines: true, arrows: true, grid: false, shade: false }
+};
+const comp = { bar: { x: 820, y: 170 }, em: { x: 790, y: 300 } };
+let C = {};
+function readCols() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['bg','ink','soft','blue','sky','red','orange','copper','core','clip','line']) C[k] = cs.getPropertyValue('--' + k).trim();
+}
+
+/* ---------- bar magnet model ---------- */
+const MX = 500, MY = 360, MHL = 150, MHH = 36;
+function barCharges() {
+  const nX = S.bar.flip ? MX + MHL - 8 : MX - MHL + 8, sX = S.bar.flip ? MX - MHL + 8 : MX + MHL - 8;
+  const k = [0.5, 1, 2][S.bar.str - 1], out = [];
+  for (let j = 0; j < 5; j++) { const y = MY - 24 + j * 12; out.push([nX, y, k / 5], [sX, y, -k / 5]); }
+  return out;
+}
+let barQ = barCharges();
+function Bbar(x, y) {
+  let bx = 0, by = 0;
+  for (const [qx, qy, q] of barQ) { const dx = x - qx, dy = y - qy, r2 = dx * dx + dy * dy + 1; const f = q / (r2 * Math.sqrt(r2)); bx += f * dx; by += f * dy; }
+  return [bx * 1e5, by * 1e5];
+}
+const inMagnet = (x, y) => Math.abs(x - MX) < MHL && Math.abs(y - MY) < MHH;
+
+/* ---------- electromagnet model ---------- */
+const CX = 470, CY = 290, HL = 125, R = 58;
+let wires = [], soft = 4;
+function emCurrent() { return S.em.on ? S.em.cur : 0; }
+function coreK() { return S.em.core ? 5 : 1; }
+function buildWires() {
+  wires = [];
+  const N = S.em.turns, I = emCurrent() * (S.em.rev ? -1 : 1);
+  soft = 4 + 0.5 * Math.pow(2 * HL / N, 2);
+  for (let i = 0; i < N; i++) { const y = CY - HL + (i + 0.5) * 2 * HL / N; wires.push([CX - R, y, I], [CX + R, y, -I]); }
+}
+function Bem(x, y) {
+  let bx = 0, by = 0;
+  for (const [wx, wy, I] of wires) { const dx = x - wx, dy = y - wy, r2 = dx * dx + dy * dy + soft; bx += I * dy / r2; by -= I * dx / r2; }
+  const k = coreK() * 40; return [bx * k, by * k];
+}
+function strengthEM() { return S.em.turns * emCurrent() * coreK(); }
+function clipsHeld() { return Math.min(20, Math.floor(strengthEM() / 25)); }
+
+/* ---------- field line tracing ---------- */
+function trace(B, x0, y0, dir, stop) {
+  const pts = [[x0, y0]], h = 4; let x = x0, y = y0, len = 0;
+  for (let i = 0; i < 1600; i++) {
+    let [bx, by] = B(x, y), m = Math.hypot(bx, by); if (!m) break;
+    const mx = x + dir * bx / m * h / 2, my = y + dir * by / m * h / 2;
+    [bx, by] = B(mx, my); m = Math.hypot(bx, by); if (!m) break;
+    x += dir * bx / m * h; y += dir * by / m * h; len += h; pts.push([x, y]);
+    if (x < -60 || x > LW + 60 || y < -60 || y > LH + 60) break;
+    const s = stop(x, y, len, x0, y0); if (s) { if (s === 2) pts.push([x0, y0]); break; }
+  }
+  return pts;
+}
+/* nested seed positions: the first n are always kept when n grows */
+function seeds(n) {
+  const f = [0.5];
+  for (let L = 2; f.length < n; L++) {
+    const c = 1 << (L - 2), bits = L - 2;
+    for (let j = 0; j < c && f.length < n; j++) {
+      let r = 0; for (let b = 0; b < bits; b++) if ((j >> b) & 1) r |= 1 << (bits - 1 - b);
+      const a = (2 * r + 1) / (1 << L); f.push(a, 1 - a);
+    }
+  }
+  return f.slice(0, n);
+}
+let lines = [], arrows = [];
+function makeArrows() {
+  arrows = [];
+  for (const p of lines) {
+    let acc = 0, next = 70;
+    for (let i = 1; i < p.length; i++) {
+      const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], d = Math.hypot(dx, dy); acc += d;
+      if (acc >= next) { const [x, y] = p[i]; if (x > 0 && x < LW && y > 0 && y < LH) arrows.push([x, y, dx / d, dy / d]); next += 150; }
+    }
+  }
+}
+function buildBar() {
+  barQ = barCharges();
+  lines = [];
+  const fr = seeds([5, 11, 19][S.bar.str - 1]), n = fr.length, nX = S.bar.flip ? MX + MHL : MX - MHL, out = S.bar.flip ? 1 : -1;
+  const sX = S.bar.flip ? MX - MHL : MX + MHL;
+  const out2 = (p) => { const [x, y] = p[p.length - 1]; return x < -50 || x > LW + 50 || y < -50 || y > LH + 50; };
+  for (let i = 0; i < n; i++) {
+    const a = (-0.5 + fr[i]) * Math.PI * 1.3;
+    const x0 = nX + out * 52 * Math.cos(a), y0 = MY + 52 * Math.sin(a);
+    const p = trace(Bbar, x0, y0, 1, (x, y, len) => len > 20 && inMagnet(x, y) ? 1 : 0);
+    p.unshift([nX - out * 2, MY + Math.max(-30, Math.min(30, (y0 - MY) * 0.6))]);
+    lines.push(p);
+    if (out2(p)) {
+      // the matching line that arrives at the south pole from off-screen
+      const xs = sX - out * 52 * Math.cos(a), ys = MY + 52 * Math.sin(a);
+      const q = trace(Bbar, xs, ys, -1, (x, y, len) => len > 20 && inMagnet(x, y) ? 1 : 0).reverse();
+      q.push([sX + out * 2, MY + Math.max(-30, Math.min(30, (ys - MY) * 0.6))]);
+      lines.push(q);
+    }
+  }
+  makeArrows(); shadeDirty = true;
+}
+function buildEM() {
+  buildWires(); lines = [];
+  const S0 = strengthEM();
+  const fr = S0 <= 0 ? [] : seeds(1 + 2 * Math.min(15, Math.round(0.42 * Math.sqrt(S0)))), n = fr.length;
+  const nearWire = (x, y) => wires.some(([wx, wy]) => Math.abs(x - wx) < 3 && Math.abs(y - wy) < 3);
+  const stop = (x, y, len, x0, y0) => (len > 80 && Math.hypot(x - x0, y - y0) < 6) ? 2 : (nearWire(x, y) ? 1 : 0);
+  for (let i = 0; i < n; i++) {
+    const x0 = CX - R * 0.85 + 2 * R * 0.85 * fr[i];
+    const f = trace(Bem, x0, CY, 1, stop);
+    const closed = f.length > 2 && f[f.length - 1][0] === x0 && f[f.length - 1][1] === CY;
+    if (closed) { lines.push(f); continue; }
+    const b = trace(Bem, x0, CY, -1, stop).reverse();
+    lines.push(b.concat(f.slice(1)));
+  }
+  makeArrows(); shadeDirty = true;
+}
+function rebuild() { mode === 'bar' ? buildBar() : buildEM(); updateReadouts(); describe(); }
+
+/* ---------- shading ---------- */
+const off = document.createElement('canvas'); off.width = 100; off.height = 72;
+const octx = off.getContext('2d'); let shadeDirty = true;
+let refBar = 0, refEM = 0;
+function refs() {
+  const keep = S.bar.str; S.bar.str = 1; barQ = barCharges(); refBar = Math.hypot(...Bbar(MX, MY - 330)); S.bar.str = keep; barQ = barCharges();
+  const kt = S.em.turns, kc = S.em.cur, ko = S.em.on, kk = S.em.core;
+  S.em.turns = 5; S.em.cur = 0.5; S.em.on = true; S.em.core = false; buildWires(); refEM = Math.hypot(...Bem(CX, CY)) / 30;
+  S.em.turns = kt; S.em.cur = kc; S.em.on = ko; S.em.core = kk; buildWires();
+}
+function earth() { return mode === 'bar' ? refBar * 0.6 : refEM * 3; }
+function buildShade() {
+  const img = octx.createImageData(100, 72), B = mode === 'bar' ? Bbar : Bem, ref = mode === 'bar' ? refBar : refEM;
+  const rgb = C.blue.match(/[0-9a-f]{2}/gi).map(h => parseInt(h, 16));
+  for (let j = 0; j < 72; j++) for (let i = 0; i < 100; i++) {
+    const m = Math.hypot(...B(i * 10 + 5, j * 10 + 5));
+    const a = m > 0 ? Math.max(0, Math.min(1, Math.log10(m / ref) / 3.2)) : 0;
+    const o = (j * 100 + i) * 4; img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = a * 150;
+  }
+  octx.putImageData(img, 0, 0); shadeDirty = false;
+}
+
+/* ---------- paperclips ---------- */
+const clips = Array.from({ length: 20 }, (_, i) => {
+  const px = CX - 170 + (i % 10) * 36 + ((i * 37) % 13) - 6, py = 672 + Math.floor(i / 10) * 14 + ((i * 17) % 7);
+  const pa = ((i * 53) % 180) / 180 * Math.PI;
+  return { px, py, pa, x: px, y: py, a: pa, vy: 0 };
+});
+function hangPos(i) {
+  const row = Math.floor(i / 5), col = i % 5, yb = CY + HL + (S.em.core ? 18 : 4);
+  return [CX - 44 + col * 22 + (row % 2 ? 9 : 0), yb + 20 + row * 34, Math.PI / 2 + ((i * 29) % 9 - 4) * 0.04];
+}
+function stepClips() {
+  const n = clipsHeld();
+  clips.forEach((c, i) => {
+    if (i < n) {
+      const [tx, ty, ta] = hangPos(i); const k = reduce ? 1 : 0.16;
+      c.x += (tx - c.x) * k; c.y += (ty - c.y) * k; c.a += (ta - c.a) * k; c.vy = 0;
+    } else {
+      if (reduce) { c.x = c.px; c.y = c.py; c.a = c.pa; return; }
+      if (c.y < c.py - 0.5) { c.vy += 1.1; c.y = Math.min(c.py, c.y + c.vy); c.x += (c.px - c.x) * 0.08; c.a += (c.pa - c.a) * 0.08; }
+      else { c.y = c.py; c.vy = 0; c.x += (c.px - c.x) * 0.2; c.a += (c.pa - c.a) * 0.2; }
+    }
+  });
+}
+function drawClip(c) {
+  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.a); ctx.strokeStyle = C.clip; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-6, 2.5); ctx.lineTo(10, 2.5); ctx.arc(10, 0, 2.5, Math.PI / 2, -Math.PI / 2, true);
+  ctx.lineTo(-12, -2.5); ctx.arc(-12, 1, 3.5, -Math.PI / 2, Math.PI / 2, true);
+  ctx.lineTo(14, 4.5); ctx.arc(14, -0.5, 5, Math.PI / 2, -Math.PI / 2, true); ctx.lineTo(-2, -5.5);
+  ctx.stroke(); ctx.restore();
+}
+
+/* ---------- drawing ---------- */
+function head(x, y, ux, uy, s, col) {
+  ctx.fillStyle = col; ctx.beginPath();
+  ctx.moveTo(x + ux * s, y + uy * s);
+  ctx.lineTo(x - ux * s * 0.6 - uy * s * 0.6, y - uy * s * 0.6 + ux * s * 0.6);
+  ctx.lineTo(x - ux * s * 0.6 + uy * s * 0.6, y - uy * s * 0.6 - ux * s * 0.6);
+  ctx.closePath(); ctx.fill();
+}
+function needle(x, y, len, w, B, fat) {
+  let [bx, by] = B(x, y); by -= earth(); const m = Math.hypot(bx, by); const ux = bx / m, uy = by / m;
+  ctx.fillStyle = C.red; ctx.beginPath(); ctx.moveTo(x + ux * len, y + uy * len); ctx.lineTo(x - uy * w, y + ux * w); ctx.lineTo(x + uy * w, y - ux * w); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = fat ? C.soft : C.soft; ctx.beginPath(); ctx.moveTo(x - ux * len, y - uy * len); ctx.lineTo(x - uy * w, y + ux * w); ctx.lineTo(x + uy * w, y - ux * w); ctx.closePath(); ctx.fill();
+}
+function text(t, x, y, size, col, weight = 700, align = 'center') {
+  ctx.font = `${weight} ${size}px Arial, Helvetica, sans-serif`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y);
+}
+function drawBarMagnet() {
+  const nLeft = !S.bar.flip;
+  ctx.lineWidth = 3; ctx.strokeStyle = C.ink;
+  ctx.fillStyle = nLeft ? C.orange : C.blue; ctx.fillRect(MX - MHL, MY - MHH, MHL, MHH * 2);
+  ctx.fillStyle = nLeft ? C.blue : C.orange; ctx.fillRect(MX, MY - MHH, MHL, MHH * 2);
+  ctx.strokeRect(MX - MHL, MY - MHH, MHL, MHH * 2); ctx.strokeRect(MX, MY - MHH, MHL, MHH * 2);
+  text(nLeft ? 'N' : 'S', MX - MHL / 2, MY + 2, 46, '#ffffff');
+  text(nLeft ? 'S' : 'N', MX + MHL / 2, MY + 2, 46, '#ffffff');
+}
+function drawCoil(front) {
+  const N = S.em.turns;
+  ctx.strokeStyle = C.copper; ctx.lineWidth = Math.max(2, Math.min(5, 140 / N));
+  for (let i = 0; i < N; i++) {
+    const y = CY - HL + (i + 0.5) * 2 * HL / N;
+    ctx.globalAlpha = front ? 1 : 0.45;
+    ctx.beginPath(); ctx.ellipse(CX, y, R, 11, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+function drawEM() {
+  const I = emCurrent(), dir = S.em.rev ? -1 : 1;
+  // leads and power supply
+  const yTop = CY - HL;
+  ctx.strokeStyle = C.copper; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(CX - R, yTop + 2); ctx.lineTo(CX - R, 70); ctx.lineTo(CX - 70, 70); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(CX + R, CY + HL - 2); ctx.lineTo(CX + R + 26, CY + HL - 2); ctx.lineTo(CX + R + 26, 70); ctx.lineTo(CX + 70, 70); ctx.stroke();
+  ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.fillRect(CX - 70, 40, 140, 60); ctx.strokeRect(CX - 70, 40, 140, 60);
+  text(I > 0 ? I.toFixed(1) + ' A' : 'Off', CX, 70, 26, I > 0 ? C.ink : C.soft);
+  text('Power supply', CX, 22, 18, C.soft, 400);
+  drawCoil(false);
+  if (S.em.core) {
+    ctx.fillStyle = C.core; ctx.fillRect(CX - R + 12, yTop - 16, 2 * R - 24, 2 * HL + 16 + 18);
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(CX - R + 12, yTop - 16, 2 * R - 24, 2 * HL + 16 + 18);
+    text('iron core', CX + R + 36, yTop - 8, 16, C.soft, 400, 'left');
+  }
+  drawCoil(true);
+  if (I > 0) {
+    for (const k of [0.15, 0.5, 0.85]) { const y = CY - HL + k * 2 * HL + 11; head(CX + dir * 8, y, dir, 0, 9, C.ink); }
+    text('current', CX + R + 64, CY - HL + 0.15 * 2 * HL + 11, 16, C.soft, 400);
+    // poles
+    const up = Bem(CX, CY)[1] < 0;
+    const lab = (t, y) => { ctx.fillStyle = t === 'N' ? C.orange : C.blue; ctx.beginPath(); ctx.arc(CX - R - 52, y, 22, 0, 7); ctx.fill(); text(t, CX - R - 52, y + 1, 26, '#ffffff'); };
+    lab(up ? 'N' : 'S', yTop + 6); lab(up ? 'S' : 'N', CY + HL - 6);
+  }
+  ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX - 210, 702); ctx.lineTo(CX + 210, 702); ctx.stroke();
+  text('paperclips', CX + 260, 690, 16, C.soft, 400, 'left');
+  clips.forEach(drawClip);
+  if (I <= 0) text('Switch the current on to make a magnetic field', 500, 560, 22, C.soft, 400);
+}
+function drawCompass(B) {
+  const c = comp[mode];
+  ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(c.x, c.y, 36, 0, 7); ctx.fill(); ctx.stroke();
+  needle(c.x, c.y, 30, 7, B, true);
+  ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, 7); ctx.fill();
+}
+function draw() {
+  const B = mode === 'bar' ? Bbar : Bem, st = S[mode];
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = C.bg; ctx.fillRect(0, 0, cv.width, cv.height);
+  const k = cv.width / LW; ctx.setTransform(k, 0, 0, k, 0, 0);
+  const live = mode === 'bar' || emCurrent() > 0;
+  if (st.shade && live) { if (shadeDirty) buildShade(); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, LW, LH); }
+  if (st.lines && live) {
+    ctx.strokeStyle = C.blue; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
+    for (const p of lines) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.stroke(); }
+    if (st.arrows) for (const [x, y, ux, uy] of arrows) head(x, y, ux, uy, 10, C.blue);
+  }
+  if (mode === 'bar') drawBarMagnet(); else drawEM();
+  if (st.grid) {
+    for (let y = 45; y < LH; y += 60) for (let x = 40; x < LW; x += 60) {
+      if (mode === 'bar' && Math.abs(x - MX) < MHL + 16 && Math.abs(y - MY) < MHH + 16) continue;
+      if (mode === 'em' && Math.abs(x - CX) < R + 16 && Math.abs(y - CY) < HL + 30) continue;
+      if (mode === 'em' && y > 640) continue;
+      needle(x, y, 13, 4, B, false);
+    }
+  }
+  drawCompass(B);
+}
+
+/* ---------- loop, size, input ---------- */
+function size() {
+  const w = $('#stage').clientWidth, d = Math.min(2, devicePixelRatio || 1);
+  cv.style.height = (w * LH / LW) + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(w * LH / LW * d);
+}
+const ro = new ResizeObserver(size); ro.observe($('#stage'));
+function frame() { if (mode === 'em') stepClips(); draw(); requestAnimationFrame(frame); }
+
+let dragging = false;
+function toWorld(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * LW, (e.clientY - r.top) / r.height * LH]; }
+cv.addEventListener('pointerdown', e => {
+  const [x, y] = toWorld(e), c = comp[mode];
+  if (Math.hypot(x - c.x, y - c.y) < 60) { dragging = true; cv.setPointerCapture(e.pointerId); cv.classList.add('drag'); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!dragging) return; const [x, y] = toWorld(e), c = comp[mode];
+  c.x = Math.max(36, Math.min(LW - 36, x)); c.y = Math.max(36, Math.min(LH - 36, y));
+});
+const endDrag = () => { dragging = false; cv.classList.remove('drag'); };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('keydown', e => {
+  const c = comp[mode], d = { ArrowLeft: [-12, 0], ArrowRight: [12, 0], ArrowUp: [0, -12], ArrowDown: [0, 12] }[e.key];
+  if (!d) return; e.preventDefault(); c.x = Math.max(36, Math.min(LW - 36, c.x + d[0])); c.y = Math.max(36, Math.min(LH - 36, c.y + d[1]));
+});
+
+function updateReadouts() {
+  $('#o-turns').textContent = S.em.turns;
+  $('#o-cur').textContent = S.em.cur.toFixed(1) + ' A';
+  $('#o-clips').textContent = clipsHeld();
+  $('#o-meter').style.width = Math.min(100, Math.sqrt(strengthEM() / 1250) * 100) + '%';
+  const on = $('#e-on'); on.setAttribute('aria-pressed', S.em.on); on.textContent = S.em.on ? 'Current on' : 'Current off';
+  $('#e-core').setAttribute('aria-pressed', S.em.core);
+}
+function describe() {
+  cv.setAttribute('aria-label', mode === 'bar'
+    ? `Bar magnet with ${S.bar.flip ? 'north pole on the right' : 'north pole on the left'}, field lines running from north to south, and a compass you can move`
+    : `Vertical solenoid with ${S.em.turns} turns, ${emCurrent().toFixed(1)} amps${S.em.core ? ' and an iron core' : ''}, holding ${clipsHeld()} paperclips`);
+}
+function setMode(m) {
+  mode = m;
+  $('#t-bar').setAttribute('aria-pressed', m === 'bar'); $('#t-em').setAttribute('aria-pressed', m === 'em');
+  $('#p-bar').hidden = m !== 'bar'; $('#p-em').hidden = m !== 'em';
+  $('#note-bar').hidden = m !== 'bar'; $('#note-em').hidden = m !== 'em';
+  const h = m === 'bar' ? '#bar-magnet' : '#electromagnet'; if (location.hash !== h) history.replaceState(null, '', h);
+  rebuild();
+}
+$('#t-bar').onclick = () => setMode('bar');
+$('#t-em').onclick = () => setMode('em');
+addEventListener('hashchange', () => setMode(location.hash === '#electromagnet' ? 'em' : 'bar'));
+
+document.querySelectorAll('#b-str button').forEach(b => b.onclick = () => {
+  S.bar.str = +b.dataset.v; document.querySelectorAll('#b-str button').forEach(x => x.setAttribute('aria-pressed', x === b)); rebuild();
+});
+$('#b-flip').onclick = () => { S.bar.flip = !S.bar.flip; rebuild(); };
+for (const [id, key] of [['lines', 'lines'], ['arrows', 'arrows'], ['grid', 'grid'], ['shade', 'shade']]) {
+  $('#b-' + id).onchange = e => { S.bar[key] = e.target.checked; };
+  $('#e-' + id).onchange = e => { S.em[key] = e.target.checked; };
+}
+$('#e-on').onclick = () => { S.em.on = !S.em.on; rebuild(); };
+$('#e-core').onclick = () => { S.em.core = !S.em.core; rebuild(); };
+$('#e-rev').onclick = () => { S.em.rev = !S.em.rev; rebuild(); };
+$('#e-turns').oninput = e => { S.em.turns = +e.target.value; rebuild(); };
+$('#e-cur').oninput = e => { S.em.cur = +e.target.value; rebuild(); };
+
+const themeObs = new MutationObserver(() => { readCols(); shadeDirty = true; });
+themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readCols(); shadeDirty = true; });
+
+readCols(); refs(); size();
+setMode(location.hash === '#electromagnet' ? 'em' : 'bar');
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

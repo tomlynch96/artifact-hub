@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>F = Bqv simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0f14);--ink:light-dark(#0b0b10,#eef0f4);--soft:light-dark(#5b6070,#a3a9b8);--line:light-dark(#dfe2e8,#2a2f3a);--card:light-dark(#f4f6f9,#161a22);--pos:#e0283c;--neg:#2b7bff;--v:#00a862;--f:#f08c00;--cur:light-dark(#7a3cc8,#b88cff);--fld:light-dark(#b4b9c4,#3d4453)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{padding:14px 20px 6px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px}
+h1{font:700 clamp(26px,3.4vw,40px)/1.05 "Space Grotesk",sans-serif;margin:0}
+header p{margin:0;color:var(--soft);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;padding:8px 20px 20px;max-width:1500px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{position:relative;align-self:start;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+canvas{display:block;width:100%;height:min(74vh,720px);min-height:380px;touch-action:none}
+.tag{position:absolute;left:12px;top:10px;font:600 15px Inter,sans-serif;background:color-mix(in srgb,var(--bg) 85%,transparent);padding:4px 10px;border-radius:8px}
+.warn{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:var(--f);color:#111;font-weight:600;padding:6px 12px;border-radius:8px;font-size:14px;display:none}
+aside{display:flex;flex-direction:column;gap:12px}
+.box{background:var(--card);border-radius:12px;padding:12px 14px}
+.row{display:grid;grid-template-columns:70px minmax(0,1fr) 92px;align-items:center;gap:8px;margin:6px 0}
+.row label{font-weight:600}
+.row output{text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+input[type=range]{width:100%;height:32px;accent-color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--f);outline-offset:2px}
+.seg button{flex:1}
+.out{display:grid;gap:8px}
+.out div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.out b{font:700 22px "Space Grotesk",sans-serif}
+.out span{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.out small{grid-column:1/-1;color:var(--soft);font-size:13px;font-variant-numeric:tabular-nums}
+.key{font-size:14px;color:var(--soft);margin:0}
+.key i{font-style:normal;font-weight:700}
+body.game .ex{display:none}.gm{display:none}body.game .gm{display:block}
+.stat{font:700 22px 'Space Grotesk',sans-serif;margin:4px 0}
+#gmsg{font-weight:600;min-height:1.5em;margin:4px 0 0}
+h2{font:700 16px "Space Grotesk",sans-serif;margin:0 0 4px}
+</style>
+</head>
+<body>
+<header>
+<h1>F = Bqv: charged particle in a magnetic field</h1>
+<p>Edexcel 9PH0 points 122 and 134</p>
+</header>
+<main>
+<div class="stage">
+<canvas id="cv" aria-label="Particle moving in a magnetic field"></canvas>
+<div class="tag" id="ftag">B into page</div>
+<div class="warn" id="warn">Particle has left the view. Zoom out or press Relaunch.</div>
+</div>
+<aside>
+<div class="box">
+<div class="seg">
+<button id="play" class="on">Pause</button>
+<button id="reset" class="ex">Relaunch</button>
+<button id="cmp" class="ex">Compare 2v</button><button id="game">Game</button>
+</div>
+<div class="seg ex" id="presets">
+<button data-m="1" data-q="1">Proton</button>
+<button data-m="4" data-q="2">Alpha</button>
+<button data-m="1" data-q="-1">H⁻ ion</button>
+</div>
+</div>
+<div class="box gm">
+<h2>Collect every ★</h2>
+<p class="key">Change m and v, then fire. B = 0.10 T into the page, q = +1e.</p>
+<div class="stat" id="gstat"></div>
+<div class="seg"><button id="fire" class="on">Fire</button><button id="newlv">New level</button></div>
+<p id="gmsg"></p>
+</div>
+<div class="box">
+<div class="row ex"><label for="B">B</label><input id="B" type="range" min="0.02" max="0.5" step="0.01" value="0.1"><output id="Bo"></output></div>
+<div class="seg ex"><button id="into" class="on">⊗ Into page</button><button id="outof">⊙ Out of page</button></div>
+<div class="row ex"><label for="q">|q|</label><input id="q" type="range" min="1" max="3" step="1" value="1"><output id="qo"></output></div>
+<div class="seg ex"><button id="pos" class="on">+ Positive</button><button id="neg">− Negative</button></div>
+<div class="row"><label for="m">m</label><input id="m" type="range" min="1" max="8" step="1" value="1"><output id="mo"></output></div>
+<div class="row"><label for="v">v</label><input id="v" type="range" min="0.5" max="5" step="0.1" value="1.5"><output id="vo"></output></div>
+<div class="row ex"><label for="z">View</label><input id="z" type="range" min="0" max="4" step="1" value="2"><output id="zo"></output></div>
+</div>
+<div class="box out">
+<div><b>F = Bqv</b><span id="F"></span><small id="Fs"></small></div>
+<div><b>r = mv/Bq</b><span id="r"></span><small id="rs"></small></div>
+<div><b>T = 2πm/Bq</b><span id="T"></span><small id="Ts"></small></div>
+</div>
+<div class="box">
+<h2>Fleming's left-hand rule</h2>
+<p class="key"><i>F</i>irst finger: <i>F</i>ield. Se<i>c</i>ond finger: <i>C</i>urrent. Thu<i>m</i>b: <i>M</i>otion (force).<br>
+<span id="curnote"></span><br>F is always at 90° to v and B, so speed stays constant and the path is a circle. θ = 90° here, so sin θ = 1.</p>
+</div>
+</aside>
+</main>
+<script>
+{
+const e=1.6e-19,u=1.66e-27,K=2.2e-7;
+const views=[0.2,0.5,1,2,5];
+const $=i=>document.getElementById(i);
+const S={B:0.1,q:1,sg:1,m:1,v:1.5,z:2,bz:-1,cmp:false,run:true,game:false};
+const G={t:[],shots:0,lv:1,msg:''};let SC=1;
+const cv=$('cv'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,parts=[],last=0;
+const probe=document.createElement('i');probe.hidden=true;document.body.append(probe);
+const sup=n=>String(n).replace(/[-0-9]/g,c=>'⁻⁰¹²³⁴⁵⁶⁷⁸⁹'['-0123456789'.indexOf(c)]);
+const sci=(x,d=2)=>{if(x===0)return'0';const p=Math.floor(Math.log10(Math.abs(x)));const mt=x/10**p;return p>=-2&&p<=3?(+x.toPrecision(d+1)).toString():mt.toFixed(d)+' × 10'+sup(p)};
+const len=x=>x>=1?x.toFixed(2)+' m':x>=0.01?(x*100).toFixed(1)+' cm':(x*1000).toFixed(1)+' mm';
+const phys=()=>{const q=S.q*e,m=S.m*u,v=S.v*1e6;return{q,m,v,F:S.B*q*v,r:m*v/(S.B*q),T:2*Math.PI*m/(S.B*q),w:S.B*q/m}};
+function launch(){
+  const vs=S.cmp?[1,2]:[1];
+  parts=vs.map(k=>({x:0,y:0,vx:1,vy:0,k,trail:[[0,0]]}));
+}
+function resize(){dpr=devicePixelRatio||1;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;draw()}
+const ro=new ResizeObserver(resize);ro.observe(cv);
+function step(dt){
+  const P=phys(),sense=-S.sg*S.bz,KK=S.game?3*K:K;
+  for(const p of parts){
+    if(p.done)continue;
+    const pm=(p.m??S.m)*u,pv=(p.v0??S.v)*1e6,a0=sense*S.B*P.q/pm*KK;
+    const sp=pv*p.k*KK,n=8,h=dt/n;
+    for(let i=0;i<n;i++){
+      const a=a0*h,c=Math.cos(a/2),s=Math.sin(a/2);
+      let mx=p.vx*c-p.vy*s,my=p.vx*s+p.vy*c;
+      p.x+=mx*sp*h;p.y+=my*sp*h;
+      const C=Math.cos(a),Sn=Math.sin(a);
+      [p.vx,p.vy]=[p.vx*C-p.vy*Sn,p.vx*Sn+p.vy*C];
+      p.ang=(p.ang||0)+Math.abs(a);
+      if(S.game){
+        for(const t of G.t)if(!t.got&&Math.hypot(t.x-p.x,t.y-p.y)<22/SC){t.got=1;p.hit=(p.hit||0)+1}
+        if(p.ang>=2*Math.PI){p.done=true;endShot(p);break}
+      }
+    }
+    p.trail.push([p.x,p.y]);if(p.trail.length>1400)p.trail.shift();
+  }
+}
+function arrow(x1,y1,x2,y2,col,w,dash,label){
+  const a=Math.atan2(y2-y1,x2-x1),hd=12+w*1.5;
+  ctx.strokeStyle=col;ctx.fillStyle=col;ctx.lineWidth=w;ctx.setLineDash(dash?[7,6]:[]);
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*hd*0.6,y2-Math.sin(a)*hd*0.6);ctx.stroke();ctx.setLineDash([]);
+  ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-hd*Math.cos(a-0.4),y2-hd*Math.sin(a-0.4));ctx.lineTo(x2-hd*Math.cos(a+0.4),y2-hd*Math.sin(a+0.4));ctx.closePath();ctx.fill();
+  if(label){ctx.font='700 18px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(label,x2+Math.cos(a)*16,y2+Math.sin(a)*16)}
+}
+function draw(){
+  if(!W)return;
+  const ink=getComputedStyle(document.body).color;
+  const col=k=>{probe.style.color=`var(${k})`;return getComputedStyle(probe).color};
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const up=-S.sg*S.bz>0,sc=SC=W/views[S.z],ox=W*0.5,oy=up?H*0.88:H*0.12;
+  const X=x=>ox+x*sc,Y=y=>oy-y*sc;
+  // field symbols
+  const g=46;ctx.strokeStyle=col('--fld');ctx.fillStyle=col('--fld');ctx.lineWidth=2;
+  for(let x=g/2;x<W;x+=g)for(let y=g/2;y<H;y+=g){
+    if(S.bz<0){ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x+6,y+6);ctx.moveTo(x+6,y-6);ctx.lineTo(x-6,y+6);ctx.stroke()}
+    else{ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.stroke();ctx.beginPath();ctx.arc(x,y,2.4,0,7);ctx.fill()}
+  }
+  // scale bar
+  const bar=views[S.z]/5;ctx.strokeStyle=ink;ctx.fillStyle=ink;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(16,H-18);ctx.lineTo(16+bar*sc,H-18);ctx.moveTo(16,H-24);ctx.lineTo(16,H-12);ctx.moveTo(16+bar*sc,H-24);ctx.lineTo(16+bar*sc,H-12);ctx.stroke();
+  ctx.font='600 14px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText(len(bar),20,H-24);
+  if(S.game)G.t.forEach(t=>{if(t.got)return;const x=X(t.x),y=Y(t.y);ctx.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?8:18;ctx.lineTo(x+rr*Math.cos(a),y+rr*Math.sin(a))}ctx.closePath();ctx.fillStyle='#ffc61a';ctx.fill();ctx.strokeStyle=ink;ctx.lineWidth=1.5;ctx.stroke()});
+  // source
+  ctx.fillStyle=col('--soft');ctx.beginPath();ctx.arc(ox,oy,5,0,7);ctx.fill();
+  const P=phys(),pc=S.sg>0?col('--pos'):col('--neg');
+  let off=false;
+  parts.forEach((p,i)=>{
+    const t=p.trail;
+    ctx.lineWidth=p.k>1?2:3;ctx.strokeStyle=pc;
+    for(let j=1;j<t.length;j++){ctx.globalAlpha=(p.k>1?0.5:1)*Math.max(0.08,j/t.length);ctx.beginPath();ctx.moveTo(X(t[j-1][0]),Y(t[j-1][1]));ctx.lineTo(X(t[j][0]),Y(t[j][1]));ctx.stroke()}
+    ctx.globalAlpha=1;
+    const px=X(p.x),py=Y(p.y);
+    if(px<-20||px>W+20||py<-20||py>H+20){off=true;return}
+    const vl=26+P.v*p.k/1e6*12, fx=S.sg*p.vy*S.bz, fy=-S.sg*p.vx*S.bz;
+    const fl=26+Math.min(90,P.F*p.k/3.2e-14*10);
+    arrow(px,py,px+p.vx*vl,py-p.vy*vl,col('--v'),4,false,'v');
+    arrow(px,py,px+fx*fl,py-fy*fl,col('--f'),4,false,'F');
+    if(i===0){const cx=S.sg*p.vx,cy=S.sg*p.vy,bx=px-fx*34,by=py+fy*34;
+      arrow(bx-cx*22,by+cy*22,bx+cx*22,by-cy*22,col('--cur'),3,true,'I')}
+    ctx.fillStyle=pc;ctx.beginPath();ctx.arc(px,py,13,0,7);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='700 18px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(S.sg>0?'+':'−',px,py+1);
+    if(p.k>1){ctx.fillStyle=pc;ctx.font='600 14px Inter,sans-serif';ctx.fillText('2v',px,py-24)}
+  });
+  $('warn').style.display=off&&!S.game?'block':'none';
+  if(S.game&&off)parts.forEach(p=>{if(!p.done){p.done=true;endShot(p)}});
+}
+function level(){
+  G.t=[];G.shots=0;G.msg='';parts=[];
+  const Hm=(H||500)/SC,n=Math.min(2+G.lv,7);let tries=0;
+  while(G.t.length<n&&tries++<2000){
+    const m=1+Math.floor(Math.random()*8),v=(5+Math.floor(Math.random()*46))/10,r=m*v*u*1e6/(0.1*e);
+    if(r<0.06||2*r>Hm*0.82)continue;
+    const f=0.6+Math.random()*5.1,x=r*Math.sin(f),y=r-r*Math.cos(f);
+    if(Math.hypot(x,y)<0.2||Math.abs(x)>views[S.z]/2-0.06||G.t.some(t=>Math.hypot(t.x-x,t.y-y)<0.14))continue;
+    G.t.push({x,y});
+  }
+}
+function endShot(p){
+  const left=G.t.filter(t=>!t.got).length;
+  G.msg=!left?`Level ${G.lv} cleared in ${G.shots} shot${G.shots>1?'s':''}! Press New level.`:p.hit?`${p.hit} collected. ${left} to go.`:'Missed. Is r too big or too small?';
+  if(!left)G.lv++;
+  ui();
+}
+function ui(){
+  document.body.classList.toggle('game',S.game);$('game').classList.toggle('on',S.game);
+  if(S.game){const got=G.t.filter(t=>t.got).length;$('gstat').textContent=`Level ${G.lv} · ★ ${got}/${G.t.length} · Shots ${G.shots}`;$('gmsg').textContent=G.msg}
+  const P=phys();
+  $('Bo').textContent=S.B.toFixed(2)+' T';
+  $('qo').textContent=(S.sg>0?'+':'−')+S.q+'e';
+  $('mo').textContent=S.m+' u';
+  $('vo').textContent=S.v.toFixed(1)+'×10⁶ m/s';
+  $('zo').textContent=views[S.z]+' m wide';
+  $('F').textContent=sci(P.F)+' N';
+  $('Fs').textContent=`${S.B.toFixed(2)} × ${sci(P.q)} × ${sci(P.v)}`;
+  $('r').textContent=len(P.r);
+  $('rs').textContent=`${sci(P.m)} × ${sci(P.v)} ÷ (${S.B.toFixed(2)} × ${sci(P.q)})`;
+  $('T').textContent=sci(P.T*1e9)+' ns';
+  $('Ts').textContent=S.cmp?'Same T for v and 2v: both return to the start together':'Does not depend on v';
+  $('ftag').textContent=S.bz<0?'⊗ B into page':'⊙ B out of page';
+  $('curnote').textContent=S.sg>0?'Positive charge: current I is in the same direction as v.':'Negative charge: current I is opposite to v.';
+  $('into').classList.toggle('on',S.bz<0);$('outof').classList.toggle('on',S.bz>0);
+  $('pos').classList.toggle('on',S.sg>0);$('neg').classList.toggle('on',S.sg<0);
+  $('cmp').classList.toggle('on',S.cmp);
+  $('play').textContent=S.run?'Pause':'Play';$('play').classList.toggle('on',S.run);
+  for(const k of['B','q','m','v','z'])$(k).value=S[k];
+  draw();
+}
+function loop(t){const dt=Math.min(0.05,(t-(last||t))/1000);last=t;if(S.run)step(dt);draw();requestAnimationFrame(loop)}
+for(const k of['B','q','m','v','z'])$(k).addEventListener('input',ev=>{S[k]=+ev.target.value;ui()});
+$('into').onclick=()=>{S.bz=-1;launch();ui()};$('outof').onclick=()=>{S.bz=1;launch();ui()};
+$('pos').onclick=()=>{S.sg=1;launch();ui()};$('neg').onclick=()=>{S.sg=-1;launch();ui()};
+$('play').onclick=()=>{S.run=!S.run;ui()};
+$('reset').onclick=()=>{launch();ui()};
+$('game').onclick=()=>{S.game=!S.game;if(S.game){Object.assign(S,{B:0.1,q:1,sg:1,bz:-1,z:3,cmp:false,run:true});ui();level()}else launch();ui()};
+$('fire').onclick=()=>{if(parts.some(p=>!p.done&&p.m))return;parts=[{x:0,y:0,vx:1,vy:0,k:1,trail:[[0,0]],m:S.m,v0:S.v,ang:0}];G.shots++;G.msg='';ui()};
+$('newlv').onclick=()=>{level();ui()};
+$('cmp').onclick=()=>{S.cmp=!S.cmp;launch();ui()};
+document.querySelectorAll('#presets button').forEach(b=>b.onclick=()=>{S.m=+b.dataset.m;S.q=Math.abs(+b.dataset.q);S.sg=Math.sign(+b.dataset.q);launch();ui()});
+addEventListener('keydown',ev=>{if(ev.key===' '&&ev.target===document.body){ev.preventDefault();S.run=!S.run;ui()}});
+function start(d){Object.assign(S,d&&d.S||{});S.game=false;launch();resize();ui();requestAnimationFrame(loop)}
+window.claude?.hot?.snapshot?.(()=>({S}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>

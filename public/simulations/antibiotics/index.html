@@ -1,0 +1,624 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Antibiotic Resistance Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a lab bench. Petri dish and transport on the left, readouts, controls and chart on the right.
+   The interface is ink on pale green-grey so the only saturated colours are the data: teal cells, magenta resistant cells, violet antibiotic. */
+:root{
+  --font-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;
+  --font-body:'IBM Plex Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  --bg:#ecf0ed;
+  --surface:#f7f9f7;
+  --surface-2:#e0e8e3;
+  --fg:#16231f;
+  --muted:#566660;
+  --line:#c8d2cc;
+
+  --sus:#1d7897;
+  --res:#c1246e;
+  --drug:#5a46c8;
+  --agar:#f0e8c8;
+  --agar-edge:#e0d4a4;
+  --glass:#dfe7e2;
+  --rim:#aab5ae;
+  --dead:#8d8c7b;
+  --edge:rgba(16,40,36,.5);
+  --ring:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1613;--surface:#161f1b;--surface-2:#1f2b26;--fg:#e5eee8;--muted:#9bafa6;--line:#2b3a33;
+    --sus:#5fc1de;--res:#ff7ab4;--drug:#a193ff;--agar:#3b3a23;--agar-edge:#2b2a17;--glass:#1c2722;--rim:#3d4d46;
+    --dead:#74745f;--edge:rgba(0,0,0,.55);--ring:#2b0f1e;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1613;--surface:#161f1b;--surface-2:#1f2b26;--fg:#e5eee8;--muted:#9bafa6;--line:#2b3a33;
+  --sus:#5fc1de;--res:#ff7ab4;--drug:#a193ff;--agar:#3b3a23;--agar-edge:#2b2a17;--glass:#1c2722;--rim:#3d4d46;
+  --dead:#74745f;--edge:rgba(0,0,0,.55);--ring:#2b0f1e;
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:15px/1.55 var(--font-body)}
+button,input,output{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+
+.page{
+  max-width:1120px;margin:0 auto;
+  padding-block:28px 56px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+}
+
+h1,h2,h3{font-family:var(--font-display);font-weight:700;margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(28px,5.2vw,44px);line-height:1.05}
+h2{font-size:19px;line-height:1.2}
+h3{font-size:16px;line-height:1.25}
+p{margin:0}
+.lede{max-width:62ch;color:var(--muted);margin-top:12px;font-size:16px}
+.top{margin-bottom:24px}
+
+.k{font:500 11px/1.2 var(--font-mono);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+
+/* lab layout */
+.lab{display:grid;grid-template-columns:minmax(0,1fr);gap:24px}
+@media (min-width:900px){.lab{grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:36px;align-items:start}}
+.left,.right{min-width:0;display:flex;flex-direction:column;gap:16px}
+.right{gap:22px}
+
+/* dish */
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.glyph{display:block}
+.g-sus{fill:var(--sus);stroke:var(--edge);stroke-width:.8}
+.g-res{fill:var(--res);stroke:var(--edge);stroke-width:.8}
+.g-ring{fill:none;stroke:var(--ring);stroke-width:1.4}
+.dish-wrap{width:100%;aspect-ratio:1;max-width:100%}
+.dish-wrap canvas{display:block;width:100%;height:100%}
+
+/* buttons */
+.transport{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-weight:500;font-size:14px}
+.btn:hover:not([disabled]){border-color:var(--fg)}
+.btn.primary{background:var(--fg);color:var(--bg);border-color:var(--fg);min-width:84px}
+.btn.ghost{background:transparent}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
+.seg button{border:0;background:transparent;color:var(--muted);min-height:42px;padding:0 12px;font-size:13px;font-weight:500;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
+
+/* readouts */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.stats div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.v{font:700 34px/1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--surface-2);margin-top:12px}
+.split i{display:block;height:100%;transition:width .5s ease}
+#splitSus{background:var(--sus)}
+#splitRes{background:var(--res)}
+
+.caption{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;min-height:9.5em}
+.caption h2{margin-bottom:8px}
+.caption p{color:var(--fg);max-width:60ch}
+
+/* settings */
+.settings{display:flex;flex-direction:column}
+.settings>h2,.chart-sec>h2{margin-bottom:6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--line)}
+.row.stack{flex-direction:column;align-items:stretch;gap:6px}
+.row .lbl{display:flex;flex-direction:column;min-width:0}
+.row .lbl small,.hint{color:var(--muted);font-size:13px;line-height:1.4}
+.row .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.row .head output{font:500 14px var(--font-mono);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:28px;margin:0;accent-color:var(--fg);cursor:pointer}
+.switch{flex:none;width:46px;height:26px;border-radius:13px;border:1px solid var(--line);background:var(--surface-2);padding:2px;cursor:pointer;display:flex;align-items:center}
+.switch span{display:block;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .18s ease,background .18s}
+.switch[aria-checked="true"]{background:var(--fg);border-color:var(--fg)}
+.switch[aria-checked="true"] span{transform:translateX(20px);background:var(--bg)}
+
+/* chart */
+.chart-sec .hint{margin-bottom:8px}
+#chart svg{display:block;width:100%;height:auto}
+.grid{stroke:var(--line);stroke-width:1;fill:none}
+.tick{fill:var(--muted);font:11px var(--font-mono)}
+.band{fill:var(--drug);opacity:.14}
+.ln{fill:none;stroke-width:2.25;stroke-linejoin:round;stroke-linecap:round}
+.ln.s{stroke:var(--sus)}.ln.r{stroke:var(--res)}
+.ar{stroke:none;opacity:.13}
+.ar.s{fill:var(--sus)}.ar.r{fill:var(--res)}
+.dot{stroke:var(--bg);stroke-width:2}
+.dot.s{fill:var(--sus)}.dot.r{fill:var(--res)}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:13px;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:8px}
+.key i{display:block;width:18px;height:3px;border-radius:2px}
+.key i.s{background:var(--sus)}.key i.r{background:var(--res)}
+.key i.d{height:12px;background:var(--drug);opacity:.25}
+
+/* lower sections */
+.lower{margin-top:44px;display:flex;flex-direction:column;gap:40px}
+.lower>section>h2{margin-bottom:6px}
+.sub{color:var(--muted);max-width:62ch;margin-bottom:16px}
+.exps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.exp{display:flex;flex-direction:column;gap:8px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;min-width:0}
+.exp:hover{border-color:var(--fg)}
+.exp .t{font:700 16px/1.25 var(--font-display)}
+.exp .d{color:var(--muted);font-size:14px;line-height:1.5}
+.exp .go{margin-top:auto;padding-top:4px;font:500 12px var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.mech{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;border-top:1px solid var(--line);padding-top:18px}
+.mech p{color:var(--muted);margin-top:6px;font-size:14.5px}
+.myth{margin-top:20px;max-width:66ch;padding-left:14px;border-left:3px solid var(--fg)}
+details{border-top:1px solid var(--line);padding-top:14px;max-width:70ch}
+summary{cursor:pointer;font-weight:600}
+details ul{margin:10px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+details li+li{margin-top:6px}
+
+@media (prefers-reduced-motion: reduce){
+  .split i,.switch span{transition:none}
+}
+</style>
+
+<main class="page">
+  <header class="top">
+    <h1>Antibiotic resistance simulator</h1>
+    <p class="lede">A colony shares a petri dish. A few cells carry a gene that protects them from the antibiotic. Step through each round and watch who survives and who passes the gene on.</p>
+  </header>
+
+  <div class="lab">
+    <section class="left" aria-label="Petri dish">
+      <div class="legend">
+        <span><svg class="glyph" viewBox="0 0 28 12" width="28" height="12" aria-hidden="true"><rect class="g-sus" x="1" y="1" width="26" height="10" rx="5"/></svg>Susceptible</span>
+        <span><svg class="glyph" viewBox="0 0 28 12" width="28" height="12" aria-hidden="true"><rect class="g-res" x="1" y="1" width="26" height="10" rx="5"/><circle class="g-ring" cx="14" cy="6" r="2.6"/></svg>Resistant, ring marks the gene</span>
+      </div>
+      <div class="dish-wrap" id="dishWrap"><canvas id="dish" role="img" aria-label="Petri dish with bacteria"></canvas></div>
+      <div class="transport">
+        <button type="button" class="btn primary" id="btnPlay">Play</button>
+        <button type="button" class="btn" id="btnStep">Next: expose to antibiotic</button>
+        <button type="button" class="btn ghost" id="btnReset">Reset</button>
+        <div class="seg" role="group" aria-label="Speed">
+          <button type="button" data-speed="1800" aria-pressed="false">Slow</button>
+          <button type="button" data-speed="1100" aria-pressed="true">Normal</button>
+          <button type="button" data-speed="500" aria-pressed="false">Fast</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="right" aria-label="Readouts and controls">
+      <div>
+        <div class="stats">
+          <div><span class="k">Round</span><span class="v" id="vGen">0</span></div>
+          <div><span class="k">Cells alive</span><span class="v" id="vN">150</span></div>
+          <div><span class="k">Resistant</span><span class="v" id="vShare">1%</span></div>
+        </div>
+        <div class="split" aria-hidden="true"><i id="splitSus"></i><i id="splitRes"></i></div>
+      </div>
+
+      <div class="caption" aria-live="polite">
+        <h2 id="capTitle"></h2>
+        <p id="capBody"></p>
+      </div>
+
+      <div class="settings">
+        <h2>Conditions</h2>
+        <div class="row">
+          <div class="lbl"><span id="abLbl">Antibiotic</span><small>Applied at the start of each round. Switch it off at any time.</small></div>
+          <button type="button" class="switch" id="abSw" role="switch" aria-checked="true" aria-labelledby="abLbl"><span></span></button>
+        </div>
+        <div class="row stack">
+          <div class="head"><label for="dose">Dose</label><output id="doseOut" for="dose">70%</output></div>
+          <input type="range" id="dose" min="0" max="100" step="5" value="70">
+          <p class="hint">Higher doses kill more susceptible cells each round.</p>
+        </div>
+        <div class="row stack">
+          <div class="head"><label for="mut">Mutation chance per division</label><output id="mutOut" for="mut">0.5%</output></div>
+          <input type="range" id="mut" min="0" max="3" step="0.1" value="0.5">
+          <p class="hint">Real cells mutate about once in a billion divisions. This is exaggerated so a small dish shows it.</p>
+        </div>
+        <div class="row stack">
+          <div class="head"><label for="startRes">Resistant cells at the start</label><output id="startOut" for="startRes">2 of 150</output></div>
+          <input type="range" id="startRes" min="0" max="10" step="1" value="2">
+          <p class="hint">Changing this resets the dish.</p>
+        </div>
+        <div class="row">
+          <div class="lbl"><span id="plLbl">Plasmid sharing</span><small>Resistant cells pass the gene to a neighbour without dividing.</small></div>
+          <button type="button" class="switch" id="plSw" role="switch" aria-checked="false" aria-labelledby="plLbl"><span></span></button>
+        </div>
+      </div>
+
+      <div class="chart-sec">
+        <h2>Cells alive each round</h2>
+        <p class="hint">Shaded bands mark rounds with antibiotic. The dips are the kill step, the climbs are division.</p>
+        <div id="chart"></div>
+        <div class="key">
+          <span><i class="s"></i>Susceptible</span>
+          <span><i class="r"></i>Resistant</span>
+          <span><i class="d"></i>Antibiotic present</span>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div class="lower">
+    <section aria-labelledby="expH">
+      <h2 id="expH">Try an experiment</h2>
+      <p class="sub">Each one sets the conditions and resets the dish. Press Play to run it.</p>
+      <div class="exps">
+        <button type="button" class="exp" data-preset="full">
+          <span class="t">High dose every round</span>
+          <span class="d">Susceptible cells collapse. The few resistant cells fill the space they leave.</span>
+          <span class="go">Set up this run</span>
+        </button>
+        <button type="button" class="exp" data-preset="none">
+          <span class="t">No antibiotic at all</span>
+          <span class="d">Resistance gives no advantage and costs the cell energy, so the resistant share slowly falls.</span>
+          <span class="go">Set up this run</span>
+        </button>
+        <button type="button" class="exp" data-preset="zero">
+          <span class="t">No resistance anywhere</span>
+          <span class="d">With no resistant cell and no mutation, the antibiotic clears the dish. Then raise the mutation chance and run it again.</span>
+          <span class="go">Set up this run</span>
+        </button>
+        <button type="button" class="exp" data-preset="plasmid">
+          <span class="t">Plasmid sharing</span>
+          <span class="d">Resistant cells hand the gene to neighbours that never mutated, so resistance spreads faster than division alone.</span>
+          <span class="go">Set up this run</span>
+        </button>
+      </div>
+    </section>
+
+    <section aria-labelledby="mechH">
+      <h2 id="mechH">How resistance builds up</h2>
+      <div class="mech">
+        <div><h3>Variation</h3><p>Cells in a colony are not identical. A few carry a gene that blocks the drug, for example by making an enzyme that breaks it down or a pump that removes it.</p></div>
+        <div><h3>Selection</h3><p>The antibiotic kills susceptible cells. Resistant cells survive because of the gene they already had.</p></div>
+        <div><h3>Reproduction</h3><p>Survivors divide, and every daughter cell inherits the gene. With competitors gone, the resistant lineage fills the dish.</p></div>
+        <div><h3>Spread</h3><p>Bacteria can also pass resistance genes on small rings of DNA called plasmids, even to other species.</p></div>
+      </div>
+      <p class="myth">The antibiotic does not make cells resistant. Resistant cells arise by chance mutation or by gene transfer, and the drug removes the cells that compete with them.</p>
+    </section>
+
+    <section>
+      <details>
+        <summary>Model assumptions</summary>
+        <ul>
+          <li>Each round has two steps. First the antibiotic is applied, then surviving cells divide.</li>
+          <li>A susceptible cell dies with a chance of up to 97% at full dose. A resistant cell dies with a chance of up to 2%. Both scale with the dose.</li>
+          <li>A susceptible cell divides each round with a 90% chance. A resistant cell divides with a 75% chance, which models the energy cost of carrying resistance.</li>
+          <li>When a susceptible cell divides, its daughter is resistant with the mutation chance you set. Daughters of resistant cells are always resistant.</li>
+          <li>The dish holds 500 cells. Extra cells are removed at random when it is full.</li>
+          <li>With plasmid sharing on, each resistant cell has a 30% chance per round of converting its nearest susceptible neighbour.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var TAU=Math.PI*2, rnd=Math.random;
+var CAP=500, START_N=150;
+var P_DIV_SUS=0.9, P_DIV_RES=0.75, KILL_SUS=0.97, KILL_RES=0.02, P_XFER=0.3, XFER_R2=0.13*0.13;
+var reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+var S={dose:70,mut:0.5,startRes:2,ab:true,plasmid:false,speed:1100,playing:false};
+var cells=[],links=[],hist=[],bands=[];
+var gen=0,phase='expose',last=null,started=false,wave=-99999,timer=0,lastClean=0;
+
+var PRESETS={
+  full:{dose:90,mut:0.5,startRes:2,ab:true,plasmid:false},
+  none:{dose:70,mut:0.5,startRes:6,ab:false,plasmid:false},
+  zero:{dose:80,mut:0,startRes:0,ab:true,plasmid:false},
+  plasmid:{dose:70,mut:0.2,startRes:2,ab:true,plasmid:true}
+};
+
+function mk(x,y,a,res,born){return {x:x,y:y,a:a,res:res,born:born,dead:0,flash:0,ph:rnd()*TAU}}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(rnd()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
+function counts(){var s=0,r=0;for(var i=0;i<cells.length;i++){var c=cells[i];if(c.dead)continue;if(c.res)r++;else s++}return {s:s,r:r}}
+function total(){var c=counts();return c.s+c.r}
+function pt(x){var c=counts();return {x:x,s:c.s,r:c.r}}
+
+/* ---------- model ---------- */
+function reset(){
+  stopPlay();
+  cells=[];links=[];gen=0;last=null;started=false;wave=-99999;
+  phase=S.ab?'expose':'divide';
+  var now=performance.now(),tries=0;
+  while(cells.length<START_N&&tries<30000){
+    tries++;
+    var r=0.88*Math.sqrt(rnd()),t=rnd()*TAU,x=r*Math.cos(t),y=r*Math.sin(t),ok=true;
+    for(var i=0;i<cells.length;i++){var dx=cells[i].x-x,dy=cells[i].y-y;if(dx*dx+dy*dy<0.0036){ok=false;break}}
+    if(ok)cells.push(mk(x,y,rnd()*Math.PI,false,now+rnd()*500));
+  }
+  var idx=shuffle(cells.map(function(_,i){return i}));
+  for(var k=0;k<S.startRes&&k<idx.length;k++){cells[idx[k]].res=true}
+  hist=[pt(0)];bands=[];
+  ui();
+}
+
+function free(x,y,list){
+  for(var i=0;i<list.length;i++){var c=list[i];if(c.dead)continue;var dx=c.x-x,dy=c.y-y;if(dx*dx+dy*dy<0.0025)return false}
+  return true;
+}
+function place(p,live,born){
+  for(var k=0;k<10;k++){
+    var ang,d;
+    if(k<5){ang=p.a+(rnd()<0.5?0:Math.PI)+(rnd()-0.5)*0.6;d=0.065}
+    else{ang=rnd()*TAU;d=0.05+rnd()*0.04}
+    var x=p.x+Math.cos(ang)*d,y=p.y+Math.sin(ang)*d;
+    if(x*x+y*y>0.84)continue;
+    if(free(x,y,live)&&free(x,y,born))return {x:x,y:y,a:p.a+(rnd()-0.5)*0.5};
+  }
+  var a2=rnd()*TAU,x2=p.x+Math.cos(a2)*0.03,y2=p.y+Math.sin(a2)*0.03,rr=Math.sqrt(x2*x2+y2*y2);
+  if(rr>0.91){x2*=0.91/rr;y2*=0.91/rr}
+  return {x:x2,y:y2,a:rnd()*Math.PI};
+}
+
+function doExpose(){
+  var now=performance.now(),d=S.dose/100,ks=0,kr=0,s0=0,r0=0;
+  for(var i=0;i<cells.length;i++){
+    var c=cells[i];if(c.dead)continue;
+    if(c.res){r0++;if(rnd()<KILL_RES*d){c.dead=now+rnd()*350;kr++}}
+    else{s0++;if(rnd()<KILL_SUS*d){c.dead=now+rnd()*350;ks++}}
+  }
+  wave=now;bands.push(gen);
+  last={type:'expose',s0:s0,r0:r0,ks:ks,kr:kr,sAlive:s0-ks,rAlive:r0-kr};
+}
+
+function doDivide(){
+  var now=performance.now(),live=cells.filter(function(c){return !c.dead}),born=[];
+  var nd=0,nm=0,nt=0,nc=0,mut=S.mut/100;
+  for(var i=0;i<live.length;i++){
+    var p=live[i];
+    if(rnd()<(p.res?P_DIV_RES:P_DIV_SUS)){
+      var res=p.res;
+      if(!res&&rnd()<mut){res=true;nm++}
+      var pos=place(p,live,born);
+      var c=mk(pos.x,pos.y,pos.a,res,now+rnd()*300);
+      if(res&&!p.res)c.flash=now+300+rnd()*300;
+      born.push(c);nd++;
+    }
+  }
+  for(var j=0;j<born.length;j++)cells.push(born[j]);
+
+  if(S.plasmid){
+    var al=cells.filter(function(c){return !c.dead});
+    var donors=al.filter(function(c){return c.res});
+    for(var a=0;a<donors.length;a++){
+      if(rnd()>P_XFER)continue;
+      var dn=donors[a],best=null,bd=XFER_R2;
+      for(var b=0;b<al.length;b++){
+        var q=al[b];if(q.res)continue;
+        var dx=q.x-dn.x,dy=q.y-dn.y,d2=dx*dx+dy*dy;
+        if(d2<bd){bd=d2;best=q}
+      }
+      if(best){best.res=true;best.flash=now+200+rnd()*200;links.push({a:dn,b:best,t:now+rnd()*150});nt++}
+    }
+  }
+
+  var alive=cells.filter(function(c){return !c.dead});
+  if(alive.length>CAP){
+    shuffle(alive);
+    for(var m=0;m<alive.length-CAP;m++){alive[m].dead=now+300+rnd()*350;nc++}
+  }
+  last={type:'divide',nd:nd,nm:nm,nt:nt,nc:nc};
+}
+
+function step(){
+  if(total()===0)return;
+  if(phase==='expose'&&!S.ab)phase='divide';
+  if(phase==='expose'){doExpose();phase='divide';hist.push(pt(gen+0.5))}
+  else{doDivide();gen++;phase=S.ab?'expose':'divide';hist.push(pt(gen))}
+  started=true;
+  ui();
+}
+
+function tick(){
+  if(!S.playing)return;
+  step();
+  if(total()===0){stopPlay();ui();return}
+  timer=setTimeout(tick,S.speed);
+}
+function play(){if(S.playing||total()===0)return;S.playing=true;ui();tick()}
+function stopPlay(){S.playing=false;clearTimeout(timer)}
+
+/* ---------- caption ---------- */
+function caption(){
+  var c=counts(),n=c.s+c.r,share=n?Math.round(100*c.r/n):0;
+  if(!started){
+    return {
+      title:'Start: a mixed colony',
+      body:S.startRes>0
+        ? n+' cells share this dish. '+c.r+' carry a resistance gene, marked with a ring. The other '+c.s+' are susceptible. This variation exists before any antibiotic arrives.'
+        : n+' cells share this dish and none carry a resistance gene. The only way resistance can appear is a chance mutation when a cell divides.'
+    };
+  }
+  if(n===0){
+    return {title:'Colony cleared',body:'Every cell has died, so nothing is left to divide. No cell carried resistance that survived the drug. Press Reset to run it again.'};
+  }
+  if(last&&last.type==='expose'){
+    var surv=last.sAlive+last.rAlive,pr=surv?Math.round(100*last.rAlive/surv):0;
+    var b='The antibiotic killed '+last.ks+' of '+last.s0+' susceptible cells and '+last.kr+' of '+last.r0+' resistant cells. ';
+    b+=last.r0>0?('Of the '+surv+' survivors, '+pr+'% carry resistance.'):'No resistant cells were present to survive it.';
+    return {title:'Selection: the antibiotic kills',body:b};
+  }
+  var t='Reproduction: survivors divide';
+  var body=last.nd+' new cells formed. Each daughter inherits its parent’s resistance gene.';
+  if(last.nm)body+=' '+last.nm+(last.nm===1?' daughter cell mutated':' daughter cells mutated')+' and became resistant.';
+  if(last.nt)body+=' Plasmid sharing gave resistance to '+last.nt+(last.nt===1?' neighbouring cell.':' neighbouring cells.');
+  if(last.nc)body+=' '+last.nc+' cells were crowded out because the dish holds '+CAP+'.';
+  if(share>=90)body+=' Resistant cells are now '+share+'% of the colony, so this antibiotic no longer clears it.';
+  else body+=' Resistant cells are '+share+'% of the colony.';
+  if(!S.ab&&c.r>0)body+=' With no antibiotic, resistance gives no advantage and costs energy, so resistant cells divide a little slower.';
+  return {title:t,body:body};
+}
+
+/* ---------- ui ---------- */
+function syncControls(){
+  $('abSw').setAttribute('aria-checked',S.ab?'true':'false');
+  $('plSw').setAttribute('aria-checked',S.plasmid?'true':'false');
+  $('dose').value=S.dose;$('doseOut').textContent=S.dose+'%';
+  $('mut').value=S.mut;$('mutOut').textContent=S.mut.toFixed(1)+'%';
+  $('startRes').value=S.startRes;$('startOut').textContent=S.startRes+' of '+START_N;
+  var btns=document.querySelectorAll('.seg button');
+  for(var i=0;i<btns.length;i++)btns[i].setAttribute('aria-pressed',String(+btns[i].getAttribute('data-speed')===S.speed));
+}
+
+function ui(){
+  var c=counts(),n=c.s+c.r;
+  $('vGen').textContent=gen;
+  $('vN').textContent=n;
+  $('vShare').textContent=n?Math.round(100*c.r/n)+'%':'–';
+  $('splitSus').style.width=n?(100*c.s/n)+'%':'0%';
+  $('splitRes').style.width=n?(100*c.r/n)+'%':'0%';
+  $('btnStep').textContent=(phase==='expose'&&S.ab)?'Next: expose to antibiotic':'Next: cells divide';
+  $('btnStep').disabled=n===0;
+  $('btnPlay').disabled=n===0;
+  $('btnPlay').textContent=S.playing?'Pause':'Play';
+  var cap=caption();
+  $('capTitle').textContent=cap.title;
+  $('capBody').textContent=cap.body;
+  $('dish').setAttribute('aria-label','Petri dish with '+c.s+' susceptible and '+c.r+' resistant bacteria at round '+gen+'.');
+  drawChart();
+}
+
+/* ---------- chart ---------- */
+function drawChart(){
+  var el=$('chart');if(!el)return;
+  var w=Math.max(240,Math.round(el.clientWidth||360)),h=210;
+  var m={l:38,r:14,t:16,b:32},iw=w-m.l-m.r,ih=h-m.t-m.b;
+  var lp=hist[hist.length-1],xmax=Math.max(10,Math.ceil(lp.x)+1);
+  var X=function(x){return m.l+x/xmax*iw},Y=function(v){return m.t+(1-v/CAP)*ih};
+  var g='',i;
+  for(i=0;i<bands.length;i++)g+='<rect class="band" x="'+X(bands[i]).toFixed(1)+'" y="'+m.t+'" width="'+(X(bands[i]+1)-X(bands[i])).toFixed(1)+'" height="'+ih+'"/>';
+  [0,250,500].forEach(function(v){
+    g+='<line class="grid" x1="'+m.l+'" x2="'+(w-m.r)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/>';
+    g+='<text class="tick" x="'+(m.l-6)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+v+'</text>';
+  });
+  var step=xmax>20?5:2;
+  for(var x=0;x<=xmax;x+=step)g+='<text class="tick" x="'+X(x).toFixed(1)+'" y="'+(m.t+ih+16)+'" text-anchor="middle">'+x+'</text>';
+  g+='<text class="tick" x="'+(w-m.r)+'" y="'+(h-3)+'" text-anchor="end">round</text>';
+  g+='<text class="tick" x="'+(w-m.r)+'" y="'+(m.t-5)+'" text-anchor="end">dish full</text>';
+  ['s','r'].forEach(function(k){
+    var d='';
+    for(var j=0;j<hist.length;j++)d+=(j?'L':'M')+X(hist[j].x).toFixed(1)+' '+Y(hist[j][k]).toFixed(1);
+    g+='<path class="ar '+k+'" d="'+d+'L'+X(lp.x).toFixed(1)+' '+Y(0).toFixed(1)+'L'+X(0).toFixed(1)+' '+Y(0).toFixed(1)+'Z"/>';
+    g+='<path class="ln '+k+'" d="'+d+'"/>';
+  });
+  ['s','r'].forEach(function(k){g+='<circle class="dot '+k+'" cx="'+X(lp.x).toFixed(1)+'" cy="'+Y(lp[k]).toFixed(1)+'" r="4.5"/>'});
+  var label='Line chart of cells alive by round. Round '+gen+': '+lp.s+' susceptible, '+lp.r+' resistant.';
+  el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" role="img" aria-label="'+label+'">'+g+'</svg>';
+}
+
+/* ---------- canvas ---------- */
+var cv=$('dish'),cx=cv.getContext('2d'),wrap=$('dishWrap');
+var W=0,U=0,dpr=1;
+function size(){
+  var w=Math.round(wrap.clientWidth);if(!w)return;
+  dpr=Math.min(2,window.devicePixelRatio||1);
+  W=w;cv.width=Math.round(w*dpr);cv.height=Math.round(w*dpr);
+  U=w/2-8;
+}
+function ease(p){return 1-Math.pow(1-p,3)}
+function capsule(L,Wd){
+  var r=Wd/2;
+  cx.beginPath();cx.moveTo(-L/2+r,-r);cx.lineTo(L/2-r,-r);cx.arc(L/2-r,0,r,-Math.PI/2,Math.PI/2);
+  cx.lineTo(-L/2+r,r);cx.arc(-L/2+r,0,r,Math.PI/2,Math.PI*1.5);cx.closePath();
+}
+function drawCell(c,t,C){
+  if(t<c.born)return;
+  var sc=1,alpha=1,fill=c.res?C.res:C.sus,dying=false;
+  var age=t-c.born;if(age<500)sc=0.2+0.8*ease(age/500);
+  if(c.dead&&t>=c.dead){var p=(t-c.dead)/800;if(p>=1)return;alpha=1-p;sc*=1-0.3*p;fill=C.dead;dying=true}
+  var k=reduce?0:1;
+  var x=(c.x+Math.sin(t*0.0006+c.ph)*0.006*k)*U,y=(c.y+Math.cos(t*0.0005+c.ph*1.7)*0.006*k)*U;
+  var a=c.a+Math.sin(t*0.0004+c.ph*2.1)*0.1*k;
+  var Wd=0.03*U*sc,L=Math.max(Wd,0.07*U*sc);
+  cx.save();cx.translate(x,y);cx.rotate(a);cx.globalAlpha=alpha;
+  capsule(L,Wd);cx.fillStyle=fill;cx.fill();
+  cx.lineWidth=Math.max(0.8,U*0.0035);cx.strokeStyle=C.edge;cx.stroke();
+  if(c.res&&!dying){
+    cx.beginPath();cx.arc(0,0,Wd*0.27,0,TAU);cx.lineWidth=Math.max(1,Wd*0.13);cx.strokeStyle=C.ring;cx.stroke();
+  }
+  if(c.flash&&t>=c.flash&&t<c.flash+900&&!dying){
+    var q=(t-c.flash)/900;cx.globalAlpha=(1-q)*0.9;cx.beginPath();cx.arc(0,0,U*(0.03+0.09*q),0,TAU);
+    cx.lineWidth=2;cx.strokeStyle=C.res;cx.stroke();
+  }
+  cx.restore();
+}
+function draw(t){
+  if(!W)return;
+  var cs=getComputedStyle(document.documentElement);
+  var g=function(n){return cs.getPropertyValue(n).trim()};
+  var C={sus:g('--sus'),res:g('--res'),drug:g('--drug'),agar:g('--agar'),agarEdge:g('--agar-edge'),glass:g('--glass'),rim:g('--rim'),dead:g('--dead'),edge:g('--edge'),ring:g('--ring')};
+  cx.setTransform(1,0,0,1,0,0);cx.clearRect(0,0,cv.width,cv.height);
+  cx.setTransform(dpr,0,0,dpr,dpr*W/2,dpr*W/2);
+  cx.globalAlpha=1;
+  cx.beginPath();cx.arc(0,0,U+6,0,TAU);cx.fillStyle=C.glass;cx.fill();cx.lineWidth=1.5;cx.strokeStyle=C.rim;cx.stroke();
+  var gr=cx.createRadialGradient(0,0,U*0.1,0,0,U);gr.addColorStop(0,C.agar);gr.addColorStop(1,C.agarEdge);
+  cx.beginPath();cx.arc(0,0,U,0,TAU);cx.fillStyle=gr;cx.fill();
+  if(S.ab){cx.globalAlpha=0.24*S.dose/100;cx.fillStyle=C.drug;cx.beginPath();cx.arc(0,0,U,0,TAU);cx.fill();cx.globalAlpha=1}
+  var i;
+  for(i=0;i<cells.length;i++)drawCell(cells[i],t,C);
+  for(i=0;i<links.length;i++){
+    var l=links[i],q=(t-l.t)/900;if(q<0||q>1)continue;
+    cx.globalAlpha=(1-q)*0.9;cx.strokeStyle=C.res;cx.lineWidth=1.5;cx.setLineDash([3,3]);
+    cx.beginPath();cx.moveTo(l.a.x*U,l.a.y*U);cx.lineTo(l.b.x*U,l.b.y*U);cx.stroke();cx.setLineDash([]);
+  }
+  var wp=(t-wave)/1000;
+  if(wp>=0&&wp<1){
+    cx.globalAlpha=(1-wp)*0.7;cx.strokeStyle=C.drug;cx.lineWidth=4;
+    cx.beginPath();cx.arc(0,0,U*(1-wp*0.95),0,TAU);cx.stroke();
+  }
+  cx.globalAlpha=1;
+}
+function frame(t){
+  if(t-lastClean>500){
+    cells=cells.filter(function(c){return !c.dead||t<c.dead+900});
+    links=links.filter(function(l){return t<l.t+1000});
+    lastClean=t;
+  }
+  draw(t);
+  requestAnimationFrame(frame);
+}
+
+/* ---------- wiring ---------- */
+$('btnPlay').addEventListener('click',function(){if(S.playing){stopPlay();ui()}else play()});
+$('btnStep').addEventListener('click',function(){stopPlay();step()});
+$('btnReset').addEventListener('click',function(){reset()});
+$('abSw').addEventListener('click',function(){S.ab=!S.ab;syncControls();ui()});
+$('plSw').addEventListener('click',function(){S.plasmid=!S.plasmid;syncControls()});
+$('dose').addEventListener('input',function(e){S.dose=+e.target.value;syncControls()});
+$('mut').addEventListener('input',function(e){S.mut=+e.target.value;syncControls()});
+$('startRes').addEventListener('input',function(e){S.startRes=+e.target.value;syncControls()});
+$('startRes').addEventListener('change',function(){reset()});
+Array.prototype.forEach.call(document.querySelectorAll('.seg button'),function(b){
+  b.addEventListener('click',function(){S.speed=+b.getAttribute('data-speed');syncControls()});
+});
+Array.prototype.forEach.call(document.querySelectorAll('.exp'),function(b){
+  b.addEventListener('click',function(){
+    var p=PRESETS[b.getAttribute('data-preset')];if(!p)return;
+    for(var k in p)S[k]=p[k];
+    syncControls();reset();
+    var r=wrap.getBoundingClientRect();
+    if(r.top<0||r.bottom>window.innerHeight)wrap.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});
+  });
+});
+
+if(window.ResizeObserver){
+  new ResizeObserver(size).observe(wrap);
+  new ResizeObserver(drawChart).observe($('chart'));
+}else{window.addEventListener('resize',function(){size();drawChart()})}
+
+size();syncControls();reset();
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

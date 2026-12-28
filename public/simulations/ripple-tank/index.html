@@ -1,0 +1,405 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Ripple Tank: Point to Plane</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: one column lab bench. Tank on top, stage stepper under it, readout + explanation beside each other, stacking on phones. */
+:root{
+  --bg:#eef2f3; --surface:#ffffff; --fg:#14232a; --muted:#56696f; --line:#d3dde0;
+  --accent:#0f7c86; --accent-ink:#ffffff; --chip:#e2eaec; --warn:#b7672a;
+  --f-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --f-body:"Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#0d1518; --surface:#142024; --fg:#e3edef; --muted:#8ea2a8; --line:#25363c;
+  --accent:#4fc3c9; --accent-ink:#06262a; --chip:#1c2b30; --warn:#e3a066; color-scheme:dark; } }
+:root[data-theme="dark"]{
+  --bg:#0d1518; --surface:#142024; --fg:#e3edef; --muted:#8ea2a8; --line:#25363c;
+  --accent:#4fc3c9; --accent-ink:#06262a; --chip:#1c2b30; --warn:#e3a066; color-scheme:dark; }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.55;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:28px 48px}
+.wrap{max-width:1040px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+header h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.7rem,3.6vw,2.5rem);line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.01em}
+header p{margin:.5rem 0 0;color:var(--muted);max-width:68ch}
+
+.tank{position:relative;border-radius:14px;overflow:hidden;background:#06202b;
+  box-shadow:0 0 0 1px var(--line), 0 14px 40px -18px rgba(5,30,40,.55)}
+.tank canvas{display:block;width:100%;aspect-ratio:408/240;max-width:100%}
+.tank .badge{position:absolute;left:12px;top:10px;font-family:var(--f-mono);font-size:12px;color:#d8f3ee;
+  background:rgba(4,22,30,.6);padding:4px 8px;border-radius:6px;letter-spacing:.02em;pointer-events:none}
+
+.stepper{display:flex;flex-direction:column;gap:8px}
+.stepper .lbl{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.eyebrow{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-family:var(--f-mono);font-size:13px;border:1px solid transparent;background:var(--chip);color:var(--fg);
+  padding:6px 10px;border-radius:999px;cursor:pointer;min-width:42px;font-variant-numeric:tabular-nums}
+.chip:hover{border-color:var(--accent)}
+.chip.lt{opacity:.7}
+.chip.on{background:var(--accent);color:var(--accent-ink);opacity:1}
+.chip:focus-visible,.btn:focus-visible,input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.prog{height:3px;background:var(--chip);border-radius:3px;overflow:hidden}
+.prog i{display:block;height:100%;width:0;background:var(--accent)}
+
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{font-family:var(--f-body);font-size:14px;font-weight:500;border:1px solid var(--line);background:var(--surface);color:var(--fg);
+  padding:8px 14px;border-radius:8px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--surface);color:var(--muted);font:500 13px var(--f-body);padding:8px 11px;cursor:pointer}
+.seg button.on{background:var(--chip);color:var(--fg)}
+.check{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--fg);cursor:pointer;margin-left:4px}
+.check input{accent-color:var(--accent);width:16px;height:16px}
+.spacer{flex:1}
+
+.grid{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+.readout{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:8px}
+.row:last-child{border-bottom:0;padding-bottom:0}
+.row span{color:var(--muted);font-size:13px}
+.row b{font-family:var(--f-mono);font-weight:600;font-variant-numeric:tabular-nums;font-size:15px;text-align:right}
+.state{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--chip)}
+.state.beams{color:var(--warn)} .state.plane{color:var(--accent)}
+.story h2{font-family:var(--f-display);font-weight:700;font-size:1.3rem;margin:0 0 .4rem;text-wrap:balance}
+.story p{margin:0 0 .7rem;max-width:66ch}
+.story .now{min-height:6.5em}
+.note{color:var(--muted);font-size:14px}
+.math{font-family:var(--f-mono);font-size:13.5px;background:var(--chip);padding:1px 6px;border-radius:4px;white-space:nowrap}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>How a line of ripples becomes a plane wave</h1>
+    <p>A ripple tank seen from above. Start with one dipper bobbing in the water, then add more along the same line until they touch, side to side, all the way across the tank. At that point they are a straight bar.</p>
+  </header>
+
+  <div class="tank">
+    <canvas id="cv" aria-label="Ripple tank simulation viewed from above"></canvas>
+    <div class="badge" id="badge">1 dipper</div>
+  </div>
+
+  <div class="stepper">
+    <div class="lbl"><span class="eyebrow">Number of dippers along the line</span><span class="note" id="autoNote">Building up automatically</span></div>
+    <div class="chips" id="chips" role="group" aria-label="Number of dippers"></div>
+    <div class="prog" aria-hidden="true"><i id="prog"></i></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn primary" id="autoBtn" type="button">Pause build-up</button>
+    <button class="btn" id="playBtn" type="button">Freeze water</button>
+    <button class="btn" id="resetBtn" type="button">Restart ripples</button>
+    <div class="seg" role="group" aria-label="Speed">
+      <button type="button" data-s="2">Slow</button><button type="button" data-s="4" class="on">Normal</button><button type="button" data-s="7">Fast</button>
+    </div>
+    <label class="check"><input type="checkbox" id="beams"><span>Show predicted beam directions</span></label>
+  </div>
+
+  <div class="grid">
+    <div class="readout">
+      <div class="row"><span>Dippers</span><b id="rN">1</b></div>
+      <div class="row"><span>Gap between dippers, d</span><b id="rD">–</b></div>
+      <div class="row"><span>Gap ÷ wavelength, d/λ</span><b id="rR">–</b></div>
+      <div class="row"><span>Side beams</span><b id="rB">–</b></div>
+      <div class="row"><span>What you see</span><span class="state" id="rS">Circles</span></div>
+    </div>
+    <div class="story">
+      <h2 id="sTitle">One dipper</h2>
+      <p class="now" id="sText"></p>
+      <p class="note">Why it works: every point the bar touches pushes the water up and down in step, so every point is a source of circular ripples (Huygens' principle). Add up enough circles, all in step and close together, and the curves cancel out sideways and reinforce straight ahead. A side beam needs a direction where neighbouring dippers are a whole wavelength apart in path, <span class="math">d sin θ = mλ</span>. Once <span class="math">d &lt; λ</span>, no such direction exists, so only the straight-ahead plane wave is left.</p>
+      <p class="note">About the simulation: it solves the 2D wave equation on a grid, with sloping beaches at the edges that soak up ripples instead of reflecting them. When there is more than one dipper, the line carries on a short way past the top and bottom of the view and fades out there. This stops the line's ends adding stray ripples to the picture.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- simulation grid ----------
+  const M = 40;                                   // absorbing beach thickness (hidden)
+  const E = 80;                                   // calm water above/below the frame, so the line's ends sit off-screen
+  const SRC_X = M + 6;
+  const VX0 = SRC_X - 14, VX1 = VX0 + 408, VY0 = M + E, VY1 = M + E + 240; // visible window
+  const NX = VX1 + M, NY = VY1 + E + M;
+  const VW = VX1 - VX0, VH = VY1 - VY0;
+  const C2 = 0.25;              // (c dt/dx)^2, c = 0.5 cells/step
+  const PERIOD = 48;            // steps per oscillation
+  const LAMBDA = 0.5 * PERIOD;  // 24 cells
+  const OMEGA = 2 * Math.PI / PERIOD;
+  const CELL_CM = 0.05;         // 1 cell = 0.5 mm, so λ = 1.2 cm (typical ripple tank)
+
+  const N_TOTAL = VH;           // one dipper in every row of the tank = continuous bar
+  const STAGES = [1, 2, 3, 4, 6, 8, 12, 16, 24, 40, 80, 120, N_TOTAL];
+
+  let a = new Float32Array(NX * NY), b = new Float32Array(NX * NY), c = new Float32Array(NX * NY);
+  const damp = new Float32Array(NX * NY);
+  for (let y = 0; y < NY; y++) for (let x = 0; x < NX; x++) {
+    const s = Math.max(M - x, x - (NX - 1 - M), M - y, y - (NY - 1 - M), 0) / M;
+    damp[y * NX + x] = 0.12 * s * s;   // sigma
+  }
+
+  let stageIdx = 0, curN = 1, srcRows = [], srcW = [], tStep = 0, stageSteps = 0, peak = 1e-4;
+  let auto = true, running = true, speed = 4, showBeams = false;
+  const AUTO_STEPS = Math.round((NX - SRC_X) / 0.5) + 620;
+
+  function setSources(n) {
+    curN = n; srcRows = []; srcW = [];
+    if (n === 1) { srcRows.push((VY0 + VY1) >> 1); srcW.push(1); return; }
+    // the line carries on past the edges of the frame, fading out gently, so its ends don't add stray ripples
+    const d = VH / n;
+    for (let i = -Math.ceil(E / d) - 1; (i + 0.5) * d < VH + E; i++) {
+      const y = Math.floor(VY0 + (i + 0.5) * d);
+      if (y < M || y >= NY - M) continue;
+      const out = y < VY0 ? VY0 - y : y >= VY1 ? y - VY1 + 1 : 0;
+      const f = Math.min(1, out / E);
+      srcRows.push(y); srcW.push(Math.cos(f * Math.PI / 2) ** 2);
+    }
+  }
+
+  function resetField() {
+    a.fill(0); b.fill(0); c.fill(0);
+    tStep = 0; stageSteps = 0; peak = 1e-4;
+  }
+
+  function step() {
+    const prev = a, cur = b, next = c;
+    for (let y = 1; y < NY - 1; y++) {
+      let i = y * NX + 1;
+      for (let x = 1; x < NX - 1; x++, i++) {
+        const lap = cur[i - 1] + cur[i + 1] + cur[i - NX] + cur[i + NX] - 4 * cur[i];
+        const sg = damp[i];
+        next[i] = (2 * cur[i] - (1 - sg) * prev[i] + C2 * lap) / (1 + sg);
+      }
+    }
+    // dippers: soft sources, all in phase, gently ramped on over the first period
+    const ramp = Math.min(1, tStep / PERIOD);
+    const s = 0.6 * ramp * Math.sin(OMEGA * tStep);
+    for (let k = 0; k < srcRows.length; k++) next[srcRows[k] * NX + SRC_X] += s * srcW[k];
+    a = cur; b = next; c = prev;
+    tStep++; stageSteps++;
+  }
+
+  // ---------- rendering ----------
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const off = document.createElement('canvas'); off.width = VW; off.height = VH;
+  const octx = off.getContext('2d');
+  const img = octx.createImageData(VW, VH);
+
+  // ripple-tank projection: troughs dark, crests bright (they focus the lamp light)
+  const LUT = new Uint8ClampedArray(256 * 3);
+  const stops = [[0, [4, 22, 32]], [0.45, [22, 88, 102]], [0.7, [86, 170, 176]], [1, [228, 250, 244]]];
+  for (let k = 0; k < 256; k++) {
+    const t = k / 255; let j = 0; while (t > stops[j + 1][0]) j++;
+    const [t0, c0] = stops[j], [t1, c1] = stops[j + 1], f = (t - t0) / (t1 - t0);
+    for (let ch = 0; ch < 3; ch++) LUT[k * 3 + ch] = c0[ch] + (c1[ch] - c0[ch]) * f;
+  }
+
+  function sizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = cv.clientWidth || 800;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(w * dpr * VH / VW);
+  }
+
+  function render() {
+    const u = b;
+    // auto exposure, ignoring the bright spot right at the dippers
+    let mx = 0;
+    for (let y = VY0; y < VY1; y += 2) {
+      const r = y * NX;
+      for (let x = SRC_X + 14; x < VX1; x += 2) { const v = Math.abs(u[r + x]); if (v > mx) mx = v; }
+    }
+    peak = Math.max(mx, peak * 0.992, 1e-4);
+    const g = 1.5 / peak;
+    const d = img.data;
+    let p = 0;
+    for (let y = VY0; y < VY1; y++) {
+      const r = y * NX;
+      for (let x = VX0; x < VX1; x++) {
+        const i = r + x;
+        const v = Math.tanh(u[i] * g);
+        const sl = Math.tanh((u[i + 1] - u[i - 1] + u[i + NX] - u[i - NX]) * g * 1.2);
+        let lum = 0.5 + 0.36 * v + 0.12 * sl;
+        lum = lum < 0 ? 0 : lum > 1 ? 1 : lum;
+        const k = (lum * 255) | 0;
+        d[p++] = LUT[k * 3]; d[p++] = LUT[k * 3 + 1]; d[p++] = LUT[k * 3 + 2]; d[p++] = 255;
+      }
+    }
+    octx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    drawOverlay();
+  }
+
+  function drawOverlay() {
+    const s = cv.width / VW;
+    const px = (SRC_X - VX0 + 0.5) * s;
+    const phase = Math.sin(OMEGA * tStep);
+    const R = Math.max(2.5, 2.1 * s);
+    const n = curN;
+
+    // predicted beam directions
+    if (showBeams && n > 1) {
+      const dCells = N_TOTAL / n, ratio = dCells / LAMBDA;
+      const cy = (NY / 2 - VY0) * s;
+      ctx.save();
+      ctx.setLineDash([6 * s / 2, 6 * s / 2]); ctx.lineWidth = Math.max(1, s * 0.8);
+      const mMax = Math.floor(ratio - 1e-9);
+      for (let m = -mMax; m <= mMax; m++) {
+        const th = Math.asin(m / ratio);
+        ctx.strokeStyle = m === 0 ? 'rgba(255,255,255,.55)' : 'rgba(255,196,140,.8)';
+        ctx.beginPath(); ctx.moveTo(px, cy);
+        ctx.lineTo(px + Math.cos(th) * cv.width * 1.5, cy + Math.sin(th) * cv.width * 1.5); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // the dippers
+    const bob = 0.5 + 0.5 * phase; // 1 = pushed down into the water
+    ctx.save();
+    if (n === N_TOTAL) {
+      const w = R * 1.7;
+      ctx.fillStyle = `rgba(${200 + 40 * bob},${205 + 30 * bob},${210 + 25 * bob},1)`;
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = 6 * s / 2;
+      ctx.fillRect(px - w / 2, 0, w, cv.height);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(40,50,60,.35)';
+      ctx.fillRect(px + w / 2 - w * 0.25, 0, w * 0.25, cv.height);
+    } else {
+      for (const y of srcRows) {
+        if (y < VY0 || y >= VY1) continue;
+        const py = (y - VY0 + 0.5) * s;
+        ctx.beginPath(); ctx.arc(px, py, R * (1.35 + 0.35 * bob), 0, Math.PI * 2);
+        ctx.strokeStyle = `rgba(230,250,245,${0.25 + 0.3 * bob})`; ctx.lineWidth = Math.max(1, s * 0.5); ctx.stroke();
+        ctx.beginPath(); ctx.arc(px, py, R, 0, Math.PI * 2);
+        const gr = ctx.createRadialGradient(px - R * .35, py - R * .35, R * .1, px, py, R);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, `rgb(${120 + 60 * bob},${130 + 55 * bob},${140 + 50 * bob})`);
+        ctx.fillStyle = gr; ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // wavelength scale
+    const lx1 = cv.width - 14 * s, lx0 = lx1 - LAMBDA * s, ly = cv.height - 10 * s;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(230,250,245,.9)'; ctx.fillStyle = 'rgba(230,250,245,.95)'; ctx.lineWidth = Math.max(1, s * 0.6);
+    ctx.beginPath(); ctx.moveTo(lx0, ly); ctx.lineTo(lx1, ly);
+    ctx.moveTo(lx0, ly - 3 * s); ctx.lineTo(lx0, ly + 3 * s); ctx.moveTo(lx1, ly - 3 * s); ctx.lineTo(lx1, ly + 3 * s); ctx.stroke();
+    ctx.font = `600 ${Math.round(6 * s)}px ${getComputedStyle(document.body).getPropertyValue('--f-mono') || 'monospace'}`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+    ctx.fillText(`λ = ${(LAMBDA * CELL_CM).toFixed(1)} cm`, (lx0 + lx1) / 2, ly - 4 * s);
+    ctx.restore();
+  }
+
+  // ---------- UI ----------
+  const $ = id => document.getElementById(id);
+  const chipsEl = $('chips');
+  STAGES.forEach((n, i) => {
+    const bt = document.createElement('button');
+    bt.type = 'button'; bt.className = 'chip'; bt.id = 'stage-' + n;
+    bt.textContent = n === N_TOTAL ? 'Bar' : n;
+    bt.title = n === N_TOTAL ? 'Continuous bar: a dipper at every point' : `${n} dipper${n > 1 ? 's' : ''}`;
+    bt.addEventListener('click', () => { setAuto(false); goStage(i); });
+    chipsEl.appendChild(bt);
+  });
+
+  function describe(n) {
+    const dCells = N_TOTAL / n, ratio = dCells / LAMBDA;
+    const dcm = dCells * CELL_CM;
+    $('rN').textContent = n === N_TOTAL ? `${n} (touching)` : n;
+    $('badge').textContent = n === N_TOTAL ? 'Continuous bar' : `${n} dipper${n > 1 ? 's' : ''}`;
+    const st = $('rS');
+    if (n === 1) {
+      $('rD').textContent = '–'; $('rR').textContent = '–'; $('rB').textContent = 'none';
+      st.textContent = 'Circles'; st.className = 'state';
+      $('sTitle').textContent = 'One dipper';
+      $('sText').textContent = 'A single point dipping in and out of the water. Each dip sends out a ring, so the ripples are circles centred on the dipper. They get fainter as they spread because the same energy is shared around a bigger circle.';
+      return;
+    }
+    $('rD').textContent = `${dcm.toFixed(2)} cm`;
+    $('rR').textContent = ratio.toFixed(2);
+    if (n === N_TOTAL) {
+      $('rB').textContent = 'none'; st.textContent = 'Plane wave'; st.className = 'state plane';
+      $('sTitle').textContent = 'A dipper at every point: a bar';
+      $('sText').textContent = 'The dippers now touch all the way across the tank, so there is no gap left between them. This is exactly what a straight bar is: a line of points all moving up and down together. The waves are straight, parallel lines. A plane wave is just what a continuous line of circular-wave sources adds up to.';
+      return;
+    }
+    const mMax = Math.floor(ratio - 1e-9);
+    if (mMax >= 1) {
+      const angs = []; for (let m = 1; m <= Math.min(mMax, 3); m++) angs.push('±' + Math.round(Math.asin(m / ratio) * 180 / Math.PI) + '°');
+      $('rB').textContent = angs.join(' ') + (mMax > 3 ? ' …' : '');
+      st.textContent = 'Circles + side beams'; st.className = 'state beams';
+      $('sTitle').textContent = `${n} dippers, ${ratio.toFixed(1)} wavelengths apart`;
+      $('sText').textContent = `Each dipper still makes its own circles, and you can pick them out near the line. Further away the circles overlap and interfere. The gap is bigger than one wavelength, so as well as straight ahead, the ripples also reinforce at ${angs.join(', ')}, where neighbouring dippers are a whole number of wavelengths apart. Those are the side beams. Turn on "Show predicted beam directions" to see them.`;
+    } else {
+      $('rB').textContent = 'none'; st.textContent = 'Nearly plane'; st.className = 'state plane';
+      $('sTitle').textContent = `${n} dippers, gap smaller than a wavelength`;
+      $('sText').textContent = `The gap between dippers (${dcm.toFixed(2)} cm) is now less than one wavelength (${(LAMBDA * CELL_CM).toFixed(1)} cm). No sideways direction can make neighbours a whole wavelength apart, so the side beams disappear. The circles merge into straight wavefronts, with only small bumps left right next to the dippers. Keep adding dippers and even those bumps smooth out.`;
+    }
+  }
+
+  function goStage(i) {
+    stageIdx = i;
+    setSources(STAGES[i]);
+    resetField();
+    [...chipsEl.children].forEach((el, k) => { el.classList.toggle('on', k === i); el.classList.toggle('lt', k < i); el.setAttribute('aria-pressed', k === i); });
+    describe(STAGES[i]);
+  }
+
+  function setAuto(on) {
+    auto = on;
+    $('autoBtn').textContent = on ? 'Pause build-up' : 'Build up automatically';
+    $('autoBtn').classList.toggle('primary', on);
+    $('autoNote').textContent = on ? 'Building up automatically' : 'Pick a number, or build up automatically';
+    if (!on) $('prog').style.width = '0';
+  }
+
+  $('autoBtn').addEventListener('click', () => {
+    if (!auto && stageIdx === STAGES.length - 1) goStage(0);
+    setAuto(!auto);
+    if (auto && !running) togglePlay();
+  });
+  function togglePlay() {
+    running = !running;
+    $('playBtn').textContent = running ? 'Freeze water' : 'Resume water';
+  }
+  $('playBtn').addEventListener('click', togglePlay);
+  $('resetBtn').addEventListener('click', () => { resetField(); });
+  document.querySelectorAll('.seg button').forEach(bt => bt.addEventListener('click', () => {
+    speed = +bt.dataset.s;
+    document.querySelectorAll('.seg button').forEach(o => o.classList.toggle('on', o === bt));
+  }));
+  $('beams').addEventListener('change', e => { showBeams = e.target.checked; if (!running) render(); });
+
+  // ---------- loop ----------
+  function frame() {
+    if (running) {
+      for (let k = 0; k < speed; k++) step();
+      if (auto) {
+        const f = Math.min(1, stageSteps / AUTO_STEPS);
+        $('prog').style.width = (f * 100).toFixed(1) + '%';
+        if (stageSteps >= AUTO_STEPS) {
+          if (stageIdx < STAGES.length - 1) goStage(stageIdx + 1);
+          else setAuto(false);
+        }
+      }
+      render();
+    }
+    requestAnimationFrame(frame);
+  }
+
+  sizeCanvas();
+  window.addEventListener('resize', () => { sizeCanvas(); render(); });
+  goStage(0);
+  for (let k = 0; k < 620; k++) step();   // so the first frame already shows ripples
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { setAuto(false); togglePlay(); }
+  render();
+  requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

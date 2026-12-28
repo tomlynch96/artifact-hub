@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternator and dynamo simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1720);--ink:light-dark(#15202b,#e8edf2);--mute:light-dark(#566270,#9fb0c0);--stage:light-dark(#eef2f6,#dfe6ee);--line:light-dark(#d5dde5,#2a3846);--red:#d6453a;--blue:#3468cc;--acc:#e08a00;--panel:light-dark(#f7f9fb,#16212c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue);color:#fff;padding:18px 20px 16px}
+header div{max-width:1240px;margin:0 auto;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.05;margin:0}
+header p{margin:0;max-width:60ch;opacity:.95}
+main{max-width:1240px;margin:0 auto;padding:16px}
+.devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:16px}
+.dev{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.dev h2{font-size:22px;margin:0;padding:12px 16px 4px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.dev h2 small{font-size:15px;color:var(--mute);font-weight:400}
+.stage{background:var(--stage);margin:8px 12px 0;border-radius:10px;position:relative}
+.stage canvas{display:block;width:100%;aspect-ratio:4/3}
+.graph{margin:10px 12px 12px;background:#fff;border-radius:10px;border:1px solid var(--line)}
+.graph canvas{display:block;width:100%;height:170px}
+.read{display:flex;gap:16px;flex-wrap:wrap;padding:0 16px 14px;color:var(--mute);font-size:15px}
+.read b{color:var(--ink);font-variant-numeric:tabular-nums}
+.controls{margin-top:16px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px 22px;align-items:center}
+label{display:grid;gap:2px;font-size:15px}
+label span{display:flex;justify-content:space-between}
+label span b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:16px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.devices.one{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}.dev[hidden]{display:none}
+.tips{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+.tips div{border-top:4px solid var(--blue);padding-top:8px}
+.tips div:first-child{border-color:var(--red)}
+.tips h3{margin:0 0 4px;font-size:18px}
+.tips p{margin:0;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div><h1>Alternator and dynamo</h1><p>Two generators with the same coil and magnets. Only the connection to the circuit is different: slip rings give a.c., a split-ring commutator gives d.c.</p></div></header>
+<main>
+<section class="devices">
+ <article class="dev" id="altP"><h2>Alternator <small>slip rings → a.c.</small></h2>
+  <div class="stage"><canvas id="altC" aria-label="3D alternator turning"></canvas></div>
+  <div class="graph"><canvas id="altG" aria-label="alternator p.d. against time"></canvas></div>
+  <div class="read"><span>Output p.d. <b id="altV">0.0 V</b></span><span>Coil angle <b class="ang">0°</b></span></div></article>
+ <article class="dev" id="dynP"><h2>Dynamo <small>split-ring commutator → d.c.</small></h2>
+  <div class="stage"><canvas id="dynC" aria-label="3D dynamo turning"></canvas></div>
+  <div class="graph"><canvas id="dynG" aria-label="dynamo p.d. against time"></canvas></div>
+  <div class="read"><span>Output p.d. <b id="dynV">0.0 V</b></span><span>Coil angle <b class="ang">0°</b></span></div></article>
+</section>
+<section class="controls" aria-label="controls">
+ <div class="btns view" role="group" aria-label="Show"><button data-v="both" aria-pressed="true">Both</button><button data-v="alternator" aria-pressed="false">Alternator</button><button data-v="dynamo" aria-pressed="false">Dynamo</button></div>
+ <label for="spd"><span>Turns per second <b id="spdO">0.5</b></span><input id="spd" type="range" min="0.1" max="2" step="0.05" value="0.5"></label>
+ <label for="mag"><span>Magnet strength <b id="magO">×1</b></span><input id="mag" type="range" min="1" max="3" step="1" value="1"></label>
+ <label for="trn"><span>Turns on the coil <b id="trnO">3</b></span><input id="trn" type="range" min="1" max="5" step="1" value="3"></label>
+ <div class="btns">
+  <button id="play" aria-pressed="true">Pause</button>
+  <button id="rev" aria-pressed="false">Reverse</button>
+  <button id="fld" aria-pressed="false">Field lines</button>
+  <button id="lbl" aria-pressed="true">Labels</button>
+  <button id="clr">Clear graphs</button>
+ </div>
+</section>
+<section class="tips">
+ <div><h3>Watch the coil</h3><p>The p.d. is biggest when the coil is flat (its plane parallel to the field), because its sides cut the field lines fastest. It is zero when the coil is upright: the sides move along the field lines.</p></div>
+ <div><h3>Watch the rings</h3><p>Slip rings keep each end of the coil on the same brush, so the output reverses every half turn. The commutator swaps the connections at exactly that moment, so the dynamo's output never reverses.</p></div>
+ <div><h3>Try one change at a time</h3><p>Turn faster: taller peaks and more cycles each second. Stronger magnet or more turns: taller peaks, same frequency. Reverse: same size, opposite sign.</p></div>
+</section>
+</main>
+<script>
+// 3D generator renderer: alternator (slip rings) and dynamo (split-ring commutator).
+// Works in Node (SVG strings) and in the browser (SVG strings or canvas).
+(function (root) {
+  'use strict';
+  const PAL = {
+    colour: {
+      N: [214, 69, 58], S: [52, 104, 204], coil: [200, 118, 52], ring: [214, 172, 60],
+      comm: [196, 120, 60], brush: [70, 70, 74], axle: [165, 170, 178], wire: [40, 40, 40],
+      field: '#2f6fb3', edge: 'rgba(0,0,0,0.55)', outline: '#1d1d1d', text: '#111', bg: null,
+      glass: '#f4f4f4'
+    },
+    grey: {
+      N: [150, 150, 150], S: [222, 222, 222], coil: [120, 120, 120], ring: [215, 215, 215],
+      comm: [175, 175, 175], brush: [60, 60, 60], axle: [205, 205, 205], wire: [0, 0, 0],
+      field: '#000', edge: '#000', outline: '#000', text: '#000', bg: null, glass: '#fff'
+    }
+  };
+
+  const LIGHT = norm([-0.45, 0.75, 0.55]);
+  function norm(v) { const l = Math.hypot(v[0], v[1], v[2]); return [v[0] / l, v[1] / l, v[2] / l]; }
+  function dot(a, b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+  function rgb(c, k, spec) {
+    const s = spec || 0;
+    const f = (x) => Math.max(0, Math.min(255, Math.round(x * k + 255 * s)));
+    return '#' + [f(c[0]), f(c[1]), f(c[2])].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function makeCam(o) {
+    const psi = (o.yaw ?? -32) * Math.PI / 180, beta = (o.pitch ?? 30) * Math.PI / 180;
+    const cp = Math.cos(psi), sp = Math.sin(psi), cb = Math.cos(beta), sb = Math.sin(beta);
+    const D = o.dist ?? 30, s = o.scale ?? 58, cx = o.cx ?? 350, cy = o.cy ?? 220;
+    function view(p) {
+      const x1 = p[0] * cp - p[2] * sp, z1 = p[0] * sp + p[2] * cp;
+      const y2 = p[1] * cb - z1 * sb, z2 = p[1] * sb + z1 * cb;
+      return [x1, y2, z2];
+    }
+    function proj(p) {
+      const v = view(p); const f = D / (D - v[2]);
+      return [cx + s * v[0] * f, cy - s * v[1] * f, v[2], f];
+    }
+    function visible(n, c) {
+      // normal n and point c in world; camera position in world
+      const cam = camPos;
+      return dot(n, [cam[0] - c[0], cam[1] - c[1], cam[2] - c[2]]) > 0;
+    }
+    // camera position in world: inverse of view applied to (0,0,D)
+    const z1 = D * cb, y = D * sb; // y2=0 -> y*cb = z1*sb ; z2 = D
+    const camPos = [z1 * sp, y, z1 * cp];
+    return { view, proj, visible, s, camPos };
+  }
+
+  // ---------- scene building ----------
+  function buildScene(o) {
+    const type = o.type || 'alternator';
+    const P = PAL[o.palette || 'colour'];
+    const cam = makeCam(o);
+    const phi = (o.angle ?? 30) * Math.PI / 180;
+    const layers = { back: [], mid: [], front: [], over: [] };
+    const showMagnets = o.magnets !== false;
+    const edgeW = o.palette === 'grey' ? 1.6 : 1.0;
+
+    function face(layer, pts, n, col, opt) {
+      opt = opt || {};
+      const c = pts.reduce((a, p) => [a[0] + p[0] / pts.length, a[1] + p[1] / pts.length, a[2] + p[2] / pts.length], [0, 0, 0]);
+      if (!opt.noCull && !cam.visible(n, c)) return;
+      const lam = Math.max(0, dot(n, LIGHT));
+      let k = (opt.amb ?? 0.55) + (opt.dif ?? 0.5) * lam;
+      let spec = 0;
+      if (opt.metal) {
+        const h = norm([LIGHT[0] + cam.camPos[0] / 30, LIGHT[1] + cam.camPos[1] / 30, LIGHT[2] + cam.camPos[2] / 30]);
+        spec = Math.pow(Math.max(0, dot(n, h)), 18) * 0.45;
+      }
+      const pp = pts.map(cam.proj);
+      layer.push({ t: 'poly', pts: pp, fill: opt.fillStr || rgb(col, k, spec), stroke: opt.stroke, sw: opt.sw, depth: avgDepth(pp) + (opt.bias || 0) });
+    }
+    function avgDepth(pp) { return pp.reduce((a, p) => a + p[2], 0) / pp.length; }
+    function line(layer, a, b, stroke, sw, opt) {
+      opt = opt || {};
+      const pa = cam.proj(a), pb = cam.proj(b);
+      layer.push({ t: 'line', pts: [pa, pb], stroke, sw: sw * (opt.noPersp ? 1 : (pa[3] + pb[3]) / 2), dash: opt.dash, cap: opt.cap || 'round', depth: (pa[2] + pb[2]) / 2 + (opt.bias || 0), opacity: opt.opacity });
+    }
+    function tube(layer, path, col, w, opt) {
+      opt = opt || {};
+      // one primitive per straight run (or the whole path if opt.whole)
+      const runs = opt.whole ? [path] : path.slice(0, -1).map((p, i) => [p, path[i + 1]]);
+      runs.forEach(run => {
+        const pp = run.map(cam.proj);
+        const f = pp.reduce((a, q) => a + q[3], 0) / pp.length;
+        layer.push({ t: 'tube', k: (o.scale ?? 58) / 58, pts: pp, w: w * f, outline: opt.outline || rgb(col, 0.45), fill: rgb(col, 1.0), hi: rgb(col, 1.0, 0.35), depth: (opt.depth != null ? cam.proj(opt.depth)[2] : avgDepth(pp)) + (opt.bias || 0) });
+      });
+    }
+    function box(layer, x0, x1, y0, y1, z0, z1, col, opt) {
+      opt = opt || {};
+      const V = (x, y, z) => [x, y, z];
+      const fs = [
+        [[V(x1, y0, z0), V(x1, y1, z0), V(x1, y1, z1), V(x1, y0, z1)], [1, 0, 0]],
+        [[V(x0, y0, z1), V(x0, y1, z1), V(x0, y1, z0), V(x0, y0, z0)], [-1, 0, 0]],
+        [[V(x0, y1, z0), V(x0, y1, z1), V(x1, y1, z1), V(x1, y1, z0)], [0, 1, 0]],
+        [[V(x0, y0, z1), V(x0, y0, z0), V(x1, y0, z0), V(x1, y0, z1)], [0, -1, 0]],
+        [[V(x0, y0, z1), V(x1, y0, z1), V(x1, y1, z1), V(x0, y1, z1)], [0, 0, 1]],
+        [[V(x1, y0, z0), V(x0, y0, z0), V(x0, y1, z0), V(x1, y1, z0)], [0, 0, -1]]
+      ];
+      fs.forEach(f => face(layer, f[0], f[1], col, Object.assign({ stroke: P.edge, sw: edgeW }, opt)));
+    }
+    // cylinder along z, centred on axis (0,0), angular range a0..a1 (rad, world angles)
+    function cyl(layer, r, z0, z1, a0, a1, n, col, opt) {
+      opt = opt || {};
+      const pts = [];
+      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n; pts.push(a); }
+      const vis = [];
+      for (let i = 0; i < n; i++) {
+        const a = (pts[i] + pts[i + 1]) / 2;
+        const nrm = [Math.cos(a), Math.sin(a), 0];
+        const q = [[r * Math.cos(pts[i]), r * Math.sin(pts[i]), z0], [r * Math.cos(pts[i + 1]), r * Math.sin(pts[i + 1]), z0],
+          [r * Math.cos(pts[i + 1]), r * Math.sin(pts[i + 1]), z1], [r * Math.cos(pts[i]), r * Math.sin(pts[i]), z1]];
+        const c = [r * Math.cos(a), r * Math.sin(a), (z0 + z1) / 2];
+        const v = cam.visible(nrm, c);
+        vis.push(v);
+        if (v) {
+          const lam = Math.max(0, dot(nrm, LIGHT));
+          const h = norm([LIGHT[0] + cam.camPos[0] / 30, LIGHT[1] + cam.camPos[1] / 30, LIGHT[2] + cam.camPos[2] / 30]);
+          const spec = opt.metal ? Math.pow(Math.max(0, dot(nrm, h)), 14) * 0.5 : 0;
+          const k = 0.5 + 0.55 * lam;
+          const f = rgb(col, k, spec);
+          const pp = q.map(cam.proj);
+          layer.push({ t: 'poly', pts: pp, fill: f, stroke: o.compact ? null : f, sw: 0.6, depth: avgDepth(pp) + (opt.bias || 0) });
+        }
+      }
+      // silhouette lines
+      for (let i = 1; i < n; i++) if (vis[i] !== vis[i - 1]) {
+        const a = pts[i]; line(layer, [r * Math.cos(a), r * Math.sin(a), z0], [r * Math.cos(a), r * Math.sin(a), z1], P.outline, edgeW, { noPersp: true, bias: 0.01 });
+      }
+      // end caps (partial sector if range < 2pi)
+      [[z1, [0, 0, 1]], [z0, [0, 0, -1]]].forEach(([z, nrm]) => {
+        const c = [0, 0, z];
+        if (!cam.visible(nrm, c)) return;
+        const ring = pts.map(a => [r * Math.cos(a), r * Math.sin(a), z]);
+        const full = Math.abs(a1 - a0) > 6.28;
+        const poly = full ? ring : [[0, 0, z]].concat(ring);
+        const lam = Math.max(0, dot(nrm, LIGHT));
+        const pp = poly.map(cam.proj);
+        layer.push({ t: 'poly', pts: pp, fill: rgb(col, 0.62 + 0.4 * lam), stroke: P.outline, sw: edgeW, depth: avgDepth(pp) + (opt.capBias ?? 0.05) + (opt.bias || 0) });
+      });
+      if (Math.abs(a1 - a0) < 6.28) {
+        // flat faces of a split half
+        [a0, a1].forEach((a, idx) => {
+          const nrm = idx === 0 ? [Math.sin(a), -Math.cos(a), 0] : [-Math.sin(a), Math.cos(a), 0];
+          const q = [[0, 0, z0], [r * Math.cos(a), r * Math.sin(a), z0], [r * Math.cos(a), r * Math.sin(a), z1], [0, 0, z1]];
+          face(layer, q, nrm, col, { stroke: P.outline, sw: edgeW * 0.8, bias: opt.bias });
+        });
+      }
+    }
+    const rot = (p) => [p[0] * Math.cos(phi) - p[1] * Math.sin(phi), p[0] * Math.sin(phi) + p[1] * Math.cos(phi), p[2]];
+
+    // ---------- geometry ----------
+    const MX0 = 1.75, MX1 = 3.0, MY = 1.35, MZ0 = -2.35, MZ1 = 0.95;
+    if (showMagnets) {
+      const yawPos = (o.yaw ?? -32) >= 0;
+      box(yawPos ? layers.back : layers.front, -MX1, -MX0, -MY, MY, MZ0, MZ1, P.N);
+      box(yawPos ? layers.front : layers.back, MX0, MX1, -MY, MY, MZ0, MZ1, P.S);
+    }
+    const rc = 1.2, zb = -2.0, zf = 0.75;
+    const strands = o.strands ?? (o.compact ? 2 : 3);
+    const zRing = type === 'dynamo' ? [1.85, 2.65] : [1.85, 2.15, 2.5, 2.8];
+    const rr = 0.42;
+    // axle
+    cyl(layers.mid, 0.1, -2.9, zb, 0, Math.PI * 2, o.compact ? 6 : 14, P.axle, { metal: true });
+    cyl(layers.mid, 0.1, zf - 0.2, (type === 'coil' ? 1.6 : 3.25), 0, Math.PI * 2, o.compact ? 6 : 14, P.axle, { metal: true, bias: -0.3 });
+
+    // coil strands
+    for (let k = 0; k < strands; k++) {
+      const d = (k - (strands - 1) / 2);
+      const r = rc + d * 0.07, z0 = zb - d * 0.06, z1 = zf + d * 0.06;
+      const path = [[0.28, 0, z1 + 0.0], [r, 0, z1], [r, 0, z0], [-r, 0, z0], [-r, 0, z1], [-0.28, 0, z1]].map(rot);
+      tube(layers.mid, path, P.coil, o.wire ?? 0.11);
+    }
+    // leads from coil to rings / commutator
+    if (type === 'coil') { o = Object.assign({}, o, { circuit: false }); }
+    const leadA = [[0.28, 0, zf], [0.3, 0, zRing[0] - 0.05]].map(rot);
+    if (type !== 'coil') tube(layers.mid, leadA, P.coil, 0.08);
+    if (type === 'coil') {
+      // just the coil: close the loop at the front
+      tube(layers.mid, [[0.28, 0, zf], [-0.28, 0, zf]].map(rot), P.coil, 0.08);
+    } else if (type === 'alternator') {
+      const lb0 = [[-0.28, 0, zf], [-0.25, 0, zRing[0] - 0.05]].map(rot);
+      tube(layers.mid, lb0, P.coil, 0.08);
+      const lb1 = [[-0.25, 0, zRing[1] + 0.02], [-0.25, 0, zRing[2] - 0.02]].map(rot);
+      tube(layers.mid, lb1, P.coil, 0.08);
+      cyl(layers.mid, rr, zRing[0], zRing[1], phi, phi + Math.PI * 2, o.compact ? 14 : 32, P.ring, { metal: true });
+      cyl(layers.mid, rr, zRing[2], zRing[3], phi, phi + Math.PI * 2, o.compact ? 14 : 32, P.ring, { metal: true });
+      // brushes below rings
+      [[zRing[0], zRing[1]], [zRing[2], zRing[3]]].forEach(([a, b]) => box(layers.mid, -0.12, 0.12, -rr - 0.5, -rr - 0.01, a + 0.03, b - 0.03, P.brush, { bias: 0.02 }));
+    } else {
+      const lb = [[-0.28, 0, zf], [-0.3, 0, zRing[0] - 0.05]].map(rot);
+      tube(layers.mid, lb, P.coil, 0.08);
+      const gap = 0.09;
+      cyl(layers.mid, rr, zRing[0], zRing[1], phi - Math.PI / 2 + gap, phi + Math.PI / 2 - gap, o.compact ? 10 : 16, P.comm, { metal: true });
+      cyl(layers.mid, rr, zRing[0], zRing[1], phi + Math.PI / 2 + gap, phi + 3 * Math.PI / 2 - gap, o.compact ? 10 : 16, P.comm, { metal: true });
+      const zc0 = zRing[0] + 0.12, zc1 = zRing[1] - 0.12;
+      box(layers.mid, rr + 0.01, rr + 0.5, -0.12, 0.12, zc0, zc1, P.brush, { bias: 0.02 });
+      box(layers.mid, -rr - 0.5, -rr - 0.01, -0.12, 0.12, zc0, zc1, P.brush, { bias: 0.02 });
+    }
+
+    // external circuit wires to meter
+    const meterC = [0, -2.35, 4.3];
+    const wy = -2.35;
+    let wA, wB;
+    if (type === 'alternator') {
+      const za = (zRing[0] + zRing[1]) / 2, zb2 = (zRing[2] + zRing[3]) / 2;
+      wA = [[0, -rr - 0.5, za], [0, wy, za], [-1.1, wy, za], [-1.1, wy, meterC[2]], [-0.62, wy, meterC[2]]];
+      wB = [[0, -rr - 0.5, zb2], [0, wy + 0.0, zb2], [1.1, wy, zb2], [1.1, wy, meterC[2]], [0.62, wy, meterC[2]]];
+    } else {
+      const zc = (zRing[0] + zRing[1]) / 2;
+      wA = [[-rr - 0.5, 0, zc], [-1.1, 0, zc], [-1.1, wy, zc], [-1.1, wy, meterC[2]], [-0.62, wy, meterC[2]]];
+      wB = [[rr + 0.5, 0, zc], [1.1, 0, zc], [1.1, wy, zc], [1.1, wy, meterC[2]], [0.62, wy, meterC[2]]];
+    }
+    if (o.circuit !== false) {
+      tube(layers.mid, wA, P.wire, 0.05, { outline: '#000', whole: true });
+      tube(layers.mid, wB, P.wire, 0.05, { outline: '#000', whole: true });
+    }
+
+    // field lines
+    if (o.field) {
+      [-0.9, 0, 0.9].forEach(y => [-1.9, 0.6].forEach(z => {
+        const n = 10;
+        if (o.compact) line(layers.mid, [-MX0, y, z], [MX0, y, z], P.field, 1.5, { dash: '7 6', noPersp: true });
+        else for (let i = 0; i < n; i++) {
+          const x0 = -MX0 + (2 * MX0) * i / n, x1 = -MX0 + (2 * MX0) * (i + 1) / n;
+          if (i % 2 === 0) line(layers.mid, [x0, y, z], [x1, y, z], P.field, 1.6, { opacity: 0.8 });
+        }
+        const a = cam.proj([0.15, y, z]), b = cam.proj([0.45, y, z]);
+        layers.mid.push({ t: 'arrowhead', from: a, to: b, size: 9, fill: P.field, depth: b[2] });
+      }));
+    }
+    // rotation arrow
+    if (o.rotArrow !== false) {
+      const R = o.arrowR ?? 1.6, z = o.arrowZ ?? 1.15, dir = o.reverse ? -1 : 1;
+      const a0 = 0.5, a1 = 2.4;
+      const arc = [];
+      for (let i = 0; i <= 12; i++) { const a = a0 + (a1 - a0) * i / 12; arc.push([R * Math.cos(a), R * Math.sin(a), z]); }
+      if (dir < 0) arc.reverse();
+      for (let i = 0; i < arc.length - 1; i++) line(layers.mid, arc[i], arc[i + 1], P.outline, 2.4, { noPersp: true, bias: 0.3 });
+      const a = cam.proj(arc[arc.length - 2]), b = cam.proj(arc[arc.length - 1]);
+      layers.mid.push({ t: 'arrowhead', from: a, to: b, size: 13, fill: P.outline, depth: b[2] + 0.3 });
+    }
+
+    // pole letters on top faces
+    if (showMagnets && o.poleLetters !== false) {
+      const tl = cam.proj([-(MX0 + MX1) / 2, MY, (MZ0 + MZ1) / 2 + 0.5]);
+      const yp = (o.yaw ?? -32) >= 0;
+      (yp ? layers.back : layers.front).push({ t: 'text', x: tl[0], y: tl[1] + 9, s: 'N', size: 28, weight: 'bold', fill: o.palette === 'grey' ? '#000' : '#fff', depth: 99, anchor: 'middle' });
+      const tr = cam.proj([(MX0 + MX1) / 2, MY, (MZ0 + MZ1) / 2 + 0.5]);
+      (yp ? layers.front : layers.back).push({ t: 'text', x: tr[0], y: tr[1] + 9, s: 'S', size: 28, weight: 'bold', fill: o.palette === 'grey' ? '#000' : '#fff', depth: 99, anchor: 'middle' });
+    }
+
+    // meter (centre-zero voltmeter)
+    if (o.circuit !== false && o.meter !== false) {
+      const mc = cam.proj(meterC);
+      layers.over.push({ t: 'meter', x: mc[0], y: mc[1], r: 30 * (o.scale ?? 58) / 58, v: o.meterValue ?? 0, P });
+    }
+    return { layers, cam, P, phi, meterC };
+  }
+
+  function sortPrims(sc) {
+    const mid = sc.layers.mid.slice().sort((a, b) => a.depth - b.depth);
+    const back = sc.layers.back.slice().sort((a, b) => (a.t === 'text') - (b.t === 'text') || a.depth - b.depth);
+    const front = sc.layers.front.slice().sort((a, b) => (a.t === 'text') - (b.t === 'text') || a.depth - b.depth);
+    return back.concat(mid, front, sc.layers.over);
+  }
+
+  // ---------- SVG backend ----------
+  let PREC = 10;
+  const f1 = (n) => (Math.round(n * PREC) / PREC).toString();
+  function primToSVG(p) {
+    if (p.t === 'poly') {
+      return '<path d="M' + p.pts.map(q => f1(q[0]) + ' ' + f1(q[1])).join('L') + 'Z" fill="' + p.fill + '"' +
+        (p.stroke ? ' stroke="' + p.stroke + '"' + (p.sw && Math.abs(p.sw - 1) > 0.05 ? ' stroke-width="' + f1(p.sw) + '"' : '') : '') + '/>';
+    }
+    if (p.t === 'line') {
+      const [a, b] = p.pts;
+      return '<line x1="' + f1(a[0]) + '" y1="' + f1(a[1]) + '" x2="' + f1(b[0]) + '" y2="' + f1(b[1]) + '" stroke="' + p.stroke + '" stroke-width="' + f1(p.sw) + '"' + (PREC === 1 ? '' : ' stroke-linecap="' + p.cap + '"') + (p.dash ? ' stroke-dasharray="' + p.dash + '"' : '') + (p.opacity && PREC !== 1 ? ' stroke-opacity="' + p.opacity + '"' : '') + '/>';
+    }
+    if (p.t === 'tube') {
+      const w = p.w * 58 * (p.k || 1);
+      const d = p.pts.map((q, i) => (i ? 'L' : 'M') + f1(q[0]) + ',' + f1(q[1])).join('');
+      const dh = p.pts.map((q, i) => (i ? 'L' : 'M') + f1(q[0] - w * 0.12) + ',' + f1(q[1] - w * 0.12)).join('');
+      if (PREC === 1) {
+        const Q = (dd, c, sw) => '<path d="' + dd + '" stroke="' + c + '" stroke-width="' + (Math.round(sw * 2) / 2) + '"/>';
+        return Q(d, p.outline, w) + Q(d, p.fill, Math.max(1, w * 0.55));
+      }
+      const P = (dd, c, sw) => '<path d="' + dd + '" fill="none" stroke="' + c + '" stroke-width="' + f1(sw) + '" stroke-linecap="round" stroke-linejoin="round"/>';
+      return P(d, p.outline, w) + P(d, p.fill, w * 0.62) + P(dh, p.hi, w * 0.22);
+    }
+    if (p.t === 'arrowhead') {
+      const [x0, y0] = p.from, [x1, y1] = p.to;
+      const a = Math.atan2(y1 - y0, x1 - x0), s = p.size;
+      const pts = [[x1 + Math.cos(a) * s * 0.4, y1 + Math.sin(a) * s * 0.4],
+        [x1 + Math.cos(a + 2.6) * s, y1 + Math.sin(a + 2.6) * s],
+        [x1 + Math.cos(a - 2.6) * s, y1 + Math.sin(a - 2.6) * s]];
+      return '<polygon points="' + pts.map(q => f1(q[0]) + ',' + f1(q[1])).join(' ') + '" fill="' + p.fill + '"/>';
+    }
+    if (p.t === 'text') {
+      return '<text x="' + f1(p.x) + '" y="' + f1(p.y) + '" font-family="Arial, Helvetica, sans-serif" font-size="' + p.size + '"' + (p.weight ? ' font-weight="' + p.weight + '"' : '') + ' fill="' + p.fill + '" text-anchor="' + (p.anchor || 'start') + '">' + p.s + '</text>';
+    }
+    if (p.t === 'meter') {
+      const { x, y, r, v, P } = p;
+      let s = '<circle cx="' + f1(x) + '" cy="' + f1(y) + '" r="' + f1(r) + '" fill="' + P.glass + '" stroke="' + P.outline + '" stroke-width="2.5"/>';
+      // scale arc
+      const ang = (t) => -Math.PI / 2 + t * 1.0;
+      let d = '';
+      const nt = PREC === 1 ? 4 : 10;
+      for (let i = 0; i <= nt; i++) {
+        const t = -1 + 2 * i / nt, a = ang(t);
+        const r1 = r * 0.72, r2 = r * (i % (nt / 2) === 0 ? 0.55 : 0.63);
+        d += '<line x1="' + f1(x + r1 * Math.cos(a)) + '" y1="' + f1(y + 4 + r1 * Math.sin(a)) + '" x2="' + f1(x + r2 * Math.cos(a)) + '" y2="' + f1(y + 4 + r2 * Math.sin(a)) + '" stroke="' + P.outline + '" stroke-width="1.2"/>';
+      }
+      s += d;
+      const a = ang(Math.max(-1.15, Math.min(1.15, v)));
+      s += '<line x1="' + f1(x) + '" y1="' + f1(y + 4 + r * 0.35) + '" x2="' + f1(x + r * 0.78 * Math.cos(a)) + '" y2="' + f1(y + 4 + r * 0.78 * Math.sin(a)) + '" stroke="' + (P === PAL.grey ? '#000' : '#c00') + '" stroke-width="2"/>';
+      s += '<text x="' + f1(x) + '" y="' + f1(y + r * 0.72) + '" font-family="Arial, Helvetica, sans-serif" font-size="' + f1(r * 0.42) + '" font-weight="bold" fill="' + P.text + '" text-anchor="middle">V</text>';
+      return s;
+    }
+    return '';
+  }
+
+  function labelsSVG(sc, labels, P) {
+    let s = '';
+    (labels || []).forEach(L => {
+      const a = sc.cam.proj(L.at);
+      const [tx, ty] = L.pos;
+      const anchor = L.anchor || (tx < a[0] ? 'end' : 'start');
+      const lx = anchor === 'end' ? tx + 6 : anchor === 'start' ? tx - 6 : tx;
+      const ly = anchor === 'middle' ? (ty < a[1] ? ty + 6 : ty - 22) : ty - 7;
+      s += '<line x1="' + f1(lx) + '" y1="' + f1(ly) + '" x2="' + f1(a[0]) + '" y2="' + f1(a[1]) + '" stroke="#000" stroke-width="1.5"/>';
+      s += '<circle cx="' + f1(a[0]) + '" cy="' + f1(a[1]) + '" r="2.6" fill="#000"/>';
+      const lines = String(L.text).split('\n'), fs = L.size || 21;
+      s += '<text x="' + f1(tx) + '" y="' + f1(ty) + '" font-family="Arial, Helvetica, sans-serif" font-size="' + fs + '"' + (L.bold ? ' font-weight="bold"' : '') + ' fill="#000" text-anchor="' + anchor + '">' +
+        lines.map((t, i) => i ? '<tspan x="' + f1(tx) + '" dy="' + Math.round(fs * 1.15) + '">' + t + '</tspan>' : t).join('') + '</text>';
+    });
+    return s;
+  }
+
+  function fit(o) {
+    const W = o.width || 700, H = o.height || 460, m = o.margin || [20, 20, 20, 20]; // t r b l
+    const o1 = Object.assign({}, o, { scale: 58, cx: 0, cy: 0 });
+    const sc = buildScene(o1);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    const add = (x, y, r) => { r = r || 0; x0 = Math.min(x0, x - r); x1 = Math.max(x1, x + r); y0 = Math.min(y0, y - r); y1 = Math.max(y1, y + r); };
+    sortPrims(sc).forEach(p => { if (p.pts) p.pts.forEach(q => add(q[0], q[1], p.t === 'tube' ? p.w * 29 : 0)); if (p.t === 'meter') add(p.x, p.y, p.r); });
+    const k = Math.min((W - m[1] - m[3]) / (x1 - x0), (H - m[0] - m[2]) / (y1 - y0));
+    const cx = m[3] + ((W - m[1] - m[3]) - k * (x1 - x0)) / 2 - k * x0;
+    const cy = m[0] + ((H - m[0] - m[2]) - k * (y1 - y0)) / 2 - k * y0;
+    return Object.assign({}, o, { scale: 58 * k, cx, cy });
+  }
+
+  function renderSVG(o) {
+    const W = o.width || 700, H = o.height || 460;
+    PREC = o.compact ? 1 : 10;
+    if (o.fit !== false) o = fit(o);
+    const sc = buildScene(o);
+    const prims = sortPrims(sc);
+    let body = prims.map(primToSVG).join('');
+    if (o.compact) body = '<g fill="none" stroke-linejoin="round" stroke-linecap="round">' + body + '</g>';
+    body += labelsSVG(sc, o.labels, sc.P);
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">' +
+      (o.background ? '<rect width="' + W + '" height="' + H + '" fill="' + o.background + '"/>' : '') + body + '</svg>';
+  }
+
+  // ---------- canvas backend (for the simulation) ----------
+  function renderCanvas(ctx, o) {
+    const sc = buildScene(o);
+    const prims = sortPrims(sc);
+    ctx.lineJoin = 'round';
+    prims.forEach(p => {
+      if (p.t === 'poly') {
+        ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q[0], q[1]) : ctx.moveTo(q[0], q[1])); ctx.closePath();
+        ctx.fillStyle = p.fill; ctx.fill();
+        if (p.stroke) { ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw || 1; ctx.stroke(); }
+      } else if (p.t === 'line') {
+        ctx.beginPath(); ctx.moveTo(p.pts[0][0], p.pts[0][1]); ctx.lineTo(p.pts[1][0], p.pts[1][1]);
+        ctx.strokeStyle = p.stroke; ctx.lineWidth = p.sw; ctx.lineCap = p.cap; ctx.globalAlpha = p.opacity || 1; ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (p.t === 'tube') {
+        const w = p.w * 58 * (p.k || 1);
+        const L = (c, sw, dx) => { ctx.beginPath(); p.pts.forEach((q, i) => i ? ctx.lineTo(q[0] + dx, q[1] + dx) : ctx.moveTo(q[0] + dx, q[1] + dx)); ctx.strokeStyle = c; ctx.lineWidth = sw; ctx.lineCap = 'round'; ctx.stroke(); };
+        L(p.outline, w, 0); L(p.fill, w * 0.62, 0); L(p.hi, w * 0.22, -w * 0.12);
+      } else if (p.t === 'arrowhead') {
+        const [x0, y0] = p.from, [x1, y1] = p.to; const a = Math.atan2(y1 - y0, x1 - x0), s = p.size;
+        ctx.beginPath(); ctx.moveTo(x1 + Math.cos(a) * s * 0.4, y1 + Math.sin(a) * s * 0.4);
+        ctx.lineTo(x1 + Math.cos(a + 2.6) * s, y1 + Math.sin(a + 2.6) * s); ctx.lineTo(x1 + Math.cos(a - 2.6) * s, y1 + Math.sin(a - 2.6) * s);
+        ctx.closePath(); ctx.fillStyle = p.fill; ctx.fill();
+      } else if (p.t === 'text') {
+        ctx.font = (p.weight || '') + ' ' + p.size + 'px Arial, Helvetica, sans-serif'; ctx.fillStyle = p.fill; ctx.textAlign = p.anchor === 'middle' ? 'center' : p.anchor || 'start'; ctx.fillText(p.s, p.x, p.y);
+      }
+    });
+    return sc;
+  }
+
+  // ---------- 2D output graphs ----------
+  // series: [{type:'ac'|'dc', amp:1, freq:1, phase:0, dash:false, colour}]
+  function graphSVG(o) {
+    const W = o.width || 600, H = o.height || 300;
+    const m = { l: 70, r: 30, t: 24, b: 50 };
+    const x0 = m.l, x1 = W - m.r, yTop = m.t, yBot = H - m.b;
+    const allDC = (o.series || []).every(s => s.type === 'dc');
+    const y0 = allDC && !o.symmetric ? yBot - 10 : (yTop + yBot) / 2;
+    const A = allDC && !o.symmetric ? (yBot - 10 - yTop - 8) : (yBot - yTop) / 2 - 8;
+    const mono = o.palette === 'grey';
+    PREC = o.compact ? 1 : 10;
+    let s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+    s += '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#000"/></marker></defs>';
+    if (o.grid !== false) {
+      for (let i = 1; i <= 8; i++) { const x = x0 + (x1 - x0) * i / 8; s += '<line x1="' + f1(x) + '" y1="' + yTop + '" x2="' + f1(x) + '" y2="' + yBot + '" stroke="#d9d9d9" stroke-width="1"/>'; }
+    }
+    s += '<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x0 + '" y2="' + (yTop - 8) + '" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>';
+    s += '<line x1="' + x0 + '" y1="' + f1(y0) + '" x2="' + (x1 + 12) + '" y2="' + f1(y0) + '" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/>';
+    if (!(allDC && !o.symmetric)) s += '<line x1="' + x0 + '" y1="' + f1(y0) + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#000" stroke-width="2"/>';
+    s += '<text x="' + (x0 - 10) + '" y="' + f1(y0 + 7) + '" font-family="Arial, Helvetica, sans-serif" font-size="20" text-anchor="end">0</text>';
+    s += '<text x="' + ((x0 + x1) / 2) + '" y="' + (H - 12) + '" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle">time</text>';
+    s += '<text transform="translate(26,' + ((yTop + yBot) / 2) + ') rotate(-90)" font-family="Arial, Helvetica, sans-serif" font-size="21" text-anchor="middle">p.d.</text>';
+    const dashes = ['', '9 6', '3 5'];
+    (o.series || []).forEach((sr, k) => {
+      const N = o.compact ? 96 : 400, cyc = o.cycles || 2;
+      let d = '';
+      for (let i = 0; i <= N; i++) {
+        const t = i / N;
+        let v = Math.sin(2 * Math.PI * cyc * (sr.freq || 1) * t + (sr.phase || 0));
+        if (sr.type === 'dc') v = Math.abs(v);
+        const x = x0 + (x1 - x0 - 10) * t, y = y0 - A * (sr.amp ?? 1) * v;
+        d += (i ? 'L' : 'M') + f1(x) + ',' + f1(y);
+      }
+      const col = mono ? '#000' : (sr.colour || '#c0392b');
+      s += '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="' + (sr.width || 3) + '"' + (sr.dash ? ' stroke-dasharray="' + (typeof sr.dash === 'string' ? sr.dash : dashes[k % 3] || '9 6') + '"' : '') + ' stroke-linejoin="round"/>';
+    });
+    (o.notes || []).forEach(n => { s += '<text x="' + n.x + '" y="' + n.y + '" font-family="Arial, Helvetica, sans-serif" font-size="' + (n.size || 20) + '" text-anchor="' + (n.anchor || 'start') + '"' + (n.bold ? ' font-weight="bold"' : '') + '>' + n.text + '</text>'; });
+    s += '</svg>';
+    return s;
+  }
+
+  function anchor(o, p) { return buildScene(o).cam.proj(p); }
+  const api = { anchor, fit, renderSVG, renderCanvas, buildScene, graphSVG, PAL };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Gen3D = api;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+{
+const G = window.Gen3D;
+const $ = id => document.getElementById(id);
+const st = { phi: 0, t: 0, run: true, rev: false, field: false, labels: true, spd: 0.5, B: 1, N: 3 };
+let VMAX = 2;
+const NICE = [1, 2, 5, 10, 20, 50];
+const dev = [
+ { type: 'alternator', p: $('altP'), c: $('altC'), g: $('altG'), out: $('altV'), ang: document.querySelector('#altP .ang'), hist: [], f: null, size: '' },
+ { type: 'dynamo', p: $('dynP'), c: $('dynC'), g: $('dynG'), out: $('dynV'), ang: document.querySelector('#dynP .ang'), hist: [], f: null, size: '' }
+];
+const emf = () => 0.8 * st.N * st.B * st.spd * Math.cos(st.phi) * (st.rev ? -1 : 1);
+const outOf = (d, e) => d.type === 'alternator' ? e : (st.rev ? -1 : 1) * Math.abs(e);
+const LBL = {
+ alternator: [['coil', [-1.2, 0, -1.2], null], ['magnet', [-2.4, -0.6, 0.95], null], ['magnet', [2.6, 1.35, -1.4], 0.08], ['slip rings', [0, 0.42, 2.65], 0.42], ['brushes', [0.12, -0.75, 2.65], 0.6]],
+ dynamo: [['coil', [-1.2, 0, -1.2], null], ['magnet', [-2.4, -0.6, 0.95], null], ['magnet', [2.6, 1.35, -1.4], 0.08], ['commutator', [0, 0.42, 2.25], 0.4], ['brush', [0.75, -0.12, 2.25], 0.58]]
+};
+function opts(d, W, H) {
+ return { type: d.type, angle: st.phi * 180 / Math.PI, width: W, height: H, margin: [14, 14, 14, 14], field: st.field, reverse: st.rev, strands: st.N, meterValue: outOf(d, emf()) / VMAX * 1.1 };
+}
+function drawDev(d) {
+ const r = d.c.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+ const W = Math.round(r.width), H = Math.round(r.height);
+ const key = W + 'x' + H;
+ if (d.size !== key) { d.size = key; d.c.width = W * dpr; d.c.height = H * dpr; const f = G.fit(Object.assign(opts(d, W, H), { angle: 30 })); d.f = { scale: f.scale, cx: f.cx, cy: f.cy }; }
+ const ctx = d.c.getContext('2d');
+ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+ const o = Object.assign(opts(d, W, H), d.f);
+ const sc = G.renderCanvas(ctx, o);
+ // meter drawn by hand
+ const m = sc.cam.proj(sc.meterC), mr = 30 * o.scale / 58, v = Math.max(-1.15, Math.min(1.15, o.meterValue));
+ ctx.beginPath(); ctx.arc(m[0], m[1], mr, 0, 7); ctx.fillStyle = '#fbfbfb'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#1d1d1d'; ctx.stroke();
+ ctx.lineWidth = 1.2; for (let i = 0; i <= 10; i++) { const a = -Math.PI / 2 + (-1 + i / 5); const r1 = mr * .72, r2 = mr * (i % 5 ? .63 : .52); ctx.beginPath(); ctx.moveTo(m[0] + r1 * Math.cos(a), m[1] + 4 + r1 * Math.sin(a)); ctx.lineTo(m[0] + r2 * Math.cos(a), m[1] + 4 + r2 * Math.sin(a)); ctx.stroke(); }
+ const a = -Math.PI / 2 + v; ctx.strokeStyle = '#c62828'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(m[0], m[1] + 4 + mr * .35); ctx.lineTo(m[0] + mr * .8 * Math.cos(a), m[1] + 4 + mr * .8 * Math.sin(a)); ctx.stroke();
+ ctx.fillStyle = '#111'; ctx.font = 'bold ' + Math.round(mr * .4) + 'px Arial'; ctx.textAlign = 'center'; ctx.fillText('V', m[0], m[1] + mr * .75);
+ if (st.labels) {
+  ctx.font = '15px "Atkinson Hyperlegible", Arial'; ctx.lineWidth = 1.2; ctx.strokeStyle = '#333';
+  LBL[d.type].forEach(([t, p, yf]) => {
+   const q = sc.cam.proj(p), left = yf == null, w = ctx.measureText(t).width;
+   const tx = left ? 10 : W - 10, y = left ? q[1] : H * yf;
+   ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(left ? tx + w + 5 : tx - w - 5, y); ctx.stroke();
+   ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(q[0], q[1], 2.5, 0, 7); ctx.fill();
+   ctx.fillStyle = '#15202b'; ctx.textAlign = left ? 'left' : 'right'; ctx.fillText(t, tx, y + 5);
+  });
+ }
+}
+function drawGraph(d) {
+ const r = d.g.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, W = r.width, H = r.height;
+ if (d.g.width !== Math.round(W * dpr)) { d.g.width = Math.round(W * dpr); d.g.height = Math.round(H * dpr); }
+ const ctx = d.g.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+ const L = 48, R = 10, T = 10, Bm = 24, y0 = T + (H - T - Bm) / 2, k = (H - T - Bm) / 2 / VMAX, span = 4;
+ ctx.strokeStyle = '#e3e8ee'; ctx.lineWidth = 1;
+ for (let s = 0; s <= span; s++) { const x = L + (W - L - R) * s / span; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, H - Bm); ctx.stroke(); }
+ [-VMAX, -VMAX / 2, VMAX / 2, VMAX].forEach(v => { ctx.beginPath(); ctx.moveTo(L, y0 - v * k); ctx.lineTo(W - R, y0 - v * k); ctx.stroke(); });
+ ctx.strokeStyle = '#15202b'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(L, T); ctx.lineTo(L, H - Bm); ctx.moveTo(L, y0); ctx.lineTo(W - R, y0); ctx.stroke();
+ ctx.fillStyle = '#566270'; ctx.font = '13px "Atkinson Hyperlegible", Arial'; ctx.textAlign = 'right';
+ [-VMAX, -VMAX / 2, 0, VMAX / 2, VMAX].forEach(v => ctx.fillText(+v.toFixed(1) + ' V', L - 5, y0 - v * k + 4));
+ ctx.textAlign = 'center'; ctx.fillText('time (last ' + span + ' s)', (L + W - R) / 2, H - 6);
+ const now = st.t, pts = d.hist.filter(p => p[0] >= now - span);
+ ctx.strokeStyle = d.type === 'alternator' ? '#d6453a' : '#3468cc'; ctx.lineWidth = 2.6; ctx.lineJoin = 'round'; ctx.beginPath();
+ pts.forEach((p, i) => { const x = L + (W - L - R) * (1 - (now - p[0]) / span), y = y0 - p[1] * k; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+ ctx.stroke();
+ if (pts.length) { const p = pts[pts.length - 1]; ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(W - R, y0 - p[1] * k, 4, 0, 7); ctx.fill(); }
+}
+let last = performance.now();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function frame(now) {
+ const dt = Math.min(0.05, (now - last) / 1000); last = now;
+ if (st.run) {
+  st.t += dt; st.phi += 2 * Math.PI * st.spd * dt * (st.rev ? -1 : 1);
+  const e = emf();
+  dev.forEach(d => { d.hist.push([st.t, outOf(d, e)]); while (d.hist.length && d.hist[0][0] < st.t - 4.2) d.hist.shift(); });
+ }
+ const e = emf();
+ let pk = Math.abs(0.8 * st.N * st.B * st.spd);
+ dev.forEach(d => d.hist.forEach(p => { pk = Math.max(pk, Math.abs(p[1])); }));
+ VMAX = NICE.find(n => n >= pk * 1.1) || 50;
+ dev.forEach(d => { if (d.p.hidden) return; drawDev(d); drawGraph(d); d.out.textContent = outOf(d, e).toFixed(1) + ' V'; let a = ((st.phi * 180 / Math.PI) % 360 + 360) % 360; d.ang.textContent = Math.round(a) + '°'; });
+ requestAnimationFrame(frame);
+}
+if (reduce) { st.spd = 0.25; $('spd').value = 0.25; $('spdO').textContent = '0.25'; }
+const bind = (id, key, out, fmt) => $(id).addEventListener('input', e => { st[key] = +e.target.value; $(out).textContent = fmt(st[key]); });
+bind('spd', 'spd', 'spdO', v => v.toFixed(2).replace(/0$/, ''));
+bind('mag', 'B', 'magO', v => '×' + v);
+bind('trn', 'N', 'trnO', v => v);
+const tog = (id, key, on, off) => $(id).addEventListener('click', e => { st[key] = !st[key]; e.currentTarget.setAttribute('aria-pressed', st[key]); if (on) e.currentTarget.textContent = st[key] ? on : off; });
+tog('play', 'run', 'Pause', 'Play'); tog('rev', 'rev'); tog('fld', 'field'); tog('lbl', 'labels');
+$('clr').addEventListener('click', () => dev.forEach(d => d.hist = []));
+function setView(v) {
+ if (!['both', 'alternator', 'dynamo'].includes(v)) v = 'both';
+ dev.forEach(d => { d.p.hidden = v !== 'both' && v !== d.type; d.size = ''; });
+ document.querySelector('.devices').classList.toggle('one', v !== 'both');
+ document.querySelectorAll('.view button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v));
+ if (location.hash.slice(1) !== (v === 'both' ? '' : v)) history.replaceState(null, '', v === 'both' ? location.pathname : '#' + v);
+}
+document.querySelectorAll('.view button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+addEventListener('hashchange', () => setView(location.hash.slice(1)));
+setView(location.hash.slice(1));
+addEventListener('resize', () => dev.forEach(d => d.size = ''));
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

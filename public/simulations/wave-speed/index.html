@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wave Speed Simulation</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap">
+<style>
+:root{
+  /* Everything is sized in rem and the root size follows the window, so the whole page always fits on one screen. */
+  --ink:#14213D; --muted:#4A5568; --paper:#FFFFFF; --line:#C9D3DC;
+  --a:#1F5FAE; --a-tint:#E6EFFA; --b:#B8501A; --b-tint:#FCEBDD; --sand:#F2B84B;
+  --font:'Lexend',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none !important}
+html{font-size:clamp(9px,min(1.25vw,2.3vh),20px)}
+html,body{margin:0;height:100%;overflow:hidden}
+body{background:var(--paper);color:var(--ink);font-family:var(--font);color-scheme:light;line-height:1.3}
+main{height:100%;max-width:1500px;margin:0 auto;padding:.6rem 1rem .8rem;display:flex;flex-direction:column;gap:.6rem}
+header{flex:none;display:flex;gap:1rem;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:.01em}
+.tabs{display:flex;gap:.6rem}
+.tab{font:600 1.25rem var(--font);padding:.35rem 1rem;border-radius:.8rem;border:.18rem solid;cursor:pointer;display:flex;align-items:center;gap:.6rem;color:var(--ink)}
+.tab .k{display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;font-size:1.1rem;color:#fff;flex:none}
+.tab.a{border-color:var(--a);background:var(--a-tint)} .tab.a .k{background:var(--a)}
+.tab.b{border-color:var(--b);background:var(--b-tint)} .tab.b .k{background:var(--b)}
+.tab[aria-selected="true"].a{background:var(--a);color:#fff} .tab[aria-selected="true"].a .k{background:#fff;color:var(--a)}
+.tab[aria-selected="true"].b{background:var(--b);color:#fff} .tab[aria-selected="true"].b .k{background:#fff;color:var(--b)}
+.stage{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center}
+#c{display:block;border:.12rem solid var(--line);border-radius:.9rem;background:#EEF6F8;touch-action:manipulation}
+#c.tap{cursor:pointer}
+.panel{flex:none;border:.2rem solid var(--acc);border-radius:1.1rem;padding:.7rem .9rem;display:flex;flex-direction:column;gap:.55rem}
+.panel.a{--acc:var(--a);background:var(--a-tint)}
+.panel.b{--acc:var(--b);background:var(--b-tint)}
+.say{margin:0;font-size:1.45rem;font-weight:600;line-height:1.25}
+.rowA{display:grid;grid-template-columns:1fr 1.5fr 1.8fr;gap:.7rem;align-items:stretch}
+.tile{background:#fff;border:.12rem solid var(--line);border-radius:.9rem;padding:.4rem .9rem;display:flex;flex-direction:column;justify-content:center;gap:.1rem}
+.lab{font-size:.85rem;font-weight:600;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.num{font-size:3.4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.unit{font-size:1.6rem;margin-left:.3rem;font-weight:600}
+.eq{font-size:1.9rem;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.big{font:700 1.6rem var(--font);min-height:3.6rem;border-radius:.9rem;border:.18rem solid var(--acc);cursor:pointer;padding:.4rem .8rem;background:var(--acc);color:#fff}
+.big.ghost{background:#fff;color:var(--acc)}
+.big:disabled{opacity:.35;cursor:not-allowed}
+.foot{display:flex;gap:.8rem;align-items:center;min-height:2.2rem}
+.chips{display:flex;gap:.5rem;flex-wrap:wrap}
+.chip{background:#fff;border:.12rem solid var(--line);border-radius:999px;padding:.1rem .8rem;font-weight:600;font-size:1.1rem;font-variant-numeric:tabular-nums}
+.check{font-size:1.2rem;font-weight:600;flex:1}
+.small{font:600 1.1rem var(--font);padding:.35rem 1rem;border-radius:.7rem;border:.15rem solid var(--acc);background:#fff;color:var(--acc);cursor:pointer;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem}
+.card{background:#fff;border:.18rem solid var(--line);border-radius:1rem;padding:.55rem .8rem .7rem;display:flex;flex-direction:column;gap:.45rem}
+.card.on{border-color:var(--b)}
+.card:not(.on){opacity:.85}
+.card h2{margin:0;font-size:1.3rem;display:flex;align-items:center;gap:.6rem}
+.n{display:grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:50%;background:var(--b);color:#fff;font-size:1.1rem;flex:none}
+.card .say{font-size:1.05rem;min-height:2.6em}
+.card .big{font-size:1.3rem;white-space:nowrap;padding:.4rem .3rem}
+.ctl{display:grid;grid-template-columns:.9fr 1.6fr;gap:.5rem}
+.read{display:flex;gap:1.2rem;align-items:flex-end;min-height:3rem}
+.card .num{font-size:2.7rem}
+.card .eq{font-size:1.4rem}
+.seg{display:flex;gap:.4rem}
+.seg-btn{flex:1;font:700 1.3rem var(--font);padding:.3rem;border-radius:.7rem;border:.18rem solid var(--b);background:#fff;color:var(--b);cursor:pointer}
+.seg-btn[aria-pressed="true"]{background:var(--b);color:#fff}
+.seg-btn:disabled{opacity:.4;cursor:not-allowed}
+.stepper{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+.step-btn{width:2.9rem;height:2.9rem;border-radius:50%;border:.18rem solid var(--b);background:#fff;color:var(--b);font:700 1.7rem var(--font);cursor:pointer;line-height:1}
+.step-btn:disabled{opacity:.35;cursor:not-allowed}
+.tab:focus-visible,.big:focus-visible,.small:focus-visible,.seg-btn:focus-visible,.step-btn:focus-visible{outline:.25rem solid var(--ink);outline-offset:.2rem}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>How fast do the waves travel?</h1>
+    <div class="tabs" role="tablist" aria-label="Choose a method">
+      <button class="tab a" id="tabA" role="tab" aria-selected="true" aria-controls="panelA"><span class="k">A</span>Direct timing</button>
+      <button class="tab b" id="tabB" role="tab" aria-selected="false" aria-controls="panelB"><span class="k">B</span>Measuring frequency</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="c" width="1000" height="380" role="img" aria-label="Waves travelling along a harbour wall past two ladders that are 16 metres apart"></canvas>
+  </div>
+
+  <section class="panel a" id="panelA" role="tabpanel" aria-labelledby="tabA">
+    <p class="say" id="sayA" aria-live="polite">Press START when the yellow crest reaches Ladder 1.</p>
+    <div class="rowA">
+      <div class="tile"><div class="lab">Time</div><div class="num"><span id="timeA">0.00</span><span class="unit">s</span></div></div>
+      <div class="btns">
+        <button class="big" id="startA">START</button>
+        <button class="big ghost" id="stopA" disabled>STOP</button>
+      </div>
+      <div class="tile"><div class="lab">Wave speed = distance ÷ time</div><div class="eq" id="eqA">16 m ÷ — s = — m/s</div></div>
+    </div>
+    <div class="foot">
+      <div class="chips" id="triesA" aria-label="Your results so far"></div>
+      <div class="check" id="checkA"></div>
+      <button class="small" id="againA" hidden>Try again</button>
+    </div>
+  </section>
+
+  <section class="panel b" id="panelB" role="tabpanel" aria-labelledby="tabB" hidden>
+    <div class="cards">
+      <article class="card on" id="c1">
+        <h2><span class="n">1</span>Frequency</h2>
+        <p class="say" id="say1" aria-live="polite">Choose 10 s or 20 s. Then press START COUNTING.</p>
+        <div class="ctl">
+          <div class="seg" role="group" aria-label="Counting time">
+            <button class="seg-btn" id="len10" aria-pressed="true">10 s</button>
+            <button class="seg-btn" id="len20" aria-pressed="false">20 s</button>
+          </div>
+          <button class="big" id="go1">START COUNTING</button>
+        </div>
+        <div class="read">
+          <div><div class="lab">Time left</div><div class="num" id="left1">10</div></div>
+          <div><div class="lab">Waves</div><div class="num" id="cnt1">0</div></div>
+          <button class="small" id="again1" style="margin-left:auto" hidden>Count again</button>
+        </div>
+        <div class="eq" id="eq1">frequency = waves ÷ time</div>
+      </article>
+
+      <article class="card" id="c2">
+        <h2><span class="n">2</span>Wavelength</h2>
+        <p class="say" id="say2" aria-live="polite">Press TAKE PHOTO to freeze the waves.</p>
+        <button class="big" id="go2">TAKE PHOTO</button>
+        <div class="read">
+          <div><div class="lab">Waves between ladders</div><div class="num" id="cnt2">0</div></div>
+          <div class="stepper" aria-label="Change the number of waves counted">
+            <button class="step-btn" id="minus2" aria-label="One fewer wave" disabled>−</button>
+            <button class="step-btn" id="plus2" aria-label="One more wave" disabled>+</button>
+          </div>
+        </div>
+        <div class="eq" id="eq2">wavelength = distance ÷ waves</div>
+      </article>
+
+      <article class="card" id="c3">
+        <h2><span class="n">3</span>Wave speed</h2>
+        <p class="say" id="say3">Wave speed = frequency × wavelength.</p>
+        <div class="eq" id="eq3" style="font-size:1.7rem">— Hz × — m = — m/s</div>
+        <div class="check" id="check3"></div>
+        <button class="small" id="again3" style="align-self:flex-start;border-color:var(--b);color:var(--b)">Start again</button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Scene scale: 40 px = 1 m. Waves travel right at 80 px/s = 2 m/s. Wavelength 160 px = 4 m. */
+  var W = 1000, H = 380;
+  var V = 80, LAM = 160, X0 = 60;
+  var L1 = 180, L2 = 820;
+  var BASE = 262, AMP = 20;
+  var DIST = 16, EXACT = 2.0, CYCLE = 12;
+
+  var INK = '#14213D', BLUE = '#1F5FAE', ORANGE = '#B8501A', SAND = '#F2B84B', TEAL = '#0B6E7F';
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var set = function (el, txt) { if (el.textContent !== txt) el.textContent = txt; };
+  var fmt = function (n, dp) { return String(Number(n.toFixed(dp))); };
+
+  var c = $('c'), ctx = c.getContext('2d');
+  var stage = $('stage');
+  function size() {
+    var aw = stage.clientWidth, ah = stage.clientHeight;
+    if (!aw || !ah) return;
+    var cssW = Math.max(300, Math.min(aw, ah * W / H)), cssH = cssW * H / W;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.style.width = cssW + 'px'; c.style.height = cssH + 'px';
+    c.width = Math.round(cssW * dpr);
+    c.height = Math.round(cssH * dpr);
+  }
+  window.addEventListener('resize', size);
+  if (window.ResizeObserver) new ResizeObserver(size).observe(stage);
+  size();
+
+  var mode = 'A';
+  var t = 0, last = performance.now();
+  var frozen = false, flash = 0;
+
+  var A = { running: false, t0: 0, elapsed: 0, done: false, tooQuick: false, speed: null, tries: [] };
+  var B = { len: 10, phase: 'idle', t0: 0, left: 10, count: 0, freq: null,
+            photo: false, crests: [], tapped: [], kept: 0, step: 1 };
+
+  /* ---------- helpers ---------- */
+  function wy(x) { return BASE - AMP * Math.cos(2 * Math.PI * (x - X0 - V * t) / LAM); }
+
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arc(x + w - r, y + r, r, -Math.PI / 2, 0);
+    ctx.arc(x + w - r, y + h - r, r, 0, Math.PI / 2);
+    ctx.arc(x + r, y + h - r, r, Math.PI / 2, Math.PI);
+    ctx.arc(x + r, y + r, r, Math.PI, Math.PI * 1.5);
+    ctx.closePath();
+  }
+
+  function pill(txt, cx, cy, fill, stroke, color, fs) {
+    ctx.font = '700 ' + fs + 'px Lexend, system-ui, sans-serif';
+    var w = ctx.measureText(txt).width + 30, h = fs + 18;
+    rr(cx - w / 2, cy - h / 2, w, h, h / 2);
+    ctx.fillStyle = fill; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = stroke; ctx.stroke();
+    ctx.fillStyle = color; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, cx, cy + 1);
+  }
+
+  function ladder(x, alpha) {
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = INK; ctx.lineCap = 'round';
+    ctx.lineWidth = 7; ctx.beginPath();
+    ctx.moveTo(x - 12, 46); ctx.lineTo(x - 12, 330);
+    ctx.moveTo(x + 12, 46); ctx.lineTo(x + 12, 330);
+    ctx.stroke();
+    ctx.lineWidth = 5; ctx.beginPath();
+    for (var y = 74; y < 330; y += 26) { ctx.moveTo(x - 12, y); ctx.lineTo(x + 12, y); }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  function gate(x, color) {
+    ctx.save();
+    ctx.setLineDash([8, 8]); ctx.lineWidth = 3; ctx.strokeStyle = color;
+    ctx.beginPath(); ctx.moveTo(x, BASE + AMP + 6); ctx.lineTo(x, 326); ctx.stroke();
+    ctx.restore();
+  }
+
+  function bracket(color) {
+    var y = 342;
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.lineCap = 'butt';
+    ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L2, y); ctx.stroke();
+    ctx.fillStyle = INK;
+    ctx.beginPath(); ctx.moveTo(L1, y); ctx.lineTo(L1 + 16, y - 9); ctx.lineTo(L1 + 16, y + 9); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(L2, y); ctx.lineTo(L2 - 16, y - 9); ctx.lineTo(L2 - 16, y + 9); ctx.closePath(); ctx.fill();
+    pill(DIST + ' m', (L1 + L2) / 2, y, '#FFFFFF', color, INK, 32);
+  }
+
+  /* ---------- drawing ---------- */
+  function draw() {
+    var s = c.width / W;
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var accent = mode === 'A' ? BLUE : ORANGE;
+    var step = B.step;
+    var countingView = mode === 'B' && !B.photo && B.freq === null;
+
+    /* sky and wall */
+    ctx.fillStyle = '#EEF6F8'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#C3CDD6'; ctx.fillRect(0, 64, W, H - 64);
+    ctx.strokeStyle = '#8D9BA8'; ctx.lineWidth = 2; ctx.lineCap = 'butt';
+    ctx.beginPath();
+    for (var y = 92, row = 0; y < 320; y += 28, row++) {
+      ctx.moveTo(0, y); ctx.lineTo(W, y);
+      for (var x = (row % 2) * 30; x < W; x += 60) { ctx.moveTo(x, y - 28); ctx.lineTo(x, y); }
+    }
+    ctx.stroke();
+    ctx.fillStyle = '#6F7F8D'; ctx.fillRect(0, 58, W, 8);
+
+    /* ladders sit behind the water */
+    ladder(L1, 1);
+    ladder(L2, 1);
+
+    /* water */
+    var i;
+    ctx.beginPath(); ctx.moveTo(0, H);
+    for (i = 0; i <= W; i += 4) ctx.lineTo(i, wy(i));
+    ctx.lineTo(W, H); ctx.closePath();
+    ctx.fillStyle = '#BFE3EA'; ctx.fill();
+    ctx.beginPath();
+    for (i = 0; i <= W; i += 4) { if (i === 0) ctx.moveTo(i, wy(i)); else ctx.lineTo(i, wy(i)); }
+    ctx.strokeStyle = TEAL; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke();
+
+    /* what to look at */
+    if (mode === 'A') {
+      gate(L1, BLUE); gate(L2, BLUE);
+      bracket(BLUE);
+      pill('Ladder 1', L1, 28, '#FFFFFF', BLUE, INK, 24);
+      pill('Ladder 2', L2, 28, '#FFFFFF', BLUE, INK, 24);
+      var tau = t % CYCLE, mx = X0 + V * tau;
+      if (mx <= 985) {
+        ctx.beginPath(); ctx.arc(mx, BASE - AMP, 16, 0, Math.PI * 2);
+        ctx.fillStyle = SAND; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = INK; ctx.stroke();
+      }
+    } else if (countingView) {
+      gate(L1, ORANGE); gate(L2, ORANGE);
+      bracket(ORANGE);
+      pill('Ladder 1', L1, 28, '#FFFFFF', ORANGE, INK, 24);
+      pill('Count here', L2, 28, ORANGE, ORANGE, '#FFFFFF', 24);
+      var p = (((t - 1.5) % 2) + 2) % 2;
+      if (p < 0.45 && B.phase !== 'idle') {
+        ctx.beginPath(); ctx.arc(L2, BASE - AMP, 18 + p * 70, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(184,80,26,' + (reduceMotion ? 1 : (1 - p / 0.45)).toFixed(2) + ')';
+        ctx.lineWidth = 7; ctx.stroke();
+      }
+    } else {
+      gate(L1, ORANGE); gate(L2, ORANGE);
+      bracket(ORANGE);
+      pill('Ladder 1', L1, 28, '#FFFFFF', ORANGE, INK, 24);
+      pill('Ladder 2', L2, 28, '#FFFFFF', ORANGE, INK, 24);
+      if (B.photo) {
+        for (i = 0; i < B.crests.length; i++) {
+          var cx = B.crests[i], k = B.tapped.indexOf(i), ins = inside(cx);
+          var col = ins ? ORANGE : '#6F7F8D';
+          ctx.beginPath(); ctx.arc(cx, BASE - AMP, 26, 0, Math.PI * 2);
+          ctx.fillStyle = k >= 0 ? col : '#FFFFFF'; ctx.fill();
+          ctx.lineWidth = 5; ctx.strokeStyle = col; ctx.stroke();
+          if (k >= 0) {
+            ctx.fillStyle = '#FFFFFF'; ctx.font = '700 30px Lexend, system-ui, sans-serif';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(ins ? String(B.tapped.filter(function (j) { return inside(B.crests[j]) && B.tapped.indexOf(j) <= k; }).length) : '\u00d7', cx, BASE - AMP + 1);
+          }
+        }
+        pill('PHOTO', 62, 28, ORANGE, ORANGE, '#FFFFFF', 22);
+        pill('Tap each wave between the ladders', (L1 + L2) / 2, 28, ORANGE, ORANGE, '#FFFFFF', 22);
+      }
+    }
+
+    /* direction */
+    ctx.fillStyle = INK; ctx.font = '700 20px Lexend, system-ui, sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    ctx.fillText('waves travel →', 18, 364);
+
+    if (flash > 0) {
+      ctx.fillStyle = 'rgba(255,255,255,' + flash.toFixed(2) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+    void accent;
+  }
+
+  /* ---------- Method A ---------- */
+  function resetA() {
+    A.running = false; A.done = false; A.tooQuick = false; A.elapsed = 0; A.speed = null;
+  }
+  $('startA').addEventListener('click', function () {
+    if (A.running) return;
+    A.running = true; A.done = false; A.tooQuick = false; A.speed = null;
+    A.t0 = performance.now(); A.elapsed = 0;
+  });
+  $('stopA').addEventListener('click', function () {
+    if (!A.running) return;
+    A.elapsed = (performance.now() - A.t0) / 1000;
+    A.running = false; A.done = true;
+    if (A.elapsed < 1) { A.tooQuick = true; return; }
+    A.speed = DIST / A.elapsed;
+    A.tries.push(A.speed);
+  });
+  $('againA').addEventListener('click', resetA);
+
+  function compare(v) {
+    var d = Math.round(Math.abs(v - EXACT) / EXACT * 100);
+    return 'Exact speed: ' + EXACT.toFixed(1) + ' m/s. ' + (d === 0 ? 'Spot on.' : 'Yours is ' + d + '% away.');
+  }
+
+  var triesKey = '';
+  function renderA() {
+    var say, show = A.running ? A.elapsed : A.elapsed;
+    set($('timeA'), show.toFixed(2));
+    if (A.running) say = 'Press STOP when the crest reaches Ladder 2.';
+    else if (A.tooQuick) say = 'That was too quick. Press Try again.';
+    else if (A.done) say = 'Time recorded. Press Try again to see how your timing changes.';
+    else say = 'Press START when the yellow crest reaches Ladder 1.';
+    set($('sayA'), say);
+    $('startA').disabled = A.running || A.done;
+    $('stopA').disabled = !A.running;
+    $('againA').hidden = !A.done;
+    set($('eqA'), A.speed ? DIST + ' m ÷ ' + A.elapsed.toFixed(2) + ' s = ' + A.speed.toFixed(1) + ' m/s' : DIST + ' m ÷ — s = — m/s');
+    set($('checkA'), A.speed ? compare(A.speed) : '');
+    var key = A.tries.join(',');
+    if (key !== triesKey) {
+      triesKey = key;
+      $('triesA').innerHTML = A.tries.map(function (v) { return '<span class="chip">' + v.toFixed(1) + ' m/s</span>'; }).join('');
+    }
+  }
+
+  /* ---------- Method B ---------- */
+  function setLen(n) {
+    if (B.phase === 'running') return;
+    B.len = n; B.left = n;
+    if (B.phase === 'done') { B.phase = 'idle'; B.freq = null; B.count = 0; }
+  }
+  $('len10').addEventListener('click', function () { setLen(10); });
+  $('len20').addEventListener('click', function () { setLen(20); });
+
+  $('go1').addEventListener('click', function () {
+    if (B.phase === 'running') { B.count++; return; }
+    if (B.phase === 'done') return;
+    if (B.photo) keepPhoto();
+    B.phase = 'running'; B.t0 = performance.now(); B.count = 0; B.freq = null; B.left = B.len;
+  });
+
+  function crestXs() {
+    var base = (((X0 + V * t) % LAM) + LAM) % LAM, xs = [];
+    for (var x = base - LAM; x < W + LAM; x += LAM) xs.push(x);
+    return xs;
+  }
+  function takePhoto() {
+    var tooClose = crestXs().some(function (x) { return Math.abs(x - L1) < 16 || Math.abs(x - L2) < 16; });
+    if (tooClose) t += 0.2;
+    B.crests = crestXs().filter(function (x) { return x > 30 && x < W - 30; });
+    B.tapped = []; B.photo = true; frozen = true;
+    flash = reduceMotion ? 0 : 1;
+  }
+  function keepPhoto() {
+    if (nIn()) B.kept = nIn();
+    B.photo = false; B.tapped = []; frozen = false;
+  }
+  $('go2').addEventListener('click', function () {
+    if (B.phase === 'running') return;
+    if (!B.photo) takePhoto(); else keepPhoto();
+  });
+  $('again1').addEventListener('click', function () {
+    B.phase = 'idle'; B.count = 0; B.freq = null; B.left = B.len;
+  });
+
+  function inside(x) { return x > L1 && x < L2; }
+  function toggleCrest(i) {
+    var k = B.tapped.indexOf(i);
+    if (k >= 0) B.tapped.splice(k, 1); else B.tapped.push(i);
+  }
+  $('plus2').addEventListener('click', function () {
+    for (var i = 0; i < B.crests.length; i++) { if (inside(B.crests[i]) && B.tapped.indexOf(i) < 0) { B.tapped.push(i); return; } }
+  });
+  $('minus2').addEventListener('click', function () { for (var i = B.tapped.length - 1; i >= 0; i--) { if (inside(B.crests[B.tapped[i]])) { B.tapped.splice(i, 1); return; } } });
+
+  c.addEventListener('pointerdown', function (e) {
+    if (mode !== 'B' || !B.photo) return;
+    var r = c.getBoundingClientRect();
+    var x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    var best = -1, bd = LAM / 2;
+    for (var i = 0; i < B.crests.length; i++) {
+      var d = Math.abs(x - B.crests[i]);
+      if (d < bd) { bd = d; best = i; }
+    }
+    if (best >= 0) { toggleCrest(best); e.preventDefault(); }
+  });
+
+  function resetB() {
+    B.phase = 'idle'; B.count = 0; B.freq = null; B.left = B.len;
+    B.photo = false; B.tapped = []; B.kept = 0; frozen = false;
+  }
+  $('again3').addEventListener('click', resetB);
+
+  function nIn() { return B.tapped.filter(function (j) { return inside(B.crests[j]); }).length; }
+  function nWaves() { return B.photo ? nIn() : B.kept; }
+  function wavelength() { var n = nWaves(); return n > 0 ? DIST / n : null; }
+
+  function renderB() {
+    var wl = wavelength();
+    var haveF = B.freq !== null, haveW = wl !== null;
+    B.step = (haveF && haveW) ? 3 : haveF ? 2 : haveW ? 1 : B.photo ? 2 : 1;
+    $('c1').classList.toggle('on', B.step === 1);
+    $('c2').classList.toggle('on', B.step === 2);
+    $('c3').classList.toggle('on', B.step === 3);
+
+    /* card 1 */
+    var running = B.phase === 'running';
+    $('len10').setAttribute('aria-pressed', String(B.len === 10));
+    $('len20').setAttribute('aria-pressed', String(B.len === 20));
+    $('len10').disabled = running; $('len20').disabled = running;
+    set($('go1'), running ? 'WAVE PASSED' : (B.phase === 'done' ? 'TIME\u2019S UP' : 'START COUNTING'));
+    $('go1').disabled = B.phase === 'done';
+    $('again1').hidden = B.phase !== 'done';
+    set($('left1'), running ? String(Math.max(0, Math.ceil(B.left))) : (B.phase === 'done' ? '0' : String(B.len)));
+    set($('cnt1'), String(B.count));
+    if (running) set($('say1'), 'Press WAVE PASSED every time a crest passes Ladder 2.');
+    else if (B.phase === 'done') set($('say1'), 'You counted ' + B.count + ' waves in ' + B.len + ' s. Now do step 2.');
+    else set($('say1'), 'Choose 10 s or 20 s. Then press START COUNTING.');
+    set($('eq1'), B.freq !== null ? B.count + ' ÷ ' + B.len + ' s = ' + fmt(B.freq, 2) + ' Hz' : 'frequency = waves ÷ time');
+
+    /* card 2 */
+    $('go2').disabled = running;
+    set($('go2'), B.photo ? 'RESUME WAVES' : 'TAKE PHOTO');
+    set($('say2'), B.photo ? (B.tapped.length > nIn() ? 'Only count waves between the two ladders. Tap grey ones again to remove.' : 'Tap each wave between the two ladders.') : (wl !== null ? 'Wavelength found. Press TAKE PHOTO to try again.' : 'Press TAKE PHOTO to freeze the waves.'));
+    set($('cnt2'), String(nWaves()));
+    c.classList.toggle('tap', mode === 'B' && B.photo);
+    $('plus2').disabled = !B.photo || B.crests.filter(function (x) { return inside(x); }).length <= nIn();
+    $('minus2').disabled = !B.photo || nIn() === 0;
+    set($('eq2'), wl !== null ? DIST + ' m ÷ ' + nWaves() + ' = ' + fmt(wl, 2) + ' m' : 'wavelength = distance ÷ waves');
+
+    /* card 3 */
+    if (B.freq !== null && wl !== null) {
+      var sp = B.freq * wl;
+      set($('eq3'), fmt(B.freq, 2) + ' Hz × ' + fmt(wl, 2) + ' m = ' + sp.toFixed(1) + ' m/s');
+      set($('check3'), compare(sp));
+    } else {
+      set($('eq3'), (B.freq !== null ? fmt(B.freq, 2) : '—') + ' Hz × ' + (wl !== null ? fmt(wl, 2) : '—') + ' m = — m/s');
+      set($('check3'), '');
+    }
+  }
+
+  /* ---------- tabs ---------- */
+  function showMode(m) {
+    mode = m;
+    $('tabA').setAttribute('aria-selected', String(m === 'A'));
+    $('tabB').setAttribute('aria-selected', String(m === 'B'));
+    $('panelA').hidden = m !== 'A';
+    $('panelB').hidden = m !== 'B';
+    if (m === 'A') { B.photo = false; B.tapped = []; frozen = false; c.classList.remove('tap'); }
+  }
+  $('tabA').addEventListener('click', function () { showMode('A'); });
+  $('tabB').addEventListener('click', function () { showMode('B'); });
+
+  /* ---------- loop ---------- */
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (!frozen) t += dt;
+    if (flash > 0) flash = Math.max(0, flash - dt * 3);
+    if (A.running) A.elapsed = (now - A.t0) / 1000;
+    if (B.phase === 'running') {
+      B.left = B.len - (now - B.t0) / 1000;
+      if (B.left <= 0) { B.left = 0; B.phase = 'done'; B.freq = B.count / B.len; }
+    }
+    renderA();
+    renderB();
+    draw();
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

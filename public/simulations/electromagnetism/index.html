@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Electromagnetism simulator</title>
+<style>
+/* VOICE: a calm science-lesson board, plain words, one idea per tab
+   IDEA: the classroom demo bench — the device drawn large and moving, an oscilloscope under it
+   PICTURE: each device animated in diagram-blue line art: moving charge, pulsing field, vibrating cone, travelling air
+   COLOUR and TYPE: Energy Levels system — white board, #fbe3d6 task boxes, red answers, blue diagrams, Arial
+   LAYOUT: tabs on top; board + scope left, controls and MWB box right; stacks under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10161c);--ink:light-dark(#000000,#e9eef2);--soft:light-dark(#3b4650,#aab6c0);--line:light-dark(#d5dbe0,#2b3640);--blue:#156082;--sky:#0f9ed5;--orange:#e97132;--prompt:#fbe3d6;--key:#e5f9de;--red:#c00000}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Arial,Helvetica,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,4vw,43px);line-height:1.1;font-weight:400;margin:0}
+.band{padding:clamp(18px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px 32px;align-items:end;justify-content:space-between}
+.sub{margin:6px 0 0;color:var(--soft)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px}
+.tabs button{font:700 17px Arial,sans-serif;min-height:44px;padding:0 20px;border:2px solid var(--blue);background:transparent;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--blue);color:#fff}
+.tabs button:focus-visible,.ctl button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+</style>
+<div class="band">
+  <div class="top">
+    <div><h1>Uses of electromagnetism</h1><p class="sub">Change the sliders and watch what happens inside each device</p></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" id="tab-tr" aria-selected="true" data-p="tr">Transformer</button>
+      <button role="tab" id="tab-ls" aria-selected="false" data-p="ls">Loudspeaker</button>
+      <button role="tab" id="tab-mic" aria-selected="false" data-p="mic">Microphone</button>
+    </div>
+  </div>
+</div>
+
+<style>
+.panel{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+.panel[hidden]{display:none}
+.board{background:#fff;border:1px solid var(--line);color:#000}
+.board canvas{display:block;width:100%}
+.scopehead{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px;border-top:1px solid #d5dbe0;font-size:14px;color:#000}
+.key{display:inline-flex;align-items:center;gap:6px}.key i{display:inline-block;width:22px;height:4px}
+.side{display:flex;flex-direction:column;gap:16px}
+.ctl{background:var(--prompt);color:#000;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ctl h2,.mwb h2{font-size:22px;margin:0}
+.ctl label{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:15px}
+.ctl label b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ctl input[type=range]{grid-column:1/-1;width:100%;height:32px;accent-color:var(--blue)}
+.ctl .row{display:flex;flex-wrap:wrap;gap:8px}
+.ctl button{font:700 15px Arial,sans-serif;min-height:44px;padding:0 14px;border:2px solid #000;background:#fff;color:#000;cursor:pointer}
+.ctl button[aria-pressed=true]{background:#000;color:#fff}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:16px;border-top:1px solid #e3b9a2;padding-top:10px}
+.read b{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.note{font-size:15px;margin:0;font-weight:700}
+.mwb{border:2px solid var(--prompt);padding:16px;display:flex;flex-direction:column;gap:10px}
+.mwb ol{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}
+.mwb .ans{color:var(--red);display:block;margin-top:4px}
+:root[data-theme=dark] .mwb .ans{color:#ff6b6b}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .mwb .ans{color:#ff6b6b}}
+.mwb .ans[hidden]{display:none}
+.mwb button{display:block;font:700 14px Arial,sans-serif;min-height:36px;margin-top:4px;padding:0 10px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+.scale{font-size:13px;color:#3b4650;margin:0;padding:0 14px 10px}
+@media(max-width:900px){.panel{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band" style="padding-top:0">
+<!-- ===================== TRANSFORMER ===================== -->
+<section class="panel" id="p-tr" role="tabpanel" aria-labelledby="tab-tr">
+  <div class="board">
+    <canvas id="c-tr" aria-label="Animated transformer: current in the primary coil, magnetic field in the iron core and current in the secondary coil lighting a lamp"></canvas>
+    <canvas id="s-tr" aria-label="Oscilloscope showing input pd, magnetic field and output pd"></canvas>
+    <div class="scopehead"><span class="key"><i style="background:#156082"></i>input pd</span><span class="key"><i style="background:#e97132"></i>output pd</span><span class="key"><i style="background:repeating-linear-gradient(90deg,#196b24 0 6px,transparent 6px 10px)"></i>magnetic field in core</span></div>
+    <p class="scale">Slow motion: mains electricity really changes direction 100 times a second (50 Hz)</p>
+  </div>
+  <div class="side">
+    <div class="ctl">
+      <h2>Controls</h2>
+      <div class="row"><button id="tr-ac" aria-pressed="true">a.c. supply</button><button id="tr-dc" aria-pressed="false">d.c. supply</button><button id="tr-sw" hidden>Switch off</button></div>
+      <label><span>Turns on primary, N<sub>p</sub></span> <b id="tr-npv"></b><input type="range" id="tr-np" min="50" max="2000" step="50" value="1000"></label>
+      <label><span>Turns on secondary, N<sub>s</sub></span> <b id="tr-nsv"></b><input type="range" id="tr-ns" min="50" max="2000" step="50" value="250"></label>
+      <label><span>Input pd, V<sub>p</sub></span> <b id="tr-vpv"></b><input type="range" id="tr-vp" min="6" max="240" step="1" value="240"></label>
+      <label><span>Lamp resistance</span> <b id="tr-rv"></b><input type="range" id="tr-r" min="2" max="200" step="1" value="12"></label>
+      <div class="read" id="tr-read"></div>
+      <p class="note" id="tr-note"></p>
+    </div>
+    <div class="mwb"><h2>MWB: predict, then test</h2><ol>
+      <li>What happens to the output pd if you double the turns on the secondary coil?<button>Show answer</button><span class="ans" hidden>It doubles: V<sub>s</sub> is proportional to N<sub>s</sub></span></li>
+      <li>Make a step-up transformer. What happens to the current in the secondary coil compared with the primary?<button>Show answer</button><span class="ans" hidden>It is smaller: power in = power out, so if the pd goes up the current goes down</span></li>
+      <li>Switch to d.c. Why does the lamp only flash when you switch on or off?<button>Show answer</button><span class="ans" hidden>The field only changes at that moment. A steady field induces no pd in the secondary coil</span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- ===================== LOUDSPEAKER ===================== -->
+<section class="panel" id="p-ls" role="tabpanel" aria-labelledby="tab-ls" hidden>
+  <div class="board">
+    <canvas id="c-ls" aria-label="Animated loudspeaker: alternating current in the coil, force on the coil, vibrating cone and sound waves in the air"></canvas>
+    <canvas id="s-ls" aria-label="Oscilloscope showing current in the coil and position of the cone"></canvas>
+    <div class="scopehead"><span class="key"><i style="background:#156082"></i>current in coil</span><span class="key"><i style="background:#e97132"></i>cone position</span></div>
+    <p class="scale">Slow motion: the animation runs 250 times slower than the real sound</p>
+  </div>
+  <div class="side">
+    <div class="ctl">
+      <h2>Controls</h2>
+      <label><span>Frequency of a.c.</span> <b id="ls-fv"></b><input type="range" id="ls-f" min="100" max="1000" step="10" value="300"></label>
+      <label><span>Size of current (amplitude)</span> <b id="ls-av"></b><input type="range" id="ls-a" min="0" max="100" step="1" value="60"></label>
+      <div class="row"><button id="ls-snd" aria-pressed="false">Play sound</button><button id="ls-pause" aria-pressed="false">Pause</button></div>
+      <div class="read" id="ls-read"></div>
+      <p class="note">Loudspeaker: motor effect. Electrical energy → kinetic energy → sound</p>
+    </div>
+    <div class="mwb"><h2>MWB: predict, then test</h2><ol>
+      <li>Pause it. Which way is the force on the coil, and why?<button>Show answer</button><span class="ans" hidden>It depends on the current direction: the current in the coil is in the magnet’s field, so it feels a force (motor effect)</span></li>
+      <li>What happens to the sound if you increase the current?<button>Show answer</button><span class="ans" hidden>Louder: bigger force, so the cone vibrates with a bigger amplitude</span></li>
+      <li>What happens if you increase the frequency?<button>Show answer</button><span class="ans" hidden>Higher pitch: the cone vibrates more times per second, so the sound wave has a higher frequency</span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- ===================== MICROPHONE ===================== -->
+<section class="panel" id="p-mic" role="tabpanel" aria-labelledby="tab-mic" hidden>
+  <div class="board">
+    <canvas id="c-mic" aria-label="Animated microphone: sound waves move the diaphragm and coil, inducing an alternating pd shown on a meter"></canvas>
+    <canvas id="s-mic" aria-label="Oscilloscope showing diaphragm position and induced pd"></canvas>
+    <div class="scopehead"><span class="key"><i style="background:#e97132"></i>diaphragm position</span><span class="key"><i style="background:#156082"></i>induced pd</span></div>
+    <p class="scale">Slow motion: the animation runs 250 times slower than the real sound</p>
+  </div>
+  <div class="side">
+    <div class="ctl">
+      <h2>Controls</h2>
+      <label><span>Pitch of sound</span> <b id="mic-fv"></b><input type="range" id="mic-f" min="100" max="1000" step="10" value="300"></label>
+      <label><span>Loudness</span> <b id="mic-av"></b><input type="range" id="mic-a" min="0" max="100" step="1" value="60"></label>
+      <div class="row"><button id="mic-src" aria-pressed="true">Sound on</button><button id="mic-pause" aria-pressed="false">Pause</button></div>
+      <div class="read" id="mic-read"></div>
+      <p class="note">Microphone: generator effect. Sound → kinetic energy → electrical energy</p>
+    </div>
+    <div class="mwb"><h2>MWB: predict, then test</h2><ol>
+      <li>Turn the sound off. What happens to the induced pd once the diaphragm stops?<button>Show answer</button><span class="ans" hidden>It drops to zero: a pd is only induced while the coil moves through the magnetic field</span></li>
+      <li>Pause when the diaphragm is furthest out. What is the pd at that instant? Why?<button>Show answer</button><span class="ans" hidden>Zero: the coil is stopped for an instant. The pd is biggest when the coil passes the middle, moving fastest</span></li>
+      <li>How does the output change when the sound is louder?<button>Show answer</button><span class="ans" hidden>Bigger amplitude: the coil moves further and faster, so a bigger pd is induced. The frequency stays the same as the sound</span></li>
+    </ol></div>
+  </div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const BLUE='#156082',SKY='#0f9ed5',OR='#e97132',INK='#000',GREY='#d9d9d9',GREEN='#196b24',NAVY='#0e2841',RED='#c00000';
+const TAU=Math.PI*2, W=900, H=440, SH=150, N=420;
+const fmt=(x,u)=>{const a=Math.abs(x);let s=a>=100?x.toFixed(0):a>=10?x.toFixed(1):a>=1?x.toFixed(2):a>=0.01?x.toFixed(3):x.toExponential(1);return s+' '+u};
+
+/* ---------- canvas sizing ---------- */
+function setup(cv,h){const ctx=cv.getContext('2d');const fit=()=>{const w=cv.clientWidth||W,d=devicePixelRatio||1;cv.width=w*d;cv.height=w*h/W*d;cv.style.height=(w*h/W)+'px';ctx.setTransform(cv.width/W,0,0,cv.width/W,0,0)};fit();new ResizeObserver(fit).observe(cv);return ctx}
+function ln(c,pts,col,w){c.strokeStyle=col;c.lineWidth=w||2.5;c.lineJoin='round';c.lineCap='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
+function txt(c,s,x,y,o={}){c.fillStyle=o.col||INK;c.font=(o.b?'bold ':'')+(o.s||20)+'px Arial,Helvetica,sans-serif';c.textAlign=o.a||'center';c.textBaseline='middle';c.fillText(s,x,y)}
+function arrow(c,x1,y1,x2,y2,col,w){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;const h=Math.min(14,L*.6);ln(c,[[x1,y1],[x2-h*.6*Math.cos(a),y2-h*.6*Math.sin(a)]],col,w);c.fillStyle=col;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45));c.lineTo(x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45));c.fill()}
+function acSym(c,x,y,r,dc){c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=BLUE;c.lineWidth=2.5;c.stroke();if(dc){ln(c,[[x-12,y-6],[x+12,y-6]],BLUE,3);ln(c,[[x-6,y+6],[x+6,y+6]],BLUE,3);txt(c,'+',x+17,y-14,{s:15})}else{c.beginPath();for(let i=0;i<=20;i++){const u=i/20;c.lineTo(x-13+26*u,y-9*Math.sin(u*TAU))}c.stroke()}}
+function dots(c,path,off,col){// dots spaced along a polyline, shifted by off
+  const seg=[];let tot=0;for(let i=1;i<path.length;i++){const l=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(l);tot+=l}
+  const sp=28;c.fillStyle=col;for(let s=((off%sp)+sp)%sp;s<tot;s+=sp){let d=s,i=0;while(d>seg[i]){d-=seg[i];i++}const p=path[i],q=path[i+1],u=d/seg[i];c.beginPath();c.arc(p[0]+(q[0]-p[0])*u,p[1]+(q[1]-p[1])*u,4.5,0,TAU);c.fill()}}
+function scope(c,buf,traces){c.clearRect(0,0,W,SH);c.fillStyle='#fff';c.fillRect(0,0,W,SH);c.strokeStyle='#e6ebef';c.lineWidth=1;for(let x=0;x<=W;x+=60){c.beginPath();c.moveTo(x,0);c.lineTo(x,SH);c.stroke()}for(let y=15;y<SH;y+=30){c.beginPath();c.moveTo(0,y);c.lineTo(W,y);c.stroke()}ln(c,[[0,SH/2],[W,SH/2]],'#9aa7b1',1.5);
+  traces.forEach(([k,col,dash])=>{c.setLineDash(dash?[8,6]:[]);c.strokeStyle=col;c.lineWidth=3;c.beginPath();buf.forEach((s,i)=>{const x=W*i/(N-1),y=SH/2-s[k]*(SH/2-12);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()});c.setLineDash([])}
+function push(buf,s){buf.push(s);if(buf.length>N)buf.shift()}
+function magnet(c,ox,mir){const X=x=>mir?ox-x:ox+x;const P=[[0,100],[140,100],[140,140],[30,140],[30,185],[130,185],[130,255],[30,255],[30,300],[140,300],[140,340],[0,340]];c.fillStyle=GREY;c.beginPath();P.forEach((p,i)=>i?c.lineTo(X(p[0]),p[1]):c.moveTo(X(p[0]),p[1]));c.closePath();c.fill();c.strokeStyle=BLUE;c.lineWidth=2.5;c.stroke();txt(c,'S',X(85),120,{b:1});txt(c,'S',X(85),320,{b:1});txt(c,'N',X(80),220,{b:1});return X}
+function coilRow(c,xs,y,sign){xs.forEach(x=>{c.fillStyle='#fff';c.beginPath();c.arc(x,y,7,0,TAU);c.fill();c.strokeStyle=BLUE;c.lineWidth=2;c.stroke();if(Math.abs(sign)<.05)return;c.globalAlpha=Math.min(1,Math.abs(sign)*1.5);if(sign>0){ln(c,[[x-4,y-4],[x+4,y+4]],RED,2);ln(c,[[x+4,y-4],[x-4,y+4]],RED,2)}else{c.fillStyle=RED;c.beginPath();c.arc(x,y,2.5,0,TAU);c.fill()}c.globalAlpha=1})}
+
+/* ---------- tabs and answer buttons ---------- */
+let active='tr';
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{active=b.dataset.p;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['tr','ls','mic'].forEach(p=>$('p-'+p).hidden=p!==active);if(active!=='ls')stopSound()});
+document.querySelectorAll('.mwb button').forEach(b=>b.onclick=()=>{const a=b.nextElementSibling;a.hidden=!a.hidden;b.textContent=a.hidden?'Show answer':'Hide answer'});
+
+/* ================= TRANSFORMER ================= */
+const T={c:setup($('c-tr'),H),s:setup($('s-tr'),SH),buf:[],t:0,ac:true,on:true,ts:-99,dir:1,o1:0,o2:0};
+$('tr-ac').onclick=()=>{T.ac=true;T.on=true;$('tr-ac').setAttribute('aria-pressed',true);$('tr-dc').setAttribute('aria-pressed',false);$('tr-sw').hidden=true;trUI()};
+$('tr-dc').onclick=()=>{if(T.ac){T.ac=false;T.on=true;T.ts=T.t;T.dir=1}$('tr-ac').setAttribute('aria-pressed',false);$('tr-dc').setAttribute('aria-pressed',true);$('tr-sw').hidden=false;$('tr-sw').textContent='Switch off';trUI()};
+$('tr-sw').onclick=()=>{T.on=!T.on;T.ts=T.t;T.dir=T.on?1:-1;$('tr-sw').textContent=T.on?'Switch off':'Switch on'};
+function trVals(){const np=+$('tr-np').value,ns=+$('tr-ns').value,vp=+$('tr-vp').value,r=+$('tr-r').value,vs=vp*ns/np,is=vs/r,ip=vs*is/vp;return{np,ns,vp,r,vs,is,ip}}
+function trUI(){const v=trVals();$('tr-npv').textContent=v.np;$('tr-nsv').textContent=v.ns;$('tr-vpv').textContent=v.vp+' V';$('tr-rv').textContent=v.r+' Ω';
+  const rows=T.ac?[['Output pd, V<sub>s</sub>',fmt(v.vs,'V')],['Current in secondary, I<sub>s</sub>',fmt(v.is,'A')],['Current in primary, I<sub>p</sub>',fmt(v.ip,'A')],['Power in = power out',fmt(v.vs*v.is,'W')]]:[['Output pd, V<sub>s</sub>','0 V (steady)'],['Current in secondary, I<sub>s</sub>','0 A (steady)']];
+  $('tr-read').innerHTML=rows.map(r=>`<span>${r[0]}</span><b>${r[1]}</b>`).join('');
+  $('tr-note').textContent=!T.ac?'d.c.: the field in the core does not change, so no pd is induced (except a flash when you switch on or off)':v.ns>v.np?'Step-up transformer: Nₛ > Nₚ, so Vₛ > Vₚ and Iₛ < Iₚ':v.ns<v.np?'Step-down transformer: Nₛ < Nₚ, so Vₛ < Vₚ and Iₛ > Iₚ':'Nₛ = Nₚ: output pd equals input pd'}
+['tr-np','tr-ns','tr-vp','tr-r'].forEach(i=>$(i).oninput=trUI);trUI();
+function trFrame(dt){const c=T.c,v=trVals();T.t+=dt;const t=T.t,w=TAU*0.4;
+  let vin,B,vout;// normalised: vin and vout scaled to the bigger of Vp and Vs
+  const big=Math.max(v.vp,v.vs);
+  if(T.ac){vin=Math.sin(w*t);B=-Math.cos(w*t);vout=vin}
+  else{const d=t-T.ts,e=Math.exp(-d/0.25);vin=T.on?1:0;B=T.on?1-e:e;vout=T.dir*e*(d<3?1:0)}
+  const Vin=vin*v.vp/big,Vout=vout*v.vs/big;push(T.buf,{a:Vin,b:Vout,c:B*0.9});
+  const imax=Math.max(v.ip,v.is)||1;T.o1+=dt*140*(T.ac?vin*v.ip/imax:(T.on?.6:0));T.o2+=dt*140*vout*v.is/imax;
+  c.clearRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  // core
+  c.fillStyle=GREY;c.beginPath();c.rect(330,60,240,320);c.rect(390,120,120,200);c.fill('evenodd');c.strokeStyle=BLUE;c.lineWidth=2.5;c.strokeRect(330,60,240,320);c.strokeRect(390,120,120,200);
+  // field arrows round the core centre line
+  const loop=[[360,90],[540,90],[540,350],[360,350]];const segs=[[0,1],[1,2],[2,3],[3,0]];
+  c.globalAlpha=Math.min(1,Math.abs(B)*1.1);segs.forEach(([a,b])=>{const p=loop[a],q=loop[b];for(const u of [.3,.7]){const x=p[0]+(q[0]-p[0])*u,y=p[1]+(q[1]-p[1])*u,dx=(q[0]-p[0])/Math.hypot(q[0]-p[0],q[1]-p[1]),dy=(q[1]-p[1])/Math.hypot(q[0]-p[0],q[1]-p[1]),s=Math.sign(B)*18*Math.min(1,Math.abs(B)+.25);arrow(c,x-dx*s,y-dy*s,x+dx*s,y+dy*s,GREEN,3.5)}});c.globalAlpha=1;
+  txt(c,'iron core',450,36);txt(c,'magnetic',450,208,{col:GREEN,s:16});txt(c,'field',450,228,{col:GREEN,s:16});
+  // coils: drawn turns grow with N
+  const nt=n=>Math.round(3+13*(n-50)/1950);
+  const coil=(cx,n)=>{const k=nt(n);for(let i=0;i<k;i++){const y=130+i*(180/(k-1||1));c.strokeStyle=BLUE;c.lineWidth=2.5;c.beginPath();c.ellipse(cx,y,40,6,0,0,Math.PI);c.stroke()}};
+  coil(360,v.np);coil(540,v.ns);
+  txt(c,'primary coil',360,408);txt(c,'Nₚ = '+v.np,360,430,{s:16});txt(c,'secondary coil',540,408);txt(c,'Nₛ = '+v.ns,540,430,{s:16});
+  // primary circuit
+  const P1=[[320,130],[170,130],[170,310],[320,310]];ln(c,P1,BLUE);acSym(c,170,220,26,!T.ac);dots(c,P1,T.o1,SKY);
+  txt(c,'Vₚ = '+v.vp+' V',95,220,{s:18});
+  // secondary circuit with lamp
+  const P2=[[580,130],[730,130],[730,310],[580,310]];ln(c,P2,BLUE);dots(c,P2,T.o2,SKY);
+  const glow=Math.min(1,Math.abs(vout)*Math.min(1,v.vs*v.is/30));
+  if(glow>.02){const g=c.createRadialGradient(730,220,4,730,220,70);g.addColorStop(0,`rgba(255,214,64,${glow})`);g.addColorStop(1,'rgba(255,214,64,0)');c.fillStyle=g;c.beginPath();c.arc(730,220,70,0,TAU);c.fill()}
+  c.fillStyle='#fff';c.beginPath();c.arc(730,220,22,0,TAU);c.fill();c.strokeStyle=BLUE;c.lineWidth=2.5;c.stroke();ln(c,[[714,204],[746,236]],BLUE);ln(c,[[746,204],[714,236]],BLUE);
+  txt(c,'lamp',790,220,{s:18,a:'left'});txt(c,'Vₛ = '+(T.ac?fmt(v.vs,'V'):'0 V'),790,250,{s:18,a:'left'});
+  if(!T.ac)txt(c,T.on?'switched on':'switched off',170,170,{s:15,col:NAVY});
+  scope(T.s,T.buf,[['a',BLUE],['b',OR],['c',GREEN,1]])}
+
+/* ================= LOUDSPEAKER ================= */
+const L={c:setup($('c-ls'),H),s:setup($('s-ls'),SH),buf:[],t:0,o:0,pause:false};
+let actx=null,osc=null,gain=null;
+function stopSound(){if(osc){try{osc.stop()}catch(e){}osc=null}$('ls-snd').setAttribute('aria-pressed',false);$('ls-snd').textContent='Play sound'}
+function sndUpdate(){if(osc&&actx){osc.frequency.setTargetAtTime(+$('ls-f').value,actx.currentTime,.02);gain.gain.setTargetAtTime(+$('ls-a').value/100*.15,actx.currentTime,.02)}}
+$('ls-snd').onclick=()=>{if(osc){stopSound();return}try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();osc=actx.createOscillator();gain=actx.createGain();gain.gain.value=0;osc.connect(gain).connect(actx.destination);osc.start();sndUpdate();$('ls-snd').setAttribute('aria-pressed',true);$('ls-snd').textContent='Stop sound'}catch(e){$('ls-snd').textContent='Sound not available'}};
+$('ls-pause').onclick=()=>{L.pause=!L.pause;$('ls-pause').setAttribute('aria-pressed',L.pause);$('ls-pause').textContent=L.pause?'Play':'Pause'};
+function lsUI(){const f=+$('ls-f').value,a=+$('ls-a').value;$('ls-fv').textContent=f+' Hz';$('ls-av').textContent=a+'%';
+  $('ls-read').innerHTML=`<span>Frequency of sound</span><b>${f} Hz</b><span>Pitch</span><b>${f<300?'low':f<650?'medium':'high'}</b><span>Loudness</span><b>${a<5?'silent':a<40?'quiet':a<75?'medium':'loud'}</b>`;sndUpdate()}
+['ls-f','ls-a'].forEach(i=>$(i).oninput=lsUI);lsUI();
+function lsFrame(dt){const c=L.c,f=+$('ls-f').value,A=+$('ls-a').value/100;if(!L.pause)L.t+=dt;const t=L.t,w=TAU*f/250;
+  const I=A*Math.sin(w*t),x=I*22;if(!L.pause)push(L.buf,{a:I,b:I*.85});
+  c.clearRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  // air particles
+  const lam=Math.max(80,220*300/f),amp=Math.min(20,.7*lam/TAU);c.fillStyle=SKY;for(let px=470;px<=885;px+=13)for(let py=50;py<=390;py+=20){const d=A*amp*Math.sin(w*t-TAU*(px-440)/lam);c.beginPath();c.arc(px+d,py+((px/13)%2?6:0),2.6,0,TAU);c.fill()}
+  txt(c,'air: sound wave',680,26,{s:18});
+  const X=magnet(c,60,false);
+  // former + coil + cone (move with x)
+  ln(c,[[X(37)+x,172],[X(180)+x,172]],BLUE,1.5);ln(c,[[X(37)+x,268],[X(180)+x,268]],BLUE,1.5);
+  const xs=[0,1,2,3,4,5].map(i=>X(62+i*16)+x);coilRow(c,xs,172,I);coilRow(c,xs,268,-I);
+  ln(c,[[X(180)+x,172],[X(370)+x,70]],BLUE,3);ln(c,[[X(180)+x,268],[X(370)+x,370]],BLUE,3);
+  c.strokeStyle=BLUE;c.lineWidth=2;c.beginPath();c.moveTo(X(180)+x,172);c.quadraticCurveTo(X(230)+x,220,X(180)+x,268);c.stroke();
+  // force arrow
+  if(Math.abs(I)>.04){arrow(c,X(260)+x,220,X(260)+x+I*90,220,NAVY,4);txt(c,'force',X(260)+x+I*45,196,{s:16,col:NAVY})}
+  // leads and supply
+  ln(c,[[X(160)+x,268],[X(160)+x,395],[X(185),395]],BLUE,2);ln(c,[[X(172)+x,268],[X(172)+x,372],[X(207),372],[X(207),373]],BLUE,2);acSym(c,X(207),397,20,false);
+  txt(c,'a.c. supply',X(240),400,{s:16,a:'left'});
+  txt(c,'permanent magnet',130,80,{s:18});txt(c,'coil',X(110),156,{s:16});txt(c,'cone',X(330),60,{s:18});
+  txt(c,'red × = current into page, red • = out of page',30,432,{s:15,col:RED,a:'left'});
+  scope(L.s,L.buf,[['a',BLUE],['b',OR]])}
+
+/* ================= MICROPHONE ================= */
+const M={c:setup($('c-mic'),H),s:setup($('s-mic'),SH),buf:[],t:0,pause:false,src:true,amp:0.6};
+$('mic-src').onclick=()=>{M.src=!M.src;$('mic-src').setAttribute('aria-pressed',M.src);$('mic-src').textContent=M.src?'Sound on':'Sound off'};
+$('mic-pause').onclick=()=>{M.pause=!M.pause;$('mic-pause').setAttribute('aria-pressed',M.pause);$('mic-pause').textContent=M.pause?'Play':'Pause'};
+function micUI(){const f=+$('mic-f').value,a=+$('mic-a').value;$('mic-fv').textContent=f+' Hz';$('mic-av').textContent=a+'%';$('mic-read').innerHTML=`<span>Frequency of sound</span><b>${f} Hz</b><span>Frequency of output pd</span><b>${f} Hz</b>`}
+['mic-f','mic-a'].forEach(i=>$(i).oninput=micUI);micUI();
+function micFrame(dt){const c=M.c,f=+$('mic-f').value,target=M.src?+$('mic-a').value/100:0;
+  if(!M.pause){M.t+=dt;M.amp+=(target-M.amp)*Math.min(1,dt*2.5)}
+  const t=M.t,w=TAU*f/250,A=M.amp,lam=Math.max(80,220*300/f),amp=Math.min(20,.7*lam/TAU),ph=w*t-TAU*(440-120)/lam;
+  const x=A*amp*Math.sin(ph),vel=A*Math.cos(ph)*(f/1000);// induced pd ∝ speed of coil
+  if(!M.pause)push(M.buf,{a:x/20,b:vel});
+  c.clearRect(0,0,W,H);c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  // source
+  c.fillStyle=GREY;c.strokeStyle=BLUE;c.lineWidth=2.5;c.beginPath();c.rect(22,190,34,60);c.fill();c.stroke();c.beginPath();c.moveTo(56,190);c.lineTo(92,150);c.lineTo(92,290);c.lineTo(56,250);c.closePath();c.fill();c.stroke();
+  txt(c,'sound source',60,320,{s:16});
+  c.fillStyle=SKY;for(let px=112;px<=420;px+=13)for(let py=60;py<=380;py+=20){const env=Math.min(1,(px-100)/40);const d=A*amp*env*Math.sin(w*t-TAU*(px-120)/lam);c.beginPath();c.arc(px+d,py+((px/13)%2?6:0),2.6,0,TAU);c.fill()}
+  txt(c,'sound waves',265,30,{s:18});
+  // diaphragm + coil + magnet on right
+  const X=magnet(c,880,true);
+  ln(c,[[440+x,80],[440+x,360]],BLUE,4);
+  ln(c,[[440+x,172],[X(37)+x,172]],BLUE,1.5);ln(c,[[440+x,268],[X(37)+x,268]],BLUE,1.5);
+  const xs=[0,1,2,3,4,5].map(i=>X(62+i*16)+x);coilRow(c,xs,172,vel*4);coilRow(c,xs,268,-vel*4);
+  txt(c,'diaphragm',440,56,{s:18});txt(c,'coil',X(110)+x,150,{s:16});txt(c,'permanent magnet',X(70),80,{s:18});
+  // leads to a centre-zero meter
+  ln(c,[[X(160)+x,268],[X(160)+x,400],[560,400]],BLUE,2);ln(c,[[X(172)+x,268],[X(172)+x,380],[640,380],[640,400]],BLUE,2);
+  const mx=600,my=410;c.fillStyle='#fff';c.strokeStyle=BLUE;c.lineWidth=2.5;c.beginPath();c.arc(mx,my,40,Math.PI,0);c.closePath();c.fill();c.stroke();
+  txt(c,'0',mx,my-30,{s:12});txt(c,'−',mx-30,my-12,{s:14});txt(c,'+',mx+30,my-12,{s:14});
+  const ang=-Math.PI/2+Math.max(-1.2,Math.min(1.2,vel*1.6));ln(c,[[mx,my],[mx+34*Math.cos(ang),my+34*Math.sin(ang)]],RED,3);
+  txt(c,'induced pd',mx-60,my-10,{s:16,a:'right'});
+  scope(M.s,M.buf,[['a',OR],['b',BLUE]])}
+
+/* ---------- loop ---------- */
+let last=performance.now();const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function loop(now){const dt=Math.min(.05,(now-last)/1000)*(reduce?.5:1);last=now;
+  if(active==='tr')trFrame(dt);else if(active==='ls')lsFrame(dt);else micFrame(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

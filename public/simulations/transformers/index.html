@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transformer simulation</title>
+<style>
+/* VOICE: clear classroom demonstration, the Energy Levels deck continued
+   IDEA: a demonstration transformer on the front bench, with a data logger beside it
+   PICTURE: core, coils and lamp drawn as the textbook diagram, field lines living in the core
+   COLOUR and TYPE: white page, ink, blue diagram lines, sky charge dots, red induced p.d.; Arial only
+   LAYOUT: diagram first and large, controls in an orange box, traces under, key idea in green */
+:root{color-scheme:light;--surface:#ffffff;--ink:#000000;--prompt:#fbe3d6;--key:#e5f9de;--blue:#156082;--sky:#0f9ed5;--red:#ff0000;--redS:#c00000;--orange:#e97132}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--surface);color:var(--ink);font:17px/1.4 Arial,Helvetica,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 40px}
+h1{font-size:clamp(30px,4vw,43px);font-weight:400;line-height:1.15;margin:0 0 16px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.fig{position:relative;aspect-ratio:900/500;width:100%}
+.fig canvas,.trace canvas{position:absolute;inset:0;width:100%;height:100%}
+.box{background:var(--prompt);padding:16px;display:flex;flex-direction:column;gap:14px}
+.box h2{font-size:22px;margin:0;font-weight:700}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.seg button{font:700 17px Arial,sans-serif;min-height:44px;border:0;background:#fff;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+label{display:flex;flex-direction:column;gap:4px;font-size:16px}
+label span{display:flex;justify-content:space-between}
+label b{font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--blue)}
+.btn{font:700 18px Arial,sans-serif;min-height:48px;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer}
+.btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.read{display:grid;grid-template-columns:1fr auto;gap:4px 12px;font-size:16px;background:#fff;padding:10px 12px}
+.read b{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.read .r{color:var(--redS)}
+.status{font-size:18px;font-weight:700;padding:10px 12px;background:#fff;min-height:68px}
+.trace{position:relative;height:300px;margin-top:20px}
+.key{background:var(--key);padding:16px;margin-top:20px;font-size:19px}
+.note{font-size:14px;margin:10px 0 0}
+[hidden]{display:none!important}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.trace{height:260px}}
+</style>
+</head>
+<body>
+<main>
+<h1>Transformer simulation</h1>
+<div class="top">
+  <div>
+    <div class="fig"><canvas id="dia" aria-label="Animated transformer: primary coil with supply, iron core with magnetic field lines, secondary coil with lamp"></canvas></div>
+  </div>
+  <div class="box">
+    <h2>Supply</h2>
+    <div class="seg" role="group" aria-label="Supply type">
+      <button id="mAC" aria-pressed="true">AC</button>
+      <button id="mDC" aria-pressed="false">DC</button>
+    </div>
+    <button id="sw" class="btn" hidden>Switch on</button>
+    <label id="fWrap"><span>Frequency (slowed down) <b id="fV"></b></span><input id="f" type="range" min="0.1" max="1.5" step="0.05" value="0.4"></label>
+    <label><span>Primary p.d. <b id="vpV"></b></span><input id="vp" type="range" min="2" max="24" step="1" value="12"></label>
+    <label><span>Turns on primary coil <b id="npV"></b></span><input id="np" type="range" min="2" max="20" step="1" value="5"></label>
+    <label><span>Turns on secondary coil <b id="nsV"></b></span><input id="ns" type="range" min="2" max="20" step="1" value="10"></label>
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="read">
+      <span>Secondary p.d. now</span><b class="r" id="vsNow"></b>
+      <span id="pkL">Peak secondary p.d.</span><b id="vsPk"></b>
+    </div>
+    <button id="pause" class="btn">Pause</button>
+  </div>
+</div>
+<div class="trace"><canvas id="tr" aria-label="Graphs against time of primary current, magnetic field in the core and induced secondary p.d."></canvas></div>
+<div class="key"><b>A p.d. is only induced in the secondary coil while the magnetic field through it is changing.</b> AC changes all the time, so it always induces a p.d. DC only induces a p.d. at the moment it is switched on or off.</div>
+<p class="note">Model of an ideal (100% efficient) transformer. Real mains AC is 50 Hz: here it is slowed down so you can see the field change.</p>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const C={ink:'#000000',blue:'#156082',sky:'#0f9ed5',red:'#ff0000',redS:'#c00000',grey:'#9aa5ad'};
+const st={mode:'AC',on:false,t:0,phi:0,dphi:0,vs:0,paused:false,pos1:0,pos2:0,hist:[],pk:0};
+const get=()=>({f:+$('f').value,vp:+$('vp').value,np:+$('np').value,ns:+$('ns').value});
+const TAU=0.35, SPAN=8;
+
+function labels(){const p=get();$('fV').textContent=p.f.toFixed(2)+' Hz';$('vpV').textContent=p.vp+' V';$('npV').textContent=p.np;$('nsV').textContent=p.ns}
+['f','vp','np','ns'].forEach(id=>$(id).addEventListener('input',()=>{labels();st.pk=0}));
+function setMode(m){st.mode=m;st.phi=0;st.t=0;st.hist=[];$('mAC').setAttribute('aria-pressed',m==='AC');$('mDC').setAttribute('aria-pressed',m==='DC');$('sw').hidden=m!=='DC';$('fWrap').hidden=m!=='AC';st.on=false;swLabel();st.pk=0;$('pkL').textContent=m==='AC'?'Peak secondary p.d.':'Largest pulse so far'}
+function swLabel(){$('sw').textContent=st.on?'Switch off':'Switch on';$('sw').classList.toggle('on',st.on)}
+$('mAC').onclick=()=>setMode('AC');$('mDC').onclick=()=>setMode('DC');
+$('sw').onclick=()=>{st.on=!st.on;swLabel()};
+$('pause').onclick=()=>{st.paused=!st.paused;$('pause').textContent=st.paused?'Play':'Pause'};
+
+/* physics: phi is the normalised field in the core (-1..1). Vs = Ns * dPhi/dt; Vp = Np * dPhi/dt */
+function step(dt){
+  const p=get();st.t+=dt;let phi,dphi,k;
+  if(st.mode==='AC'){const w=2*Math.PI*p.f;phi=Math.sin(w*st.t);dphi=w*Math.cos(w*st.t);k=1/w}
+  else{const target=st.on?1:0;dphi=(target-st.phi)/TAU;phi=st.phi+dphi*dt;k=TAU}
+  st.phi=phi;st.dphi=dphi;
+  st.vs=p.vp*p.ns/p.np*dphi*k;
+  if(Math.abs(st.vs)>st.pk)st.pk=Math.abs(st.vs);
+  st.pos1+=phi*dt*140;st.pos2+=st.vs/(p.vp*p.ns/p.np||1)*dt*140;
+  st.hist.push([st.t,phi,phi,st.vs/(p.vp*p.ns/p.np)]);
+  while(st.hist.length&&st.hist[0][0]<st.t-SPAN)st.hist.shift();
+}
+
+function fit(cv,W,H){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);const ctx=cv.getContext('2d');const s=r.width/W;ctx.setTransform(d*s,0,0,d*s,0,0);return{ctx,s,w:r.width,h:r.height}}
+
+const X0=290,Y0=60,X1=650,Y1=420,T=72;
+function coilYs(n){const a=Y0+T+6,b=Y1-T-6,s=(b-a)/n;return Array.from({length:n},(_,i)=>a+(i+.5)*s)}
+function rr(c,x,y,w,h,r){c.beginPath();c.roundRect?c.roundRect(x,y,w,h,r):c.rect(x,y,w,h)}
+function arrow(c,x,y,ang,sz){c.save();c.translate(x,y);c.rotate(ang);c.beginPath();c.moveTo(sz,0);c.lineTo(-sz*.7,-sz*.7);c.lineTo(-sz*.7,sz*.7);c.closePath();c.fill();c.restore()}
+function pathPts(pts){let L=0;const seg=[];for(let i=1;i<pts.length;i++){const l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);seg.push([pts[i-1],pts[i],L,l]);L+=l}return{seg,L}}
+function at(P,s){s=((s%P.L)+P.L)%P.L;for(const [a,b,o,l] of P.seg)if(s<=o+l){const u=(s-o)/l;return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u]}return P.seg[0][0]}
+function dots(c,P,pos,col){c.fillStyle=col;for(let s=0;s<P.L;s+=34){const[x,y]=at(P,s+pos);c.beginPath();c.arc(x,y,5,0,7);c.fill()}}
+
+function drawDia(){
+  const cv=$('dia'),{ctx:c,s:sc}=fit(cv,900,500),p=get(),fs=Math.round(Math.max(19,12/sc));
+  c.clearRect(0,0,900,500);c.lineJoin='round';c.lineCap='round';
+  /* core */
+  c.fillStyle='#eef3f6';c.strokeStyle=C.blue;c.lineWidth=3;
+  c.beginPath();c.rect(X0,Y0,X1-X0,Y1-Y0);c.rect(X0+T,Y0+T,X1-X0-2*T,Y1-Y0-2*T);c.fill('evenodd');c.stroke();
+  /* field lines: number and strength follow |phi|, arrows follow its direction */
+  const a=Math.abs(st.phi),dir=Math.sign(st.phi)||1,N=6;
+  for(let k=1;k<=N;k++){
+    const vis=Math.max(0,Math.min(1,a*N-(k-1)));if(vis<=0)continue;
+    const d=T*k/(N+1);c.globalAlpha=vis;c.strokeStyle=C.blue;c.fillStyle=C.blue;c.lineWidth=2.5;
+    c.strokeRect(X0+d,Y0+d,X1-X0-2*d,Y1-Y0-2*d);
+    const mx=(X0+X1)/2,my=(Y0+Y1)/2;
+    arrow(c,mx,Y0+d,dir>0?0:Math.PI,7);arrow(c,mx,Y1-d,dir>0?Math.PI:0,7);
+  }
+  c.globalAlpha=1;
+  /* changing-field glow through the secondary coil */
+  const ch=Math.min(1,Math.abs(st.vs)/(p.vp*p.ns/p.np||1));
+  if(ch>0.02){c.fillStyle=`rgba(15,158,213,${0.28*ch})`;c.fillRect(X1-T-14,Y0+T,T+28,Y1-Y0-2*T)}
+  /* coils: stroke only so the field shows through */
+  const yp=coilYs(p.np),ys=coilYs(p.ns),h=Math.min(14,(Y1-Y0-2*T)/Math.max(p.np,p.ns)-4);
+  c.strokeStyle=C.ink;c.lineWidth=3;
+  yp.forEach(y=>{rr(c,X0-16,y-h/2,T+32,h,h/2);c.stroke()});
+  ys.forEach(y=>{rr(c,X1-T-16,y-h/2,T+32,h,h/2);c.stroke()});
+  /* primary circuit */
+  const sx=140,sy=240,yT=yp[0],yB=yp[yp.length-1];
+  c.beginPath();c.moveTo(X0-16,yT);c.lineTo(sx,yT);c.lineTo(sx,sy-34);c.moveTo(sx,sy+34);c.lineTo(sx,yB);c.lineTo(X0-16,yB);c.stroke();
+  if(st.mode==='AC'){c.fillStyle='#fff';c.beginPath();c.arc(sx,sy,34,0,7);c.fill();c.stroke();c.beginPath();c.moveTo(sx-20,sy);c.bezierCurveTo(sx-13,sy-22,sx-7,sy-22,sx,sy);c.bezierCurveTo(sx+7,sy+22,sx+13,sy+22,sx+20,sy);c.stroke()}
+  else{c.fillStyle='#fff';c.fillRect(sx-36,sy-34,72,68);c.lineWidth=4;c.beginPath();c.moveTo(sx-30,sy-8);c.lineTo(sx+30,sy-8);c.stroke();c.lineWidth=8;c.beginPath();c.moveTo(sx-15,sy+8);c.lineTo(sx+15,sy+8);c.stroke();c.lineWidth=3;
+    c.beginPath();c.moveTo(sx,sy-34);c.lineTo(sx,sy-8);c.moveTo(sx,sy+8);c.lineTo(sx,sy+34);c.stroke();
+    /* switch on the top lead */
+    const s0=200,s1=250;c.fillStyle='#fff';c.fillRect(s0-4,yT-6,s1-s0+8,12);c.beginPath();c.moveTo(s0-4,yT);c.lineTo(s0,yT);
+    if(st.on)c.lineTo(s1,yT);else c.lineTo(s1-6,yT-30);c.stroke();c.beginPath();c.moveTo(s1,yT);c.lineTo(s1+4,yT);c.stroke();
+    c.fillStyle=C.ink;[s0,s1].forEach(x=>{c.beginPath();c.arc(x,yT,5,0,7);c.fill()})}
+  /* secondary circuit and lamp */
+  const lx=780,ly=240,yT2=ys[0],yB2=ys[ys.length-1];
+  c.beginPath();c.moveTo(X1+16,yT2);c.lineTo(lx,yT2);c.lineTo(lx,ly-34);c.moveTo(lx,ly+34);c.lineTo(lx,yB2);c.lineTo(X1+16,yB2);c.stroke();
+  const g=Math.min(1,Math.abs(st.vs)/12);
+  if(g>0.01){const rg=c.createRadialGradient(lx,ly,10,lx,ly,34+50*g);rg.addColorStop(0,`rgba(255,214,90,${0.9*g})`);rg.addColorStop(1,'rgba(255,214,90,0)');c.fillStyle=rg;c.beginPath();c.arc(lx,ly,34+50*g,0,7);c.fill()}
+  c.fillStyle=g>0.01?`rgba(255,226,120,${g})`:'#fff';c.beginPath();c.arc(lx,ly,34,0,7);c.fill();c.stroke();
+  c.beginPath();c.moveTo(lx-24,ly-24);c.lineTo(lx+24,ly+24);c.moveTo(lx+24,ly-24);c.lineTo(lx-24,ly+24);c.stroke();
+  /* moving charge: speed follows current */
+  const P1=pathPts([[sx,sy-34],[sx,yT],[X0-16,yT]]),P1b=pathPts([[X0-16,yB],[sx,yB],[sx,sy+34]]);
+  dots(c,P1,st.pos1,C.sky);dots(c,P1b,st.pos1,C.sky);
+  const P2=pathPts([[X1+16,yT2],[lx,yT2],[lx,ly-34]]),P2b=pathPts([[lx,ly+34],[lx,yB2],[X1+16,yB2]]);
+  dots(c,P2,st.pos2,C.sky);dots(c,P2b,st.pos2,C.sky);
+  /* labels */
+  c.fillStyle=C.ink;c.font=fs+'px Arial';c.textAlign='center';
+  c.fillText(st.mode==='AC'?'AC supply':'Battery',sx,Math.max(yB,sy+34)+34);
+  c.fillText('Lamp',lx,Math.max(yB2,ly+34)+34);
+  c.fillText(`Primary coil (${p.np} turns)`,X0+T/2,Y1+30);
+  c.fillText(`Secondary coil (${p.ns} turns)`,X1-T/2,Y1+30);
+  c.fillText('Iron core',(X0+X1)/2,Y0-14);
+  c.fillStyle=C.blue;c.font=Math.round(fs*0.85)+'px Arial';c.fillText('Magnetic field lines',(X0+X1)/2,(Y0+Y1)/2+6);
+}
+
+function drawTr(){
+  const cv=$('tr'),r=cv.getBoundingClientRect(),W=Math.max(320,r.width),H=r.height;
+  const d=window.devicePixelRatio||1;cv.width=Math.round(r.width*d);cv.height=Math.round(H*d);const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);
+  c.clearRect(0,0,W,H);
+  const L=W<520?110:190,R=W-12,rows=[['Current in primary',C.ink,1],['Magnetic field in core',C.blue,2],['Secondary p.d.',C.redS,3]],rh=H/3;
+  c.font=(W<520?'13px':'16px')+' Arial';c.textBaseline='middle';
+  rows.forEach(([name,col,i],j)=>{
+    const top=j*rh,mid=top+rh/2,amp=rh*0.38;
+    c.strokeStyle='#d0d0d0';c.lineWidth=1;c.beginPath();c.moveTo(L,mid);c.lineTo(R,mid);c.stroke();
+    c.fillStyle=C.ink;c.textAlign='left';
+    const words=W<520?name.replace('Magnetic field in core','Field in core').replace('Current in primary','Primary current'):name;
+    c.fillText(words,4,mid);
+    c.strokeStyle=col;c.lineWidth=2.5;c.beginPath();let first=true;
+    for(const h of st.hist){const x=R-(st.t-h[0])/SPAN*(R-L);const y=mid-Math.max(-1.1,Math.min(1.1,h[i]))*amp;if(first){c.moveTo(x,y);first=false}else c.lineTo(x,y)}
+    c.stroke();
+  });
+  c.fillStyle='#555';c.textAlign='right';c.fillText('now',R,H-10);c.textAlign='left';c.fillText(`${SPAN} s ago`,L,H-10);
+}
+
+function text(){
+  const p=get(),v=st.vs,cr=Math.abs(st.dphi)*(st.mode==='AC'?1/(2*Math.PI*p.f):TAU);
+  $('vsNow').textContent=(Math.abs(v)<0.05?'0.0':v.toFixed(1))+' V';
+  $('vsPk').textContent=(st.mode==='AC'?(p.vp*p.ns/p.np):st.pk).toFixed(1)+' V';
+  let s;
+  if(st.mode==='AC')s='Field is always changing, so a p.d. is always induced';
+  else if(cr<0.02)s=st.on?'Switched on: field is steady, so no p.d. is induced':'Switched off: no field, so no p.d. is induced';
+  else s=st.dphi>0?'Field is growing: a p.d. is induced':'Field is collapsing: a p.d. is induced the other way';
+  if($('status').textContent!==s)$('status').textContent=s;
+}
+
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;if(!st.paused){const n=4;for(let i=0;i<n;i++)step(dt/n)}drawDia();drawTr();text();requestAnimationFrame(loop)}
+labels();setMode('AC');requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

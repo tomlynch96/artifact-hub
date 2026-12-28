@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Damped Oscillator Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap">
+<style>
+/* VOICE: a calm physics practical — precise, legible, classroom-ready.
+   IDEA: a lab bench plate: the rig on the left, the chart recorder on the right.
+   PICTURE: mass–spring hanging over a beaker of fluid with a vane dashpot, beside a live x–t trace.
+   COLOUR and TYPE: white plate, ink, prussian blue + carmine inks; Literata throughout.
+   LAYOUT: rig | graph across the first screen, controls and readouts beneath, stacking under 760px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8ebf0);--mute:light-dark(#5a6170,#9aa3b2);--line:light-dark(#dfe3ea,#262c36);--panel:light-dark(#f5f7fa,#161b22);--pru:light-dark(#0b4f8a,#6fb0ee);--car:light-dark(#c1121f,#ff6b74)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Literata,Georgia,serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1280px;margin:0 auto}
+h1{font-weight:600;font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 18px;max-width:70ch}
+.bench{display:grid;grid-template-columns:minmax(220px,300px) minmax(0,1fr);gap:18px;align-items:stretch}
+.card{border:1px solid var(--line);border-radius:10px;background:var(--bg);position:relative}
+.fig{position:relative;min-height:440px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#rig{cursor:ns-resize;touch-action:none}
+.cap{font-size:13px;color:var(--mute);padding:8px 12px;border-top:1px solid var(--line)}
+.readout{display:grid;margin-bottom:8px;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:18px}
+.readout div{background:var(--panel);padding:10px 12px}
+.readout b{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.readout span{font-size:20px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#regime{color:var(--pru)}
+.controls{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px 24px;margin-top:18px}
+.ctl label{display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.ctl label output{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:32px;accent-color:var(--pru)}
+.presets,.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button,select{font:inherit;font-size:15px;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--pru);outline-offset:2px}
+.presets button{min-height:36px;font-size:14px;padding:0 10px}
+.presets button[aria-pressed=true]{border-color:var(--pru);color:var(--pru)}
+.primary{background:var(--pru);border-color:var(--pru);color:var(--bg);font-weight:600}
+.danger{color:var(--car)}
+.toggle{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.toggle input{width:22px;height:22px;accent-color:var(--car)}
+.note{font-size:14px;color:var(--mute);margin:4px 0 0}
+#yieldNote{color:var(--car);min-height:1.4em}
+.legend{list-style:none;margin:0;padding:8px 12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px}
+.legend li{display:flex;align-items:center;gap:6px}
+.legend i{width:18px;height:4px;border-radius:2px;flex:none}
+.legend button{min-height:28px;padding:0 6px;font-size:13px;background:none;border:none;color:var(--mute)}
+.legend .empty{color:var(--mute)}
+.theory{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:28px;border-top:1px solid var(--line);padding-top:20px}
+.theory h2{font-size:19px;margin:0 0 4px;font-weight:600}
+.theory p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:760px){.bench{grid-template-columns:minmax(0,1fr)}.fig.rigfig{min-height:380px}}
+</style>
+</head>
+<body>
+<main class="band">
+<h1>Damped oscillations: light, critical and heavy</h1>
+<p class="sub">Drag the mass (or use the slider) to set its starting displacement, choose the fluid the vane moves through, then release. Overlay runs to compare damping regimes on one set of axes.</p>
+
+<div class="bench">
+  <div class="card">
+    <div class="fig rigfig"><canvas id="rig" aria-label="Mass on a spring with a vane in a beaker of fluid"></canvas></div>
+    <div class="cap">Displacement measured from the original equilibrium, downward positive.</div>
+  </div>
+  <div class="card">
+    <div class="fig"><canvas id="graph" aria-label="Displacement against time graph"></canvas></div>
+    <ul class="legend" id="legend"></ul>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="ctl">
+    <label for="visc">Fluid viscosity η <output id="viscOut"></output></label>
+    <input type="range" id="visc" min="0" max="1000" step="1">
+    <div class="presets" id="presets"></div>
+    <div class="presets"><button id="critBtn" type="button">Set to critical</button></div>
+    <p class="note">Viscosities approximate, at 20 °C. Drag on the vane: b = Gη, with vane geometry G = 10 m.</p>
+  </div>
+  <div class="ctl">
+    <label for="mass">Mass m <output id="massOut"></output></label>
+    <input type="range" id="mass" min="0.2" max="3" step="0.1" value="1">
+    <label for="k">Spring constant k <output id="kOut"></output></label>
+    <input type="range" id="k" min="5" max="100" step="1" value="40">
+    <label for="x0">Initial displacement x₀ <output id="x0Out"></output></label>
+    <input type="range" id="x0" min="-10" max="10" step="0.5" value="8">
+    <label for="v0">Initial velocity v₀ (a flick) <output id="v0Out"></output></label>
+    <input type="range" id="v0" min="-100" max="100" step="5" value="0">
+  </div>
+  <div class="ctl">
+    <label class="toggle"><input type="checkbox" id="plastic"> Allow plastic deformation of the spring</label>
+    <label for="limit">Elastic limit (beyond equilibrium) <output id="limitOut"></output></label>
+    <input type="range" id="limit" min="1" max="10" step="0.5" value="4" disabled>
+    <p class="note" id="yieldNote"></p>
+    <label class="toggle"><input type="checkbox" id="keep" checked> Keep previous traces when releasing again</label>
+    <label for="win" style="margin-top:4px">Time axis <select id="win"><option value="5">0–5 s</option><option value="10" selected>0–10 s</option><option value="20">0–20 s</option><option value="40">0–40 s</option></select></label>
+    <div class="actions">
+      <button class="primary" id="release" type="button">Release</button>
+      <button id="pause" type="button" disabled>Pause</button>
+      <button class="danger" id="clear" type="button">Clear graph</button>
+    </div>
+  </div>
+</div>
+
+<section class="theory">
+  <div><h2>Light damping (ζ &lt; 1)</h2><p>The mass still oscillates, but the amplitude decays exponentially, falling by the same fraction each cycle. The period is slightly longer than the undamped period. Try air, water or olive oil.</p></div>
+  <div><h2>Critical damping (ζ = 1)</h2><p>The mass returns to equilibrium in the shortest possible time without overshooting. Car suspension and analogue meters are designed close to this. Press “Set to critical”.</p></div>
+  <div><h2>Heavy damping (ζ &gt; 1)</h2><p>No oscillation: the mass creeps back slowly, taking longer than in the critical case. The more viscous the fluid, the slower the return. Try honey.</p></div>
+  <div><h2>Plastic deformation</h2><p>If the spring is stretched beyond its elastic limit it gains a permanent extension, so the mass settles at a new, lower equilibrium (dashed line) rather than returning to zero.</p></div>
+</section>
+<div class="readout">
+  <div><b>Damping regime</b><span id="regime">–</span></div>
+  <div><b>Damping ratio ζ</b><span id="zeta">–</span></div>
+  <div><b>Damping coeff. b</b><span id="bval">–</span></div>
+  <div><b>Natural period T₀</b><span id="T0">–</span></div>
+  <div><b>Damped period T<sub>d</sub></b><span id="Td">–</span></div>
+  <div><b>η for critical</b><span id="etaC">–</span></div>
+</div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const G=10, ETA_MIN=-5, ETA_SPAN=Math.log10(20)+5;
+const PRESETS=[["Air",1.8e-5],["Water",1.0e-3],["Olive oil",0.084],["Engine oil",0.3],["Glycerol",1.41],["Honey",10]];
+let eta=0.084;
+const S={running:false,paused:false,x:0,v:0,xp:0,t:0,p:null,run:null};
+let runs=[],runCount=0,last=0;
+
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
+const pal=()=>dark()?{bg:"#0f1217",ink:"#e8ebf0",mute:"#9aa3b2",line:"#262c36",pru:"#6fb0ee",car:"#ff6b74",traces:["#6fb0ee","#ff6b74","#5cc99a","#f0b456","#b597f0","#c9ced8"]}
+  :{bg:"#ffffff",ink:"#10131a",mute:"#5a6170",line:"#dfe3ea",pru:"#0b4f8a",car:"#c1121f",traces:["#0b4f8a","#c1121f","#2a7f62","#b8741a","#6b3fa0","#4a4f5a"]};
+
+const params=()=>({m:+$("mass").value,k:+$("k").value,eta,b:G*eta,x0:+$("x0").value/100,v0:+$("v0").value/100,plastic:$("plastic").checked,lim:+$("limit").value/100});
+const zetaOf=p=>p.b/(2*Math.sqrt(p.m*p.k));
+const regimeOf=z=>z<1e-3?"Almost undamped":Math.abs(z-1)<0.005?"Critical":z<1?"Light":"Heavy";
+const fmtEta=e=>e<0.01?e.toExponential(1).replace("e-","×10⁻").replace(/⁻(\d)/,(m,d)=>"⁻"+"⁰¹²³⁴⁵⁶⁷⁸⁹"[d])+" Pa·s":(e<1?e.toFixed(3):e.toFixed(2))+" Pa·s";
+const fluidName=e=>{for(const [n,v] of PRESETS) if(Math.abs(Math.log10(e/v))<0.03) return n;return "η "+fmtEta(e)};
+
+function setEta(e){eta=e;$("visc").value=Math.round((Math.log10(e)-ETA_MIN)/ETA_SPAN*1000);update()}
+
+function update(){
+  const p=params(),z=zetaOf(p),w0=Math.sqrt(p.k/p.m);
+  $("viscOut").textContent=fmtEta(eta);
+  $("massOut").textContent=p.m.toFixed(1)+" kg";
+  $("kOut").textContent=p.k+" N/m";
+  $("x0Out").textContent=(+$("x0").value).toFixed(1)+" cm";
+  $("v0Out").textContent=$("v0").value+" cm/s";
+  $("limitOut").textContent=(+$("limit").value).toFixed(1)+" cm";
+  $("limit").disabled=!p.plastic;
+  $("regime").textContent=regimeOf(z);
+  $("zeta").textContent=z<0.01?z.toExponential(1):z.toFixed(z<10?3:1);
+  $("bval").textContent=(p.b<0.01?p.b.toExponential(1):p.b.toFixed(2))+" kg/s";
+  $("T0").textContent=(2*Math.PI/w0).toFixed(2)+" s";
+  $("Td").textContent=z<1?(2*Math.PI/(w0*Math.sqrt(1-z*z))).toFixed(2)+" s":"none";
+  $("etaC").textContent=fmtEta(2*Math.sqrt(p.m*p.k)/G);
+  for(const b of document.querySelectorAll("#presets button")) b.setAttribute("aria-pressed",Math.abs(Math.log10(eta/+b.dataset.v))<0.03);
+  const yn=p.plastic&&Math.abs(p.x0)>p.lim?`Pulling to ${(p.x0*100).toFixed(1)} cm exceeds the elastic limit: the spring will be permanently stretched by ${((Math.abs(p.x0)-p.lim)*100).toFixed(1)} cm.`:"";
+  if(!S.running) $("yieldNote").textContent=yn;
+  if(!S.running) drawRig();
+}
+
+$("presets").innerHTML=PRESETS.map(([n,v])=>`<button type="button" data-v="${v}">${n}</button>`).join("");
+$("presets").addEventListener("click",e=>{const b=e.target.closest("button");if(b) setEta(+b.dataset.v)});
+$("visc").addEventListener("input",e=>{eta=10**(ETA_MIN+e.target.value/1000*ETA_SPAN);update()});
+$("critBtn").addEventListener("click",()=>{const p=params();setEta(2*Math.sqrt(p.m*p.k)/G)});
+for(const id of ["mass","k","x0","v0","limit","plastic"]) $(id).addEventListener("input",update);
+$("win").addEventListener("change",drawGraph);
+
+/* ---- simulation ---- */
+function release(){
+  const p=params();
+  if(!$("keep").checked) runs=[];
+  S.p=p;S.x=p.x0;S.v=p.v0;S.t=0;S.xp=0;
+  let note="";
+  if(p.plastic&&Math.abs(p.x0)>p.lim){S.xp=p.x0-Math.sign(p.x0)*p.lim;note=`Spring yielded while being pulled: permanent set ${(S.xp*100).toFixed(1)} cm.`}
+  $("yieldNote").textContent=note;
+  const z=zetaOf(p);
+  S.run={color:pal().traces[runCount%6],ci:runCount%6,label:`${fluidName(p.eta)} · ζ = ${z<0.01?z.toExponential(1):z.toFixed(2)} (${regimeOf(z).toLowerCase()}) · m ${p.m} kg, k ${p.k} N/m${p.plastic?`, limit ${(p.lim*100).toFixed(1)} cm`:""}`,pts:[[0,S.x]],xp:S.xp};
+  runCount++;runs.push(S.run);
+  S.running=true;S.paused=false;
+  $("pause").disabled=false;$("pause").textContent="Pause";
+  renderLegend();last=performance.now();requestAnimationFrame(tick);
+}
+function step(dt){
+  const p=S.p;
+  const Fs=-p.k*(S.x-S.xp);
+  S.v=(S.v+dt*Fs/p.m)/(1+dt*p.b/p.m);   // semi-implicit: stable for very viscous fluids
+  S.x+=S.v*dt;
+  if(p.plastic){const e=S.x-S.xp;if(Math.abs(e)>p.lim){S.xp=S.x-Math.sign(e)*p.lim;S.run.xp=S.xp;
+    $("yieldNote").textContent=`Spring yielded during motion: permanent set now ${(S.xp*100).toFixed(1)} cm.`}}
+  S.t+=dt;
+}
+function tick(now){
+  if(!S.running) return;
+  if(S.paused){last=now;return}
+  let fdt=Math.min((now-last)/1000,0.05);last=now;
+  const win=+$("win").value, dt=0.0005;
+  const target=Math.min(S.t+fdt,win);
+  while(S.t<target-1e-9){step(dt);const lp=S.run.pts[S.run.pts.length-1];if(S.t-lp[0]>=0.01) S.run.pts.push([S.t,S.x])}
+  if(S.t>=win-1e-6){S.running=false;$("pause").disabled=true}
+  drawRig();drawGraph();
+  if(S.running) requestAnimationFrame(tick);
+}
+$("release").addEventListener("click",release);
+$("pause").addEventListener("click",()=>{S.paused=!S.paused;$("pause").textContent=S.paused?"Resume":"Pause";if(!S.paused){last=performance.now();requestAnimationFrame(tick)}});
+$("clear").addEventListener("click",()=>{runs=S.running?[S.run]:[];renderLegend();drawGraph()});
+$("legend").addEventListener("click",e=>{const b=e.target.closest("button[data-i]");if(!b) return;const r=runs[+b.dataset.i];if(r===S.run&&S.running) return;runs.splice(+b.dataset.i,1);renderLegend();drawGraph()});
+function renderLegend(){
+  const esc=s=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  $("legend").innerHTML=runs.length?runs.map((r,i)=>`<li><i style="background:${pal().traces[r.ci]}"></i>${esc(r.label)}<button type="button" data-i="${i}" aria-label="Remove trace">✕</button></li>`).join(""):`<li class="empty">No traces yet. Press Release.</li>`;
+}
+
+/* ---- canvases ---- */
+function fit(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);const g=c.getContext("2d");g.setTransform(d,0,0,d,0,0);return [g,r.width,r.height]}
+const LW=260,LH=600,YEQ=200,PX=7;
+function fluidColour(e){const l=Math.log10(e);
+  if(l<-4) return null;
+  const stops=[[-3,[90,160,230,.28]],[-1.1,[214,170,60,.38]],[0.15,[220,190,120,.5]],[1,[170,100,20,.75]]];
+  if(l<=stops[0][0]) return `rgba(90,160,230,${.28*(l+4)})`;
+  for(let i=1;i<stops.length;i++) if(l<=stops[i][0]){const [a,ca]=stops[i-1],[b,cb]=stops[i],t=(l-a)/(b-a);const c=ca.map((v,j)=>v+(cb[j]-v)*t);return `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${c[3]})`}
+  return "rgba(170,100,20,.75)";
+}
+function drawRig(){
+  const c=$("rig"),[g,W,H]=fit(c),P=pal();
+  const s=Math.min(W/LW,H/LH),ox=(W-LW*s)/2,oy=(H-LH*s)/2;
+  g.clearRect(0,0,W,H);g.save();g.translate(ox,oy);g.scale(s,s);
+  const x=S.running||S.run&&!S.running&&S.t>0?S.x:+$("x0").value/100, xp=S.running||S.t>0?S.xp:0;
+  const xc=Math.max(-14,Math.min(14,x*100)), my=YEQ+xc*PX, cx=150;
+  // ceiling
+  g.fillStyle=P.line;g.fillRect(70,8,160,14);g.strokeStyle=P.mute;g.lineWidth=1;
+  for(let i=72;i<230;i+=10){g.beginPath();g.moveTo(i,8);g.lineTo(i+8,0);g.stroke()}
+  // ruler
+  g.font="12px Literata, Georgia, serif";g.fillStyle=P.mute;g.textAlign="right";g.textBaseline="middle";
+  g.beginPath();g.moveTo(52,YEQ-14*PX);g.lineTo(52,YEQ+14*PX);g.stroke();
+  for(let v=-14;v<=14;v+=2){const y=YEQ+v*PX;g.beginPath();g.moveTo(v%4?46:42,y);g.lineTo(52,y);g.stroke();if(v%4===0) g.fillText(v,38,y)}
+  g.save();g.translate(12,YEQ);g.rotate(-Math.PI/2);g.textAlign="center";g.fillText("x / cm",0,0);g.restore();
+  // equilibrium lines
+  g.setLineDash([4,4]);g.strokeStyle=P.mute;g.beginPath();g.moveTo(56,YEQ);g.lineTo(240,YEQ);g.stroke();
+  if(Math.abs(xp)>1e-4){g.strokeStyle=P.car;const y=YEQ+Math.max(-14,Math.min(14,xp*100))*PX;g.beginPath();g.moveTo(56,y);g.lineTo(240,y);g.stroke();g.setLineDash([]);g.fillStyle=P.car;g.textAlign="right";g.fillText("new eq.",252,y-9)}
+  g.setLineDash([]);
+  // spring
+  const top=22,bot=my-18,n=14,hook=10,L=bot-top-2*hook;
+  g.strokeStyle=Math.abs(xp)>1e-4?P.car:P.ink;g.lineWidth=2;g.lineJoin="round";g.beginPath();g.moveTo(cx,top);g.lineTo(cx,top+hook);
+  for(let i=0;i<n;i++){g.lineTo(cx+(i%2?-13:13),top+hook+L*(i+.5)/n)}
+  g.lineTo(cx,bot-hook);g.lineTo(cx,bot);g.stroke();
+  // beaker + fluid
+  const bx=85,bw=130,rim=330,surf=345,bb=590,fc=fluidColour(eta);
+  if(fc){g.fillStyle=fc;g.fillRect(bx,surf,bw,bb-surf)}
+  g.strokeStyle=P.mute;g.lineWidth=2;g.beginPath();g.moveTo(bx-4,rim);g.lineTo(bx,rim+4);g.lineTo(bx,bb);g.lineTo(bx+bw,bb);g.lineTo(bx+bw,rim+4);g.lineTo(bx+bw+4,rim);g.stroke();
+  if(fc){g.strokeStyle=fc.replace(/[\d.]+\)$/,"1)");g.lineWidth=1.5;g.beginPath();g.moveTo(bx,surf);g.lineTo(bx+bw,surf);g.stroke()}
+  g.fillStyle=P.mute;g.textAlign="center";g.fillText(fluidName(eta),cx,bb-14<surf?bb:575);
+  // rod + vane
+  const vy=my+245;g.strokeStyle=P.ink;g.lineWidth=2;g.beginPath();g.moveTo(cx,my+18);g.lineTo(cx,vy);g.stroke();
+  g.fillStyle=P.pru;g.fillRect(cx-42,vy-4,84,8);
+  // mass
+  const grd=g.createLinearGradient(cx-26,0,cx+26,0);grd.addColorStop(0,P.pru);grd.addColorStop(.35,dark()?"#9cc8f2":"#2f74b5");grd.addColorStop(1,P.pru);
+  g.fillStyle=grd;g.beginPath();g.roundRect(cx-26,my-18,52,36,4);g.fill();
+  g.fillStyle=P.bg;g.font="600 13px Literata, Georgia, serif";g.fillText(params().m.toFixed(1)+" kg",cx,my+1);
+  g.restore();
+  c._map={s,ox,oy};
+}
+function drawGraph(){
+  const c=$("graph"),[g,W,H]=fit(c),P=pal(),narrow=W<520;
+  const win=+$("win").value,ml=narrow?40:56,mr=14,mt=14,mb=narrow?36:44,pw=W-ml-mr,ph=H-mt-mb;
+  let ym=5;for(const r of runs){for(const p of r.pts) ym=Math.max(ym,Math.abs(p[1])*100);ym=Math.max(ym,Math.abs(r.xp)*100)}
+  const steps=[2,5,10,20];let st=steps.find(s=>ym/s<=4)||20;ym=Math.ceil(ym*1.05/st)*st;
+  const X=t=>ml+t/win*pw,Y=v=>mt+ph/2-v/ym*ph/2;
+  g.clearRect(0,0,W,H);g.font="13px Literata, Georgia, serif";g.lineWidth=1;
+  g.strokeStyle=P.line;g.fillStyle=P.mute;g.textBaseline="middle";g.textAlign="right";
+  for(let v=-ym;v<=ym+1e-9;v+=st){g.beginPath();g.moveTo(ml,Y(v));g.lineTo(W-mr,Y(v));g.stroke();g.fillText(v,ml-6,Y(v))}
+  const ts=win/(narrow?5:10);g.textAlign="center";g.textBaseline="top";
+  for(let t=0;t<=win+1e-9;t+=ts){g.beginPath();g.moveTo(X(t),mt);g.lineTo(X(t),mt+ph);g.stroke();g.fillText(+t.toFixed(1),X(t),mt+ph+6)}
+  g.strokeStyle=P.mute;g.beginPath();g.moveTo(ml,Y(0));g.lineTo(W-mr,Y(0));g.stroke();
+  g.fillStyle=P.ink;g.fillText("time / s",ml+pw/2,mt+ph+(narrow?18:22));
+  g.save();g.translate(12,mt+ph/2);g.rotate(-Math.PI/2);g.textBaseline="middle";g.fillText(narrow?"x / cm":"displacement x / cm",0,0);g.restore();
+  for(const r of runs){
+    const col=P.traces[r.ci];
+    if(Math.abs(r.xp)>1e-4){g.setLineDash([5,5]);g.strokeStyle=col;g.lineWidth=1.2;g.beginPath();g.moveTo(ml,Y(r.xp*100));g.lineTo(W-mr,Y(r.xp*100));g.stroke();g.setLineDash([])}
+    g.strokeStyle=col;g.lineWidth=2.2;g.lineJoin="round";g.beginPath();
+    r.pts.forEach((p,i)=>i?g.lineTo(X(p[0]),Y(p[1]*100)):g.moveTo(X(p[0]),Y(p[1]*100)));g.stroke();
+  }
+  if(S.running&&S.run){const p=S.run.pts[S.run.pts.length-1];g.fillStyle=P.traces[S.run.ci];g.beginPath();g.arc(X(p[0]),Y(p[1]*100),4.5,0,7);g.fill()}
+}
+/* drag the mass to set x0 */
+const rig=$("rig");let dragging=false;
+function dragTo(e){const m=rig._map;if(!m) return;const r=rig.getBoundingClientRect();const y=(e.clientY-r.top-m.oy)/m.s;
+  const v=Math.max(-10,Math.min(10,Math.round((y-YEQ)/PX*2)/2));$("x0").value=v;update()}
+rig.addEventListener("pointerdown",e=>{if(S.running) return;S.t=0;S.xp=0;dragging=true;rig.setPointerCapture(e.pointerId);dragTo(e)});
+rig.addEventListener("pointermove",e=>{if(dragging) dragTo(e)});
+rig.addEventListener("pointerup",()=>dragging=false);
+for(const id of ["x0","v0","mass","k","limit","plastic","visc"]) $(id).addEventListener("input",()=>{if(!S.running){S.t=0;S.xp=0;drawRig()}});
+
+const redraw=()=>{drawRig();drawGraph();renderLegend()};
+const ro=new ResizeObserver(()=>{drawRig();drawGraph()});ro.observe($("rig"));ro.observe($("graph"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redraw);
+const mo=new MutationObserver(redraw);mo.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+setEta(0.084);renderLegend();drawGraph();
+}
+</script>
+</body>
+</html>

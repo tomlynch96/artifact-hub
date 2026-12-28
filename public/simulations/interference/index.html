@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Interference explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical lab demo; minimal words, the physics does the talking
+   IDEA: an optics bench in a darkened lab — laser, slit card, screen
+   PICTURE: live wave field from the slits with the fringe pattern on the screen; two-ray mode traces the paths
+   COLOUR and TYPE: near-black bench, the laser's own colour as the light, two ray hues; IBM Plex Sans + Plex Mono for readouts
+   LAYOUT: stage first, controls in one row beneath, readout appears under the stage in two-ray mode */
+:root{color-scheme:dark;--bg:#0b0d10;--panel:#14181d;--line:#262c34;--ink:#e8ecf1;--mute:#97a1ad;--a:#7fd4ff;--b:#ff8fb1;--ok:#7be0a4;--no:#ff7b7b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(16px,3vw,36px) max(4vw,14px)}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0 0 4px;font-weight:600;text-wrap:balance}
+.sub{color:var(--mute);margin:0 0 16px;font-size:15px}
+.fig{position:relative;height:clamp(340px,52vw,500px);border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--bg);touch-action:none}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.bar{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:center;margin:14px 0}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px}
+.seg button,.btn{font:inherit;font-size:15px;color:var(--ink);background:transparent;border:0;border-radius:6px;padding:0 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#2b333d;font-weight:600}
+.btn{background:var(--panel);border:1px solid var(--line)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+label.s{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+label.s output{font-family:"IBM Plex Mono",monospace;color:var(--ink);min-width:4.5em;white-space:nowrap}
+input[type=range]{width:130px;accent-color:#c9d2dc;height:40px}
+.ro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px}
+.ro[hidden],#info[hidden],#nwrap[hidden]{display:none}
+dl{display:grid;grid-template-columns:auto auto;gap:4px 16px;margin:0 0 10px;font-size:15px}
+dt{color:var(--mute)}dd{margin:0;text-align:right;font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+.ka{color:var(--a)}.kb{color:var(--b)}
+#verdict{font-size:20px;font-weight:600;margin:6px 0 2px}
+#why{margin:0 0 12px;color:var(--mute);font-size:15px}
+.mini{position:relative;height:170px}.mini canvas{position:absolute;inset:0;width:100%;height:100%}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+#info{color:var(--mute);margin:0;font-size:15px;max-width:70ch}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+@media(max-width:700px){.ro{grid-template-columns:1fr}input[type=range]{width:110px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Interference: where the bright and dark fringes come from</h1>
+  <p class="sub">Light passes through the slits and lands on the screen at the right.</p>
+
+    <div class="fig" id="fig"><canvas id="cv"></canvas></div>
+
+  <div class="bar">
+    <div class="seg" role="group" aria-label="View">
+      <button id="mFull" aria-pressed="true">Full pattern</button>
+      <button id="mRays" aria-pressed="false">Two rays</button>
+    </div>
+    <div class="seg" role="group" aria-label="Aperture">
+      <button id="aDouble" aria-pressed="true">Double slit</button>
+      <button id="aGrating" aria-pressed="false">Grating</button>
+    </div>
+    <div class="seg" role="group" aria-label="Screen distance">
+      <button id="sFar" aria-pressed="true">Far screen</button>
+      <button id="sNear" aria-pressed="false">Near screen</button>
+    </div>
+    <button class="btn" id="play">Pause</button>
+  </div>
+  <div class="bar">
+    <label class="s">Wavelength <input id="wl" type="range" min="400" max="700" value="560"><output id="wlo"></output></label>
+    <label class="s">Slit spacing d <input id="sp" type="range" min="40" max="180" value="90"><output id="spo"></output></label>
+    <label class="s">Slit width a <input id="aw" type="range" min="0" max="0.9" step="0.05" value="0"><output id="awo"></output></label>
+    <label class="s" id="nwrap" hidden>Slits <input id="ns" type="range" min="3" max="10" value="5"><output id="nso"></output></label>
+  </div>
+
+  <p id="info"></p>
+
+  <div class="ro" id="ro" hidden>
+    <div>
+      <dl>
+        <dt>Angle θ to P</dt><dd id="th"></dd>
+        <dt>Path from <span class="ka">S₁</span></dt><dd id="r1"></dd>
+        <dt>Path from <span class="kb">S₂</span></dt><dd id="r2"></dd>
+        <dt id="dlab">Path difference</dt><dd id="dd"></dd>
+        <dt>Phase difference</dt><dd id="ph"></dd>
+      </dl>
+      <p id="verdict"></p>
+      <p id="why"></p>
+      <div class="btns"><button class="btn" id="nb">Next bright fringe</button><button class="btn" id="nd">Next dark fringe</button></div>
+    </div>
+    <div class="mini"><canvas id="mc"></canvas></div>
+  </div>
+  <p class="note" id="note"></p>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fig=$('fig'),cv=$('cv'),ctx=cv.getContext('2d'),mc=$('mc'),mctx=mc.getContext('2d');
+const st={mode:'full',ap:'double',far:true,nm:560,dD:90,dG:50,N:5,aw:0,py:null,run:!matchMedia('(prefers-reduced-motion: reduce)').matches};
+let W=0,H=0,cy=0,xb=0,xs=0,L=0,lam=0,k=0,a=0,slits=[],subs=[],cols=0,rows=0,C,S,scrI,scrA,off,octx,img,wt=0,last=0,drag=false,fc=0,fs=0,pend=false;
+const STEP=2,BG=[11,13,16];
+
+function nmRGB(n){let r=0,g=0,b=0;
+  if(n<440){r=(440-n)/60;b=1}else if(n<490){g=(n-440)/50;b=1}else if(n<510){g=1;b=(510-n)/20}
+  else if(n<580){r=(n-510)/70;g=1}else if(n<645){r=1;g=(645-n)/65}else r=1;
+  const f=n<420?.4+.6*(n-400)/20:n>680?.4+.6*(700-n)/20:1;
+  return [r,g,b].map(v=>Math.round(255*Math.pow(v*f,.8)));}
+
+function geom(){
+  lam=st.nm/650*30;k=2*Math.PI/lam;cy=H/2;
+  xb=Math.round(W*.2);xs=W-Math.max(70,Math.round(W*.1));L=xs-xb;
+  const N=st.ap==='double'?2:st.N;
+  let d=st.ap==='double'?st.dD:st.dG;
+  d=Math.min(d,(H*.8)/(N-1));st.dEff=d;a=st.aw*d;
+  slits=Array.from({length:N},(_,i)=>cy+(i-(N-1)/2)*d);
+  const M=a>0?5:1;subs=[];
+  for(const y of slits)for(let j=0;j<M;j++)subs.push(M===1?y:y+(j/(M-1)-.5)*a);
+}
+const sinc=b=>Math.abs(b)<1e-6?1:Math.sin(b)/b;
+function env(sn){return a>0?sinc(Math.PI*a*sn/lam):1}
+// total field at (x,y) right of the slits, normalised so |field| <= 1  -> sets fc, fs
+function field(x,y){
+  let c=0,s=0;const N=slits.length;
+  if(st.far){const dx=x-xb,dy=y-cy,rho=Math.hypot(dx,dy)||1e-9,sn=dy/rho,e=env(sn)/N,base=k*rho;
+    for(const sy of slits){const p=base-k*(sy-cy)*sn;c+=Math.cos(p);s+=Math.sin(p)}fc=c*e;fs=s*e;}
+  else{const w=1/subs.length;for(const sy of subs){const p=k*Math.hypot(x-xb,y-sy);c+=Math.cos(p);s+=Math.sin(p)}fc=c*w;fs=s*w;}
+}
+function Itot(y){field(xs,y);return fc*fc+fs*fs}
+function sinTh(y){const t=(y-cy)/L;return t/Math.sqrt(1+t*t)}
+// phase of the wave from each slit centre on arrival at P
+function phases(y){return slits.map(sy=>st.far?k*(Math.hypot(L,y-cy)-(sy-cy)*sinTh(y)):k*Math.hypot(L,y-sy))}
+// array factor: point slits only (decides bright / dark from the slit-to-slit path difference)
+function Iarr(y){let c=0,s=0;for(const p of phases(y)){c+=Math.cos(p);s+=Math.sin(p)}return (c*c+s*s)/slits.length**2}
+
+function rebuild(){
+  if(!W)return;geom();
+  cols=Math.ceil(W/STEP);rows=Math.ceil(H/STEP);
+  C=new Float32Array(cols*rows);S=new Float32Array(cols*rows);
+  for(let j=0;j<rows;j++){const y=j*STEP;
+    for(let i=0;i<cols;i++){const x=i*STEP,o=j*cols+i;
+      if(x<xb){const p=k*(x-xb);C[o]=Math.cos(p);S[o]=Math.sin(p)}
+      else if(x<=xs){field(x,y);C[o]=fc;S[o]=fs}}}
+  const n=Math.ceil(H)+1;scrI=new Float32Array(n);scrA=new Float32Array(n);
+  for(let y=0;y<n;y++){scrI[y]=Itot(y);scrA[y]=Iarr(y)}
+  off=document.createElement('canvas');off.width=cols;off.height=rows;octx=off.getContext('2d');img=octx.createImageData(cols,rows);
+  if(st.py==null)st.py=findExt('bright',cy+1)??cy;
+  st.py=Math.max(8,Math.min(H-8,st.py));
+  ui();
+}
+const queue=()=>{if(pend)return;pend=true;requestAnimationFrame(()=>{pend=false;rebuild()})};
+
+function findExt(kind,from){
+  const c=[];
+  for(let y=2;y<H-2;y++){const p=scrA[y-1],q=scrA[y],r=scrA[y+1];
+    if(kind==='bright'&&q>=p&&q>r&&q>.6)c.push(y);
+    if(kind==='dark'&&q<=p&&q<r&&q<.06)c.push(y);}
+  if(!c.length)return null;
+  const y=c.find(v=>v>from+1)??c[0];
+  let lo=y-1.5,hi=y+1.5;const f=kind==='bright'?v=>-Iarr(v):Iarr;
+  for(let i=0;i<40;i++){const m1=lo+(hi-lo)/3,m2=hi-(hi-lo)/3;f(m1)<f(m2)?hi=m2:lo=m1}
+  return (lo+hi)/2;
+}
+function pair(){if(st.ap==='double')return[0,1];const i=Math.floor((slits.length-1)/2);return[i,i+1]}
+
+function draw(){
+  const rgb=nmRGB(st.nm),cw=Math.cos(wt),sw=Math.sin(wt),dat=img.data,dim=st.mode==='rays'?.28:1;
+  for(let o=0,p=0;o<C.length;o++,p+=4){
+    const b=Math.pow(Math.abs(C[o]*cw+S[o]*sw),1.4)*dim;
+    dat[p]=BG[0]+rgb[0]*b;dat[p+1]=BG[1]+rgb[1]*b;dat[p+2]=BG[2]+rgb[2]*b;dat[p+3]=255;}
+  octx.putImageData(img,0,0);
+  ctx.fillStyle='#0b0d10';ctx.fillRect(0,0,W,H);
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cols*STEP,rows*STEP);
+  ctx.fillStyle='#0b0d10';ctx.fillRect(xs+1,0,W-xs,H);
+  ctx.fillStyle='#4a525c';const g=Math.max(5,a);let y0=0;
+  for(const sy of slits){ctx.fillRect(xb-3,y0,6,sy-g/2-y0);y0=sy+g/2}ctx.fillRect(xb-3,y0,6,H-y0);
+  const gx=xs+10,gw=W-xs-18;
+  ctx.fillStyle='#1c2128';ctx.fillRect(xs,0,4,H);
+  for(let y=0;y<H;y++){ctx.fillStyle=`rgba(${rgb},${scrI[y]})`;ctx.fillRect(xs,y,4,1)}
+  ctx.strokeStyle='#2c333c';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(gx+.5,0);ctx.lineTo(gx+.5,H);ctx.stroke();
+  if(a>0){ctx.strokeStyle='rgba(200,210,220,.45)';ctx.setLineDash([3,4]);ctx.beginPath();
+    for(let y=0;y<=H;y+=2){const e=env(sinTh(y));ctx.lineTo(gx+e*e*gw,y)}ctx.stroke();ctx.setLineDash([]);}
+  ctx.strokeStyle=`rgb(${rgb})`;ctx.lineWidth=1.5;ctx.beginPath();
+  for(let y=0;y<=H;y++)ctx.lineTo(gx+scrI[y]*gw,y);ctx.stroke();
+  ctx.fillStyle='#97a1ad';ctx.font='12px "IBM Plex Sans",sans-serif';ctx.textAlign='center';
+  ctx.fillText(st.far?'Far screen':'Screen',xs+(W-xs)/2,16);ctx.fillText('Slits',xb,H-10);
+  if(st.mode==='rays')drawRays();
+}
+
+// a ray drawn from (sx,sy) along unit (ux,uy) for length len; the wave phase reaches `ph` at the end
+function wave(sx,sy,ux,uy,len,ph,col,w){
+  const nx=-uy,ny=ux,A=6,sc=ph/(k*len);
+  ctx.strokeStyle=col;ctx.globalAlpha=.25;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(sx+ux*len,sy+uy*len);ctx.stroke();
+  ctx.globalAlpha=1;ctx.lineWidth=w;ctx.beginPath();
+  for(let s=0;;s+=1.5){s=Math.min(s,len);const d=A*Math.cos(k*s*sc-wt);ctx.lineTo(sx+ux*s+nx*d,sy+uy*s+ny*d);if(s>=len)break}
+  ctx.stroke();
+}
+function drawRays(){
+  const [ia,ib]=pair(),py=st.py,ph=phases(py),cols2=['#7fd4ff','#ff8fb1'];
+  if(st.far){
+    const th=Math.atan2(py-cy,L),ux=Math.cos(th),uy=Math.sin(th),len=L/ux;
+    slits.forEach((sy,i)=>{if(i!==ia&&i!==ib){ctx.strokeStyle='rgba(200,210,220,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xb,sy);ctx.lineTo(xs,sy+L*uy/ux);ctx.stroke()}});
+    wave(xb,slits[ia],ux,uy,len,ph[ia],cols2[0],2);wave(xb,slits[ib],ux,uy,len,ph[ib],cols2[1],2);
+    // the d sin θ triangle: perpendicular from one slit onto the other ray
+    const t=(slits[ib]-slits[ia])*uy;
+    if(Math.abs(t)>1.5){const [o,q]=t>0?[ia,ib]:[ib,ia],T=Math.abs(t),fx=xb+ux*T,fy=slits[o]+uy*T;
+      ctx.setLineDash([4,4]);ctx.strokeStyle='#e8ecf1';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xb,slits[q]);ctx.lineTo(fx,fy);ctx.stroke();ctx.setLineDash([]);
+      ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(xb,slits[o]);ctx.lineTo(fx,fy);ctx.stroke();
+      ctx.font='600 13px "IBM Plex Sans",sans-serif';ctx.textAlign='left';ctx.fillStyle='#e8ecf1';
+      ctx.fillText('extra path d sin θ',fx+10,fy+(uy>0?-8:16));}
+  }else{
+    slits.forEach((sy,i)=>{if(i!==ia&&i!==ib){ctx.strokeStyle='rgba(200,210,220,.18)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(xb,sy);ctx.lineTo(xs,py);ctx.stroke()}});
+    [ia,ib].forEach((i,j)=>{const dx=L,dy=py-slits[i],r=Math.hypot(dx,dy);wave(xb,slits[i],dx/r,dy/r,r,ph[i],cols2[j],2)});
+  }
+  ctx.font='600 14px "IBM Plex Sans",sans-serif';ctx.textAlign='right';
+  ctx.fillStyle=cols2[0];ctx.fillText('S₁',xb-10,slits[ia]+5);ctx.fillStyle=cols2[1];ctx.fillText('S₂',xb-10,slits[ib]+5);
+  const v=verdict(),col=v.k==='b'?'#7be0a4':v.k==='d'||v.k==='m'?'#ff7b7b':'#e8ecf1';
+  ctx.strokeStyle=col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(xs+2,py,9,0,7);ctx.stroke();
+  ctx.fillStyle='#e8ecf1';ctx.textAlign='right';ctx.fillText('P',xs-14,py+(py>cy?18:-10));
+  drawMini(ph,ia,ib);
+}
+
+function drawMini(ph,ia,ib){
+  const w=mc.clientWidth,h=mc.clientHeight;if(!w)return;
+  const dpr=devicePixelRatio||1;if(mc.width!==Math.round(w*dpr)){mc.width=Math.round(w*dpr);mc.height=Math.round(h*dpr)}
+  mctx.setTransform(dpr,0,0,dpr,0,0);mctx.clearRect(0,0,w,h);
+  field(xs,st.py);const tc=fc,ts=fs,N=slits.length,lh=h/3,lx=78;
+  const lanes=[['From S₁','#7fd4ff',t=>.5*Math.cos(ph[ia]-t)],['From S₂','#ff8fb1',t=>.5*Math.cos(ph[ib]-t)],
+    [N===2?'Sum at P':'All '+N+' at P','#e8ecf1',t=>tc*Math.cos(t)+ts*Math.sin(t)]];
+  mctx.font='13px "IBM Plex Sans",sans-serif';mctx.textAlign='left';
+  lanes.forEach(([lab,col,f],i)=>{const y=lh*i+lh/2,amp=lh*.4;
+    mctx.fillStyle='#97a1ad';mctx.fillText(lab,0,y+4);
+    mctx.strokeStyle='#262c34';mctx.lineWidth=1;mctx.beginPath();mctx.moveTo(lx,y);mctx.lineTo(w,y);mctx.stroke();
+    mctx.strokeStyle=col;mctx.lineWidth=2;mctx.beginPath();
+    for(let x=lx;x<=w;x+=2)mctx.lineTo(x,y-amp*f(wt-(x-lx)*.045));mctx.stroke();});
+}
+
+function verdict(){
+  const y=st.py,A=Iarr(y),T=Itot(y),N=slits.length,ph=phases(y),[ia,ib]=pair();
+  const dl=Math.abs(ph[ib]-ph[ia])/(2*Math.PI),n=Math.round(dl),deg=(dl*360)%360;
+  if(A>.85&&T<.05*A)return{k:'m',t:'Missing order → dark',w:`Neighbouring slits differ by ${n} λ, so they should add, but light from across each slit's own width cancels in this direction. The order is missing.`};
+  if(A>.85)return{k:'b',t:'Constructive → bright fringe',w:`Neighbouring slits differ by ${n} whole wavelength${n===1?'':'s'}`+(st.far?' (d sin θ = nλ)':'')+', so the waves arrive crest on crest and add.'+(a>0&&T<.5*A?' The slit width dims this order.':'')};
+  if(A<.08){if(N===2)return{k:'d',t:'Destructive → dark fringe',w:`The difference is ${Math.floor(dl)+.5} wavelengths, so a crest meets a trough and they cancel.`};
+    return{k:'d',t:'Destructive → dark fringe',w:st.far?`Each slit's wave is ${deg.toFixed(0)}° behind its neighbour's. Across all ${N} slits that adds up to whole turns, so the waves cancel.`
+      :`Neighbours are out of step by about ${(dl%1).toFixed(2)} λ; across all ${N} slits the waves nearly cancel (on a near screen each pair differs slightly).`};}
+  return{k:'p',t:'Partial → between fringes',w:N===2?'The difference is neither a whole nor a half number of wavelengths, so the waves only partly reinforce.':'The waves are neither all in step nor arranged to cancel, so only a little light arrives here.'};
+}
+
+function ui(){
+  const set=(id,on)=>$(id).setAttribute('aria-pressed',on);
+  set('mFull',st.mode==='full');set('mRays',st.mode==='rays');set('aDouble',st.ap==='double');set('aGrating',st.ap==='grating');set('sFar',st.far);set('sNear',!st.far);
+  $('wlo').textContent=st.nm+' nm';$('spo').textContent=Math.round(st.dEff||0)+' px';$('nso').textContent=st.N;
+  $('awo').textContent=st.aw?(st.aw.toFixed(2)+' d'):'point';
+  $('nwrap').hidden=st.ap!=='grating';$('ro').hidden=st.mode!=='rays';$('info').hidden=st.mode==='rays';
+  const sp=$('sp');if(st.ap==='double'){sp.min=40;sp.max=180;sp.value=st.dD}else{sp.min=36;sp.max=80;sp.value=st.dG}
+  $('play').textContent=st.run?'Pause':'Play';
+  $('info').innerHTML='Bright bands are where the waves from every slit arrive in step; dark bands are where they cancel.'+(a>0?' The dashed curve is the single-slit envelope set by the slit width.':'')+' Switch to <b>Two rays</b> to see why.';
+  $('note').textContent=(st.far?'Far screen: the pattern a screen many metres away (or a lens) would show. The rays from each slit are parallel and meet at P, so every neighbouring pair differs by exactly d sin θ. ':'Near screen: exact distances to a close screen, so each pair of slits differs slightly and the minima are not perfectly dark. ')
+    +'Drag P up and down the screen in two-ray mode. Not to scale: the wavelength is drawn about a million times larger than real light.';
+  if(st.mode!=='rays'||!slits.length)return;
+  const y=st.py,ph=phases(y),[ia,ib]=pair(),dl=Math.abs(ph[ib]-ph[ia])/(2*Math.PI);
+  $('th').textContent=(Math.atan2(y-cy,L)*180/Math.PI).toFixed(1)+'°';
+  $('r1').textContent=(ph[ia]/(2*Math.PI)).toFixed(2)+' λ';$('r2').textContent=(ph[ib]/(2*Math.PI)).toFixed(2)+' λ';
+  $('dd').textContent=dl.toFixed(2)+' λ';$('ph').textContent=(dl*360).toFixed(0)+'°';
+  $('dlab').textContent=(st.ap==='double'?'Path difference':'Path difference (neighbours)')+(st.far?' = d sin θ':'');
+  const v=verdict();$('verdict').textContent=v.t;$('verdict').style.color=v.k==='b'?'var(--ok)':v.k==='p'?'var(--ink)':'var(--no)';$('why').textContent=v.w;
+}
+
+function size(){const r=fig.getBoundingClientRect(),dpr=devicePixelRatio||1,oldH=H;
+  W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+  if(st.py!=null&&oldH)st.py*=H/oldH;rebuild();draw();}
+const ro=new ResizeObserver(size);ro.observe(fig);
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(st.run)wt+=dt*3.2;if(C&&img)draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+$('mFull').onclick=()=>{st.mode='full';ui()};$('mRays').onclick=()=>{st.mode='rays';ui()};
+$('aDouble').onclick=()=>{st.ap='double';st.py=null;rebuild()};$('aGrating').onclick=()=>{st.ap='grating';st.py=null;rebuild()};
+$('sFar').onclick=()=>{st.far=true;rebuild()};$('sNear').onclick=()=>{st.far=false;rebuild()};
+$('wl').oninput=e=>{st.nm=+e.target.value;queue()};
+$('sp').oninput=e=>{st.ap==='double'?st.dD=+e.target.value:st.dG=+e.target.value;queue()};
+$('aw').oninput=e=>{st.aw=+e.target.value;queue()};
+$('ns').oninput=e=>{st.N=+e.target.value;queue()};
+$('play').onclick=()=>{st.run=!st.run;ui()};
+$('nb').onclick=()=>{const y=findExt('bright',st.py);if(y!=null){st.py=y;ui()}};
+$('nd').onclick=()=>{const y=findExt('dark',st.py);if(y!=null){st.py=y;ui()}};
+const setP=e=>{const r=cv.getBoundingClientRect();st.py=Math.max(8,Math.min(H-8,e.clientY-r.top));ui()};
+cv.addEventListener('pointerdown',e=>{if(st.mode!=='rays')return;if(e.clientX-cv.getBoundingClientRect().left<xb)return;drag=true;cv.setPointerCapture(e.pointerId);setP(e)});
+cv.addEventListener('pointermove',e=>{if(drag)setP(e)});
+cv.addEventListener('pointerup',()=>drag=false);
+}
+</script>
+</body>
+</html>

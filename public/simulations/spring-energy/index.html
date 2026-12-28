@@ -1,0 +1,140 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SHM Energy Simulator</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one header line, then oscillator panel beside a live energy–time graph; stacks on phones */
+:root {
+  --bg: #ffffff;
+  --fg: #000000;
+  --muted: #4a5560;
+  --line: #156082;      /* diagram blue */
+  --ek: #0f9ed5;        /* diagram sky */
+  --ep: #156082;
+  --panel: #fbe3d6;     /* prompt fill */
+  --btn-fg: #000000;
+  --font: Arial, Helvetica, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #101820; --fg: #f2f4f6; --muted: #b5c0ca; --line: #7fb8d6;
+    --ek: #3fc1f0; --ep: #7fb8d6; --panel: #3a2a22; --btn-fg: #f2f4f6; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #101820; --fg: #f2f4f6; --muted: #b5c0ca; --line: #7fb8d6;
+  --ek: #3fc1f0; --ep: #7fb8d6; --panel: #3a2a22; --btn-fg: #f2f4f6; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--font);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px;
+}
+.wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); font-weight: 400; margin: 0; text-wrap: balance; }
+.bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.bar p { margin: 0; font-size: 1rem; color: var(--muted); flex: 1 1 280px; min-width: 0; }
+button {
+  font: 700 1rem var(--font); color: var(--btn-fg); background: var(--panel);
+  border: 0; padding: 10px 18px; cursor: pointer;
+}
+button:focus-visible { outline: 3px solid var(--ek); outline-offset: 2px; }
+.stage { display: flex; flex-wrap: wrap; gap: 24px; }
+.osc { flex: 1 1 340px; min-width: 0; max-width: 560px; aspect-ratio: 640 / 700; }
+.graph { flex: 2 1 420px; min-width: 0; aspect-ratio: 900 / 700; }
+canvas { display: block; width: 100%; height: 100%; max-width: 100%; }
+</style>
+
+<div class="wrap">
+  <h1>Energy in a mass–spring oscillator</h1>
+  <div class="bar">
+    <button id="play" type="button">Pause</button>
+    <button id="restart" type="button">Restart</button>
+    <p>No damping, period T = 3 s. Eₖ = ½mv² and Eₚ = ½kx² swap back and forth, but Eₖ + Eₚ never changes.</p>
+  </div>
+  <div class="stage">
+    <div class="osc"><canvas id="osc" aria-label="Mass on a spring oscillating between minus A and plus A, with live bars for kinetic, potential and total energy"></canvas></div>
+    <div class="graph"><canvas id="graph" aria-label="Kinetic and potential energy plotted against time as the mass moves, with a dashed line for the constant total energy"></canvas></div>
+  </div>
+</div>
+
+<script>
+const T = 3, WIN = 2 * T, FONT = 'Arial, Helvetica, sans-serif';
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C = {};
+function readColors() { C = { fg: css('--fg'), line: css('--line'), ek: css('--ek'), ep: css('--ep'), bg: css('--bg') }; }
+readColors();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', readColors);
+new MutationObserver(readColors).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+function setup(id, VW, VH) {
+  const c = document.getElementById(id), g = c.getContext('2d');
+  const o = { c, g, VW, VH, s: 1 };
+  o.fit = () => { const d = window.devicePixelRatio || 1; c.width = c.clientWidth * d; c.height = c.clientHeight * d; o.s = Math.min(c.width / VW, c.height / VH); };
+  o.fit(); return o;
+}
+const O = setup('osc', 640, 700), G = setup('graph', 900, 700);
+window.addEventListener('resize', () => { O.fit(); G.fit(); });
+
+function txt(g, t, x, y, px, col, al, bold, it) { g.fillStyle = col; g.font = (it ? 'italic ' : '') + (bold ? 'bold ' : '') + px + 'px ' + FONT; g.textAlign = al || 'left'; g.textBaseline = 'middle'; g.fillText(t, x, y); }
+function line(g, x1, y1, x2, y2, col, w, dash) { g.strokeStyle = col; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); g.setLineDash([]); }
+function arrow(g, x1, y1, x2, y2) { line(g, x1, y1, x2, y2, C.fg, 3); const a = Math.atan2(y2 - y1, x2 - x1); g.fillStyle = C.fg; g.beginPath(); g.moveTo(x2, y2); g.lineTo(x2 - 16 * Math.cos(a - 0.4), y2 - 16 * Math.sin(a - 0.4)); g.lineTo(x2 - 16 * Math.cos(a + 0.4), y2 - 16 * Math.sin(a + 0.4)); g.closePath(); g.fill(); }
+function clear(o) { const g = o.g; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = C.bg; g.fillRect(0, 0, o.c.width, o.c.height); g.setTransform(o.s, 0, 0, o.s, 0, 0); }
+
+function drawOsc(x, ek, ep) {
+  const g = O.g, FY = 250, Oq = 340, A = 200, BW = 100, BH = 90;
+  clear(O);
+  line(g, 30, 110, 30, FY, C.line, 6); line(g, 30, FY, 620, FY, C.line, 4);
+  for (const [p, l] of [[Oq - A, '−A'], [Oq, 'O'], [Oq + A, '+A']]) { line(g, p, FY + 12, p, FY + 34, C.line, 3); txt(g, l, p, FY + 62, 30, C.fg, 'center', true); }
+  const bx = Oq + x * A, left = bx - BW / 2, cy = FY - BH / 2, n = 12, amp = 20, L = left - 70;
+  g.strokeStyle = C.line; g.lineWidth = 3; g.beginPath(); g.moveTo(30, cy); g.lineTo(50, cy);
+  for (let i = 0; i < n; i++) g.lineTo(50 + L * (i + 0.5) / n, cy + (i % 2 ? -amp : amp));
+  g.lineTo(left - 20, cy); g.lineTo(left, cy); g.stroke();
+  g.fillStyle = C.ek; g.fillRect(left, FY - BH, BW, BH); g.strokeStyle = C.line; g.lineWidth = 4; g.strokeRect(left, FY - BH, BW, BH);
+  const x0 = 150, W = 460, h = 56;
+  [['Eₖ', [[ek, C.ek]]], ['Eₚ', [[ep, C.ep]]], ['Total', [[ek, C.ek], [ep, C.ep]]]].forEach((r, i) => {
+    const y = 420 + i * 90; txt(g, r[0], 30, y + h / 2, 30, C.fg, 'left', true);
+    let xx = x0; for (const [v, col] of r[1]) { g.fillStyle = col; g.fillRect(xx, y, W * v, h); xx += W * v; }
+    g.strokeStyle = C.fg; g.lineWidth = 2; g.strokeRect(x0, y, W, h);
+  });
+}
+
+function drawGraph(tw) {
+  const g = G.g, GX = 70, GY = 600, GW = 760, GH = 460;
+  const X = t => GX + GW * t / WIN, Y = e => GY - GH * e;
+  clear(G);
+  for (let k = 1; k <= 8; k++) line(g, X(k * T / 4), GY, X(k * T / 4), GY - GH - 20, C.line, 1.5, [6, 6]);
+  txt(g, 'T', X(T), GY + 32, 28, C.fg, 'center', false, true); txt(g, '2T', X(2 * T), GY + 32, 28, C.fg, 'center', false, true);
+  arrow(g, GX, GY + 2, GX, GY - GH - 50); arrow(g, GX - 2, GY, GX + GW + 50, GY);
+  txt(g, 'E', GX - 34, GY - GH - 40, 32, C.fg, 'center', false, true); txt(g, 't', GX + GW + 40, GY + 34, 32, C.fg, 'center', false, true);
+  line(g, GX, Y(1), X(tw), Y(1), C.fg, 5, [16, 10]);
+  for (const [f, col] of [[t => Math.cos(2 * Math.PI * t / T) ** 2, C.ep], [t => Math.sin(2 * Math.PI * t / T) ** 2, C.ek]]) {
+    g.strokeStyle = col; g.lineWidth = 6; g.beginPath();
+    for (let i = 0; i <= 400; i++) { const t = tw * i / 400; i ? g.lineTo(X(t), Y(f(t))) : g.moveTo(X(t), Y(f(t))); }
+    g.stroke();
+  }
+  line(g, X(tw), GY, X(tw), GY - GH - 20, C.fg, 2);
+  [[C.ek, 'Eₖ', []], [C.ep, 'Eₚ', []], [C.fg, 'Total E', [16, 10]]].forEach((l, i) => {
+    const x = GX + 20 + i * 230; line(g, x, 36, x + 70, 36, l[0], 6, l[2]); txt(g, l[1], x + 84, 36, 30, C.fg, 'left', true);
+  });
+}
+
+let t = 0, last = null, running = true;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+const playBtn = document.getElementById('play');
+function setRunning(r) { running = r; playBtn.textContent = r ? 'Pause' : 'Play'; }
+if (reduce.matches) { t = 0.9; setRunning(false); }
+playBtn.addEventListener('click', () => setRunning(!running));
+document.getElementById('restart').addEventListener('click', () => { t = 0; });
+
+function frame(now) {
+  if (last !== null && running) t += Math.min((now - last) / 1000, 0.1);
+  last = now;
+  const tw = t % WIN, x = Math.cos(2 * Math.PI * t / T), ep = x * x, ek = 1 - ep;
+  drawOsc(x, ek, ep); drawGraph(tw);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+
+</body></html>

@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Working Memory Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* Layout: a warm cream page with big rounded white cards, pastel tiles and pill buttons; one orange for every action.
+   Data colours stay separate: orange, blue and aqua are reserved for the three conditions in charts. */
+:root{
+  --bg:#fff7ec; --surface:#ffffff; --ink:#2b2540; --muted:#645e7d; --faint:#9690ad; --line:#eadfd0; --soft:#f6ecdf;
+  --brand:#f47d31; --brand-d:#d9631a; --brand-ink:#b84e0c; --on-brand:#ffffff;
+  --sun:#ffe08a; --sky:#cfe3fa; --pink:#fbd3dd; --lilac:#dcd5f7; --mint:#cdeadb;
+  --cu:#eb6834; --cs:#2a78d6; --cg:#1baf7a;
+  --good:#0c6b3a; --bad:#b3261e; --focus:#2b2540;
+  --display:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --sans:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'DM Mono',ui-monospace,Menlo,Consolas,monospace;
+  --shadow:0 1px 2px rgba(43,37,64,.05),0 14px 34px -14px rgba(43,37,64,.16);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1c1830; --surface:#2a2545; --ink:#f6f1ff; --muted:#bdb6d6; --faint:#8d86aa; --line:#3b3560; --soft:#332e55;
+    --brand:#ff8f45; --brand-d:#ffa766; --brand-ink:#ffab70; --on-brand:#2b1a0a;
+    --sun:#5b4a1d; --sky:#243b5c; --pink:#5a2e44; --lilac:#3d3470; --mint:#24473a;
+    --cu:#d95926; --cs:#3987e5; --cg:#199e70; --good:#6fd39b; --bad:#f59a92; --focus:#f6f1ff; --shadow:0 14px 34px -14px rgba(0,0,0,.5); color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1c1830; --surface:#2a2545; --ink:#f6f1ff; --muted:#bdb6d6; --faint:#8d86aa; --line:#3b3560; --soft:#332e55;
+  --brand:#ff8f45; --brand-d:#ffa766; --brand-ink:#ffab70; --on-brand:#2b1a0a;
+  --sun:#5b4a1d; --sky:#243b5c; --pink:#5a2e44; --lilac:#3d3470; --mint:#24473a;
+  --cu:#d95926; --cs:#3987e5; --cg:#199e70; --good:#6fd39b; --bad:#f59a92; --focus:#f6f1ff; --shadow:0 14px 34px -14px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.top{background:transparent}
+.top-in{max-width:960px;margin:0 auto;padding:14px 20px 0;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.brand{font:700 20px/1 var(--display);letter-spacing:-.01em;margin:0;padding:8px 0;display:flex;align-items:center;gap:10px}
+.brand::before{content:"";width:22px;height:22px;border-radius:50%;background:var(--brand);display:block}
+.nav{display:flex;gap:6px;background:var(--surface);border-radius:999px;padding:5px;box-shadow:var(--shadow)}
+.navb{background:none;border:0;border-radius:999px;padding:9px 18px;cursor:pointer;font-size:15px;font-weight:500;color:var(--muted)}
+.navb:hover:not(:disabled){color:var(--ink)}
+.navb.cur{background:var(--ink);color:var(--bg)}
+.navb:disabled{opacity:.45;cursor:default}
+.navb .mono{margin-left:8px;font-size:13px;opacity:.8}
+main{max-width:960px;margin:0 auto;padding:28px 20px 80px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:var(--display);font-weight:700;line-height:1.1;margin:0;text-wrap:balance;letter-spacing:-.02em}
+h1{font-size:clamp(34px,6vw,58px)}
+h2{font-size:clamp(24px,3.4vw,32px)}
+h3{font-size:22px}
+p{margin:0 0 14px}
+.eyebrow{font:700 13px/1.4 var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--brand-ink);margin:0 0 12px}
+.lede{font-size:20px;line-height:1.55;max-width:60ch}
+.prose{max-width:64ch}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.stack>*+*{margin-top:32px}
+.sec{padding-top:8px}
+.sec>h2{margin-bottom:16px}
+.hero{position:relative;overflow:hidden;background:var(--sun);border-radius:36px;padding:clamp(28px,5vw,56px);box-shadow:var(--shadow)}
+.hero>*{position:relative;z-index:1}
+.hero::before{content:"";position:absolute;right:-70px;top:-70px;width:260px;height:260px;border-radius:50%;background:var(--brand);opacity:.95}
+.hero::after{content:"";position:absolute;right:120px;bottom:-110px;width:230px;height:230px;border-radius:50%;background:var(--lilac)}
+.hero .lede{max-width:46ch}
+.hero h1{max-width:12ch}
+.panel{background:var(--surface);border-radius:32px;padding:clamp(22px,4vw,40px);box-shadow:var(--shadow)}
+.panel>*:last-child{margin-bottom:0}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:24px}
+.btn{background:var(--brand);color:var(--on-brand);border:2px solid var(--brand);border-radius:999px;padding:13px 28px;cursor:pointer;font-weight:700;font-size:16px;transition:transform .12s,background .12s}
+.btn:hover:not(:disabled){background:var(--brand-d);border-color:var(--brand-d);transform:translateY(-1px)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.ghost:hover:not(:disabled){background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.link{background:none;border:0;padding:0;color:var(--muted);text-decoration:underline;cursor:pointer;font-size:15px}
+.meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:20px}
+.meta .eyebrow{margin:0}
+.seg{display:flex;gap:6px;align-items:center}
+.seg i{display:block;width:28px;height:8px;background:var(--soft);border-radius:999px}
+.seg i.on{background:var(--brand)}
+.seg i.now{background:var(--ink)}
+.timer{height:10px;background:var(--soft);margin:20px 0 8px;border-radius:999px;overflow:hidden}
+.timer>div{height:100%;width:0;background:var(--brand);border-radius:999px}
+.opts{display:grid;gap:10px;margin-top:20px}
+.opt{display:flex;gap:16px;align-items:center;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:14px 18px;cursor:pointer;font-size:17px;font-weight:500;transition:border-color .12s,transform .12s}
+.opt:hover:not(:disabled){border-color:var(--brand);transform:translateY(-1px)}
+.opt .k{font:500 13px var(--mono);color:var(--muted);width:26px;height:26px;border-radius:50%;background:var(--soft);display:inline-flex;align-items:center;justify-content:center;flex:none}
+.opt.good{border-color:var(--good);background:var(--mint)}
+.opt.bad{border-color:var(--bad);background:var(--pink)}
+.opt:disabled{cursor:default}
+.fb{margin:16px 0 0;font-weight:700}
+.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
+.q{font-size:clamp(22px,3vw,28px);margin:20px 0 0}
+.peek{margin-top:28px;padding-top:20px;border-top:2px dashed var(--line)}
+.pips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 6px}
+.pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--faint);display:block}
+.pips i.half{background:linear-gradient(90deg,var(--brand) 50%,transparent 50%);border-color:var(--brand)}
+.pips i.on{background:var(--brand);border-color:var(--brand)}
+.cue{margin:18px 0 4px;font-size:19px}
+.bigword{font:500 34px/1.2 var(--mono);margin:12px 0 8px}
+.keytab{display:grid;gap:8px;margin:18px 0 0}
+.keytab>div{display:grid;grid-template-columns:minmax(90px,150px) 1fr;gap:16px;align-items:center;padding:12px 18px;background:var(--bg);border-radius:16px}
+.keytab b{font:500 18px var(--mono)}
+.keytab .gl{width:46px;height:46px;color:var(--ink)}
+.terms{margin:18px 0 0;display:grid;gap:8px}
+.terms>div{display:grid;grid-template-columns:minmax(90px,150px) 1fr;gap:16px;padding:12px 18px;background:var(--bg);border-radius:16px;align-items:baseline}
+.terms dt{font:500 17px var(--mono)}.terms dd{margin:0}
+.layers{margin:8px 0 14px;padding-left:22px}
+.chain{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0 4px}
+.chain span{font:500 16px var(--mono);background:var(--lilac);border-radius:999px;padding:6px 14px}
+.chain i{font-style:normal;color:var(--faint)}
+.glrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 4px}
+.glrow figure{margin:0;text-align:center}
+.glrow figure>div{width:62px;height:62px;border-radius:16px;background:var(--sky);color:var(--ink);padding:8px}
+.glrow figcaption{font:12px var(--mono);color:var(--muted);margin-top:4px}
+.gl{display:block;width:100%;height:100%}
+.pad{width:100%;max-width:380px;height:auto;display:block;background:var(--bg);border-radius:20px;touch-action:manipulation;cursor:crosshair}
+.pad text{font:10px var(--mono);fill:var(--muted)}
+.pad .pg{stroke:var(--line);stroke-width:1}.pad .pa{stroke:var(--faint);stroke-width:1.4}
+.pad .po{fill:none;stroke:var(--ink);stroke-width:2}
+.pad .pt{fill:var(--cg)}.pad .pl{stroke:var(--cg);stroke-width:3;stroke-linecap:round}
+.pad .par{stroke:var(--ink);fill:var(--ink);stroke-width:2.5;stroke-linecap:round}
+.pad .pn{stroke:var(--muted);fill:none;stroke-width:1.4}
+.pad .pr{fill:none;stroke:var(--cg);stroke-width:2;stroke-dasharray:3 3}
+.padtools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 10px}
+.padtools .btn{padding:7px 16px;font-size:15px}
+.likert{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.likert .btn{min-width:56px;height:56px;padding:0;border-radius:50%;font-size:18px}
+.likl{display:flex;justify-content:space-between;max-width:320px}
+.index{width:100%;border-collapse:separate;border-spacing:0 12px;margin-top:-12px}
+.index th{font:700 13px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);text-align:left;padding:0 16px 0 24px}
+.index td{padding:20px 16px;background:var(--surface);vertical-align:middle}
+.index td:first-child{border-radius:24px 0 0 24px;padding-left:24px}
+.index td:last-child{border-radius:0 24px 24px 0;padding-right:24px}
+.index tr.g td{background:none;padding:18px 0 0;border-radius:0}
+.index .id{font:700 30px var(--display);width:76px;color:var(--brand-ink)}
+.index .ttl{font-weight:700;font-size:18px}
+.index td.act{text-align:right;white-space:nowrap}
+.index td.act .btn{padding:9px 20px;font-size:15px}
+.status{font:500 13px var(--mono);white-space:nowrap}
+.status.done{color:var(--good)}
+.group{font:700 13px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.idea{display:grid;gap:14px;margin:22px 0 10px}
+.cap{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center}
+.cap .l{font-size:15px;font-weight:500}
+.capbar{display:flex;height:42px;border-radius:999px;overflow:hidden;background:var(--soft)}
+.capbar>div{display:flex;align-items:center;padding:0 16px;font:500 13px var(--mono);white-space:nowrap;overflow:hidden}
+.capbar .k-u{background:var(--cu);color:#fff}
+.capbar .k-s{background:var(--cs);color:#fff}
+.capbar .pr{background:var(--ink);color:var(--bg)}
+.capbar .sp{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--line) 6px 8px);color:var(--muted)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:22px 0 0}
+.facts>div{padding:14px 18px;background:var(--surface);border-radius:20px;box-shadow:var(--shadow)}
+.panel .facts>div{background:var(--bg);box-shadow:none}
+.facts dt{font:700 12px var(--sans);letter-spacing:.09em;text-transform:uppercase;color:var(--brand-ink)}
+.facts dd{margin:4px 0 0;font-size:16px}
+.note{font-size:15px;color:var(--muted);max-width:68ch}
+.callout{border-radius:22px;padding:18px 22px;background:var(--lilac);max-width:68ch}
+.callout b{font-weight:700}
+.heads{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.heads>div{padding:20px 22px 18px;border-radius:26px;background:var(--sun)}
+.heads>div:nth-child(4n+2){background:var(--sky)}
+.heads>div:nth-child(4n+3){background:var(--pink)}
+.heads>div:nth-child(4n+4){background:var(--mint)}
+.heads .lab{font:700 12px var(--sans);letter-spacing:.09em;text-transform:uppercase;margin:0 0 8px;color:var(--ink);opacity:.75}
+.heads .num{font:700 clamp(24px,3.4vw,32px)/1.15 var(--display);margin:0;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.heads .num small{font:500 15px var(--sans);opacity:.75}
+.heads .sub{font-size:14px;margin:6px 0 0;opacity:.8}
+.fig{margin-inline:0;margin-bottom:0;background:var(--surface);border-radius:32px;padding:clamp(20px,3.4vw,34px);box-shadow:var(--shadow)}
+.fig figcaption{max-width:70ch}
+.fig .t{font:700 22px/1.2 var(--display);margin:0 0 4px;letter-spacing:-.01em}
+.fig .d{font-size:15px;color:var(--muted);margin:0 0 14px}
+.fig svg{width:100%;height:auto;display:block;overflow:visible}
+.fig .src{font-size:14px;color:var(--muted);margin:12px 0 0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:var(--muted);margin:0 0 12px}
+.legend span{display:inline-flex;gap:8px;align-items:center}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%}
+.legend i.ring{border:2px solid var(--ink)}
+.legend i.dot{background:var(--ink)}
+.legend i.hatch{border:1px solid var(--muted);background:repeating-linear-gradient(135deg,transparent 0 3px,var(--muted) 3px 4px)}
+.fu{fill:var(--cu)}.fs{fill:var(--cs)}.fg{fill:var(--cg)}
+.su{stroke:var(--cu)}.ss{stroke:var(--cs)}.sg{stroke:var(--cg)}
+.ax{font:11px var(--mono);fill:var(--muted)}
+.axl{font:13px var(--sans);fill:var(--muted)}
+.lbl{font:500 12px var(--mono);fill:var(--ink)}
+.lblb{font:700 14px var(--sans);fill:var(--ink)}
+.gridl{stroke:var(--soft);stroke-width:1}
+.axis{stroke:var(--faint);stroke-width:1}
+.ring{stroke:var(--surface);stroke-width:2}
+.tablewrap{overflow-x:auto;background:var(--surface);border-radius:28px;padding:22px 26px;box-shadow:var(--shadow)}
+.index-wrap{overflow-x:auto}
+table.stat{border-collapse:collapse;width:100%;min-width:480px;font-size:15px}
+table.stat caption{text-align:left;font:700 20px var(--display);padding:0 0 12px;letter-spacing:-.01em}
+table.stat th,table.stat td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.stat thead th{border-bottom:2px solid var(--ink);font-weight:700}
+table.stat td.n{font-family:var(--mono);font-variant-numeric:tabular-nums}
+table.stat th[scope=row]{font-weight:500;color:var(--muted)}
+.sw{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.sw.u{background:var(--cu)}.sw.s{background:var(--cs)}.sw.g{background:var(--cg)}
+details{background:var(--surface);border-radius:24px;padding:18px 24px;box-shadow:var(--shadow)}
+summary{cursor:pointer;font-weight:700}
+.rev{margin:16px 0 0;padding:0 0 16px;border-bottom:1px solid var(--line)}
+.rev b.ok{color:var(--good)}.rev b.no{color:var(--bad)}
+textarea.copy{width:100%;min-height:160px;font:13px/1.5 var(--mono);background:var(--bg);color:var(--ink);border:0;border-radius:16px;padding:14px}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--bg);font:12px/1.4 var(--mono);padding:8px 12px;border-radius:12px;max-width:260px;display:none;white-space:pre-line}
+@media (max-width:640px){
+  .hero::before{width:170px;height:170px;right:-60px;top:-60px}
+  .hero::after{display:none}
+  .cap{grid-template-columns:1fr}
+  .index{border-spacing:0}
+  .index thead{display:none}
+  .index tr{display:grid;grid-template-columns:56px 1fr;gap:4px 12px;padding:18px;background:var(--surface);border-radius:24px;margin-bottom:12px}
+  .index td,.index td:first-child,.index td:last-child{background:none;border-radius:0;padding:0}
+  .index td.act{grid-column:2;text-align:left;margin-top:8px}
+  .index tr.g{display:block;padding:0;background:none;margin:8px 0 0}
+  .index .id{width:auto}
+  .nav{width:100%;justify-content:space-between}
+}
+@media (prefers-reduced-motion:no-preference){.timer>div{transition:width .25s linear}}
+@media (prefers-reduced-motion:reduce){.btn,.opt{transition:none}}
+</style>
+</head>
+<body>
+<header class="top"><div class="top-in"><p class="brand">Working Memory Lab</p><nav class="nav" id="nav" aria-label="Sections"></nav></div></header>
+<main id="app"></main>
+<div id="tip" role="tooltip"></div>
+<script>
+'use strict';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const now=()=>Date.now(),rnd=n=>Math.floor(Math.random()*n),pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const sum=a=>a.reduce((x,y)=>x+y,0),mean=a=>a.length?sum(a)/a.length:0;
+const sd=a=>{if(a.length<2)return 0;const m=mean(a);return Math.sqrt(sum(a.map(v=>(v-m)**2))/(a.length-1))};
+const f1=n=>(Math.round(n*10)/10).toFixed(1),pc=n=>Math.round(n*100)+'%';
+const wilson=(k,n,z=1.96)=>{if(!n)return[0,0];const p=k/n,d=1+z*z/n,c=p+z*z/(2*n),h=z*Math.sqrt(p*(1-p)/n+z*z/(4*n*n));return[Math.max(0,(c-h)/d),Math.min(1,(c+h)/d)]};
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+const S={view:'intro',run:null,rec:{},detail:null,ord:Math.random()<.5?['rock','lamp']:['lamp','rock']};
+const A={},VIEWS={},HOOKS={};
+const app=$('#app');
+let timers=[];
+const every=(fn,ms)=>{timers.push(setInterval(fn,ms))};
+const clearTimers=()=>{timers.forEach(clearInterval);timers=[]};
+const btn=(act,label,cls='',extra='')=>`<button class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const navHTML=()=>{const n=Object.keys(S.rec).length;
+  return `<button class="navb ${S.view==='menu'||S.view==='round'?'cur':''}" data-act="menu">Trials<span class="mono">${n}/4</span></button><button class="navb ${S.view==='report'?'cur':''}" data-act="report" ${n?'':'disabled'}>Report</button>`};
+
+function render(){
+  clearTimers();
+  $('#nav').innerHTML=navHTML();
+  app.innerHTML=VIEWS[S.view]();
+  if(HOOKS[S.view])HOOKS[S.view]();
+  const f=app.querySelector('[data-autofocus]');if(f)f.focus({preventScroll:true});
+  const r=app.getBoundingClientRect();if(r.top<-4)window.scrollTo(0,window.scrollY+r.top-8);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=A[b.dataset.act];if(fn)fn(b.dataset)});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||!/^[1-9]$/.test(e.key))return;
+  if(e.target.closest&&e.target.closest('textarea,input'))return;
+  const o=$$('.opt:not(:disabled)',app);const b=o[+e.key-1];if(b)b.click();
+});
+const tip=$('#tip');
+document.addEventListener('mouseover',e=>{const t=e.target.closest('[data-tip]');if(!t){tip.style.display='none';return}tip.textContent=t.dataset.tip;tip.style.display='block'});
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,e.clientX+14)+'px';tip.style.top=(e.clientY+16)+'px'}});
+document.addEventListener('mouseout',e=>{if(!e.relatedTarget||!e.relatedTarget.closest||!e.relatedTarget.closest('[data-tip]'))tip.style.display='none'});
+const E1={
+  rock:{label:'Groundwater',
+    terms:[['skerrow','a rock layer that lets water pass through'],['dunmar','a rock layer that blocks water, unless it contains a skell'],['skell','a crack that lets water pass through a dunmar'],['gorrel','water that collects directly on top of a dunmar that has no skell'],['gorrel-bore','a well drilled until it reaches a gorrel, then stopped']],
+    scene:()=>`<p>Water only enters this rock column from the surface, as rain. From top to bottom the layers are:</p><ol class="layers"><li>Layer 1 · skerrow</li><li>Layer 2 · dunmar, with a skell</li><li>Layer 3 · skerrow</li><li>Layer 4 · dunmar, no skell</li><li>Layer 5 · skerrow</li></ol>`,
+    qs:[
+      {q:'Where does the first gorrel form?',o:['On layer 2','On layer 3','On layer 4','No gorrel forms'],a:2,why:'Layer 2 has a skell, so rain passes through it. The first dunmar without a skell is layer 4.'},
+      {q:'How many gorrels can this column hold?',o:['0','1','2','3'],a:1,why:'Only a dunmar with no skell can hold a gorrel. Layer 2 has a skell, so only layer 4 qualifies.'},
+      {q:'A gorrel-bore is drilled from the surface. Which layer is the drill in when it stops?',o:['Layer 1','Layer 2','Layer 3','Layer 5'],a:2,why:'The gorrel sits on layer 4, at the bottom of layer 3, so the drill stops in layer 3.'},
+      {q:'A skell then opens in layer 4. What happens?',o:['The gorrel disappears and no gorrel forms anywhere','The gorrel moves up to layer 2','The gorrel gets bigger','Nothing changes'],a:0,why:'Layer 4 now lets water through, just as layer 2 does. No dunmar without a skell is left, so no gorrel can form.'}]},
+  lamp:{label:'Lamp circuit',
+    terms:[['vessk','a switch that is on only while you hold it down'],['thrum','a switch that turns on when pressed and stays on until a quell'],['quell','an action that turns every thrum off'],['plait','switches in a line, where the lamp lights only if every switch is on'],['nibbet','a wire fitted around one switch that makes that switch count as on']],
+    scene:()=>`<p>A plait runs through three switches, in this order. Unless a question says otherwise, there is no nibbet.</p><div class="chain"><span>A · vessk</span><i>→</i><span>B · thrum</span><i>→</i><span>C · vessk</span><i>→</i><span>lamp</span></div>`,
+    qs:[
+      {q:'You press and release A, press and release B, then hold C down. Which switches are on at the end?',o:['A, B and C','B and C','C only','B only'],a:1,why:'A is a vessk, so it is off once released. B is a thrum, so it stays on. C is held down.'},
+      {q:'You press and release B, do a quell, then hold A and C down. Which switches are on at the end?',o:['A and C','A, B and C','B only','C only'],a:0,why:'The quell turned thrum B off. Vessks A and C are on because you are holding them.'},
+      {q:'A nibbet is now fitted around switch A. You hold C down, then press and release B. Is the lamp lit?',o:['Lit','Not lit'],a:0,why:'The nibbet makes A count as on. B is a thrum and stays on, and C is held. Every switch is on.'},
+      {q:'The nibbet is still around A. You press and release B, do a quell, then hold C down. Which switches are stopping the lamp from lighting?',o:['Only B','A and B','B and C','None, the lamp is lit'],a:0,why:'A counts as on because of the nibbet and C is held. The quell turned B off, so B alone breaks the plait.'}]}
+};
+
+/* ---------- shared helpers for content ---------- */
+const mc=(cue,correct,wrongs)=>{const o=shuffle([correct,...wrongs]);return{cue,opts:o,ok:o.indexOf(correct)}};
+const termCue=n=>`<p class="bigword">${n}</p>`;
+const chips=a=>`<div class="chain">${a.map((t,i)=>`${i?'<i>→</i>':''}<span>${t}</span>`).join('')}</div>`;
+const keytab=rows=>`<div class="keytab">${rows.map(([l,t])=>`<div><div>${l}</div><div>${t}</div></div>`).join('')}</div>`;
+const others3=(arr,n)=>shuffle(arr.filter((_,i)=>i!==n)).slice(0,3);
+function fill4(correct,wrongs,gen){const set=[];for(const w of wrongs)if(w!==correct&&!set.includes(w))set.push(w);let k=1;while(set.length<3){const c=gen(k++);if(c!==correct&&!set.includes(c))set.push(c)}const o=shuffle([correct,...set.slice(0,3)]);return{o,a:o.indexOf(correct)}}
+function pickPos(label,correct,len){const others=shuffle([...Array(len).keys()].filter(i=>i!==correct)).slice(0,3);const idx=[correct,...others].sort((a,b)=>a-b);return{o:idx.map(i=>`${label} ${i+1}`),a:idx.indexOf(correct)}}
+
+/* ---------- Rounds A and B: scenario content ---------- */
+const sceneContent=k=>{const s=E1[k],t=s.terms;return{name:s.label,
+  keyHTML:()=>`<dl class="terms">${t.map(([n,d])=>`<div><dt>${n}</dt><dd>${d}</dd></div>`).join('')}</dl>`,
+  item:ti=>mc(`<p class="cue">What does <b class="mono">${t[ti][0]}</b> mean?</p>`,t[ti][1],others3(t,ti).map(x=>x[1])),
+  nterms:t.length,
+  makeAll:()=>[s.qs.map(q=>({show:s.scene(),q:q.q,o:q.o,a:q.a,why:q.why}))]}};
+
+/* ---------- Round D1: move commands ---------- */
+const D1T=['brek','dolt','vash','fenn','quor','sull'];
+const D1M={brek:'move forward 2',dolt:'turn left',vash:'move back 1',fenn:'turn right',quor:'move forward 1, then turn right',sull:'turn around'};
+function d1run(prog,err){let x=0,y=0,d=0;const dx=[0,1,0,-1],dy=[1,0,-1,0];const f=n=>{x+=dx[d]*n;y+=dy[d]*n};
+  for(const c of prog){if(c==='brek')f(2);else if(c==='dolt')d=(d+(err===3?1:3))%4;else if(c==='fenn')d=(d+(err===3?3:1))%4;else if(c==='vash')f(err===1?1:-1);else if(c==='quor'){if(err===2){d=(d+1)%4;f(1)}else{f(1);d=(d+1)%4}}else d=(d+2)%4}
+  return[x,y]}
+const d1fmt=([x,y])=>`(${x}, ${y})`;
+function d1pts(prog){let x=0,y=0,d=0;const dx=[0,1,0,-1],dy=[1,0,-1,0],pts=[[0,0]];const f=n=>{x+=dx[d]*n;y+=dy[d]*n};
+  for(const c of prog){if(c==='brek')f(2);else if(c==='dolt')d=(d+3)%4;else if(c==='fenn')d=(d+1)%4;else if(c==='vash')f(-1);else if(c==='quor'){f(1);d=(d+1)%4}else d=(d+2)%4;pts.push([x,y])}return pts}
+function d1trace(prog){const nm='NESW';let x=0,y=0,d=0;const dx=[0,1,0,-1],dy=[1,0,-1,0],out=[];const f=n=>{x+=dx[d]*n;y+=dy[d]*n};
+  for(const c of prog){if(c==='brek')f(2);else if(c==='dolt')d=(d+3)%4;else if(c==='fenn')d=(d+1)%4;else if(c==='vash')f(-1);else if(c==='quor'){f(1);d=(d+1)%4}else d=(d+2)%4;out.push(`${c} gives ${d1fmt([x,y])} facing ${nm[d]}`)}return out.join('; ')}
+function genD1(len,used){for(let n=0;n<4000;n++){const p=Array.from({length:len},()=>pick(D1T));
+    if(new Set(p).size<4||!p.includes('quor'))continue;
+    if(p.some((c,i)=>i&&c===p[i-1]))continue;
+    const pts=d1pts(p);if(pts.some(([x,y])=>Math.abs(x)>5||Math.abs(y)>5))continue;
+    const e=pts[pts.length-1];if(!e[0]&&!e[1])continue;
+    const sig=p.join();if(used.has(sig))continue;used.add(sig);return p}
+  return ['brek','fenn','quor','vash','dolt'].slice(0,len)}
+const D1Q=p=>{const c=d1run(p,0),r=fill4(d1fmt(c),[1,2,3].map(e=>d1fmt(d1run(p,e))),k=>d1fmt([c[0]+(k%2?k:-k),c[1]+(k>2?1:0)]));
+  return{show:`<p class="small muted">The token starts at (0, 0) facing north. North is up, x runs east and y runs north.</p>${chips(p)}`,q:'Where does the token end?',o:r.o,a:r.a,why:d1trace(p)+'.'}};
+const D1C={name:'Move commands',nterms:6,
+  keyHTML:()=>keytab(D1T.map(n=>[`<b>${n}</b>`,D1M[n]])),
+  item:ti=>mc(termCue(D1T[ti]),D1M[D1T[ti]],others3(D1T,ti).map(t=>D1M[t])),
+  makeAll:()=>{const used=new Set();return[0,1,2].map(pi=>Array.from({length:4},()=>D1Q(genD1(pi===2?6:5,used))))}};
+
+/* ---------- Round D2: glyph values ---------- */
+const GL=['M10 62 Q27 20 45 62 T80 62','M30 20 L70 38 L30 56 L70 74 L40 88','M50 50 A8 8 0 0 1 58 42 A16 16 0 0 1 34 50 A26 26 0 0 1 60 76','M20 25 L50 25 L50 75 L80 75','M25 25 L75 75 L75 25 L25 75 Z','M20 30 L80 30 M20 50 L55 50 M20 70 L35 70','M20 72 L50 25 L80 72','M25 25 Q78 25 75 50 Q78 76 25 75','M20 50 A30 30 0 1 0 80 50 A30 30 0 1 0 20 50 M50 20 L50 80','M25 75 L75 25 M25 25 L45 25 M55 75 L75 75'];
+const glyph=i=>`<svg class="gl" viewBox="0 0 100 100" role="img" aria-label="Glyph ${i+1}"><path d="${GL[i]}" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const D2V=[14,7,19,11,5,16,8,13,4,17];
+const glRow=idx=>`<div class="glrow">${idx.map((g,i)=>`<figure><div>${glyph(g)}</div><figcaption>${i+1}</figcaption></figure>`).join('')}</div>`;
+function d2sum(row){const c=sum(row.map(g=>D2V[g])),out=[...Array(10).keys()].filter(g=>!row.includes(g)),
+    w=shuffle(row).slice(0,3).map((g,i)=>String(c-D2V[g]+D2V[out[i%out.length]])),r=fill4(String(c),w,k=>String(c+k*3));
+  return{show:glRow(row),q:'What is the total value of this row?',o:r.o,a:r.a,why:`${row.map(g=>D2V[g]).join(' + ')} = ${c}.`}}
+function d2past(row,lim,c){const r=pickPos('Glyph',c,row.length);let t=0;const tr=row.map(g=>(t+=D2V[g])).join(', ');
+  return{show:glRow(row),q:`Reading left to right, which glyph first takes the running total above ${lim}?`,o:r.o,a:r.a,why:`The running totals are ${tr}, so glyph ${c+1} is the first above ${lim}.`}}
+function genD2Part(){const qs=[];
+  for(let k=0;k<4;k++){
+    if(k%2===0){qs.push(d2sum(shuffle([...Array(10).keys()]).slice(0,6+rnd(2))))}
+    else{const row=shuffle([...Array(10).keys()]).slice(0,7),pre=[];let t=0;row.forEach(g=>{t+=D2V[g];pre.push(t)});
+      const c=3+rnd(3),lo=pre[c-1],hi=pre[c]-1,lim=lo+rnd(hi-lo+1);qs.push(d2past(row,lim,c))}}
+  return qs}
+const D2C={name:'Glyph values',nterms:10,
+  keyHTML:()=>keytab(D2V.map((v,i)=>[`<div style="width:46px;height:46px">${glyph(i)}</div>`,`is worth <b>${v}</b>`])),
+  item:ti=>mc(`<div style="width:96px;height:96px;margin:10px 0 6px;color:var(--ink)">${glyph(ti)}</div>`,String(D2V[ti]),others3(D2V,ti).map(String)),
+  makeAll:()=>[genD2Part(),genD2Part()]};
+/* ---------- Round definitions ---------- */
+const COND={u:{long:'Key not secure',short:'Not secure'},s:{long:'Key secure',short:'Secure'},g:{long:'Key secure, with grid',short:'Secure + grid'}};
+const RC={
+  A:{id:'A',title:'Terms, studied once',study:30000,strat:false,nq:4,mins:'3',
+    parts:[{c:'u',pre:['study','check'],short:'A · Studied once'}],
+    content:()=>sceneContent(S.ord[0]),
+    brief:'Five made-up terms appear on screen for 30 seconds. They then disappear and you answer four questions about a scenario that uses them. You can open the terms again during a question with Look up, and every look-up is counted.',
+    idea:'Studying once leaves the terms shaky, so each question asks you to reason and to remember at the same time.',
+    recap:'Looking a term up, or reaching for it from a shaky memory, uses the same limited attention that the reasoning needs.'},
+  B:{id:'B',title:'Terms, secured first',study:30000,strat:false,nq:4,mins:'4',
+    parts:[{c:'s',pre:['study','drill','check'],short:'B · Secured first'}],
+    content:()=>sceneContent(S.ord[1]),
+    brief:'A different scenario with five new terms. You study them for 30 seconds, practise until each is right twice in a row, then answer four questions.',
+    idea:'Once a term is secure, recalling it costs almost no attention, and more is left for the reasoning.',
+    recap:'Practice until recall is automatic turns the terms into single chunks, which leaves working memory free for the scenario.'},
+  D1:{id:'D1',title:'Move commands',study:45000,strat:true,nq:12,mins:'8',
+    parts:[{c:'u',pre:['study','check']},{c:'s',pre:['drill','check']},{c:'g',pre:[],pad:true}],
+    content:()=>D1C,
+    brief:'Six invented commands move a token around a grid. In Part 1 you study the key for 45 seconds and trace four programs. In Part 2 you practise the key until it is secure and trace four more. In Part 3 you trace four longer programs with a grid on screen where you can mark points, lines and facing.',
+    idea:'Each program chains five or six recalled facts with a running position. A shaky fact costs a look-up or a wrong turn. The grid in Part 3 takes the running position out of your head.',
+    recap:'Part 2 tests securing the key. Part 3 tests a second route to the same relief: writing the working on screen, which is external memory.'},
+  D2:{id:'D2',title:'Glyph values',study:60000,strat:true,nq:8,mins:'7',
+    parts:[{c:'u',pre:['study','check']},{c:'s',pre:['drill','check']}],
+    content:()=>D2C,
+    brief:'Ten invented glyphs each stand for a number. In Part 1 you study them for 60 seconds, then total rows of glyphs and find where a running total passes a limit. Part 2 repeats this after you have practised the key until it is secure.',
+    idea:'Ten arbitrary values leave no pattern to rebuild, so what you can recall without looking decides how much attention is left for the arithmetic.',
+    recap:'With nothing to derive, recall is all or nothing. Secure values arrive instantly and the arithmetic gets the attention.'}
+};
+const ORDER=['A','B','D1','D2'];
+RC.A.parts[0].short='A · Studied once';RC.B.parts[0].short='B · Secured first';
+['D1','D2'].forEach(k=>RC[k].parts.forEach(p=>p.short=COND[p.c].short));
+const partLabel=(id,p)=>id==='A'?'Round A · studied once':id==='B'?'Round B · secured first':COND[p.c].long;
+
+const STRAT=['I knew the key well enough to answer without looking','I looked at the key whenever I needed it','I found a pattern or shortcut that avoided the key','I mostly guessed'];
+
+/* ---------- Run control ---------- */
+A.begin=()=>{S.view='menu';render()};
+A.menu=()=>{S.view='menu';S.run=null;render()};
+A.report=()=>{S.view='report';render()};
+A.open=d=>{
+  const id=d.v,cfg=RC[id],C=cfg.content();
+  S.run={id,stage:'brief',pi:0,qi:0,qs:C.makeAll(),parts:cfg.parts.map(p=>({c:p.c,short:p.short,qs:[],speed:null,effort:0,drill:0,marks:0})),strat:-1,pre:[],cur:null,peekOpen:false,pads:{},tool:'p',pend:null};
+  S.view='round';render()};
+A.go=()=>enterPart(0);
+function enterPart(pi){const r=S.run;r.pi=pi;r.qi=0;r.pre=[...RC[r.id].parts[pi].pre];r.pads={};r.pend=null;nextPre()}
+function nextPre(){const r=S.run,cfg=RC[r.id],C=cfg.content();
+  if(r.pre.length){const s=r.pre.shift();
+    if(s==='study'){r.stage='study';r.total=cfg.study;r.deadline=now()+cfg.study}
+    else if(s==='drill'){const n=C.nterms;r.drill={streak:Array(n).fill(0),queue:shuffle([...Array(n).keys()]),cur:null,item:null,fb:null};r.drill.cur=r.drill.queue.shift();r.drill.item=C.item(r.drill.cur);r.stage='drill'}
+    else if(s==='check')r.stage='checkintro';
+  }else{r.stage='ask';r.qi=0;newQ()}
+  render()}
+function newQ(){const r=S.run;r.cur={peeks:0,keyMs:0,t0:now()};r.peekOpen=false;r.pend=null}
+A.study=()=>nextPre();
+A.peek=()=>{const r=S.run,c=r.cur;if(r.peekOpen){c.keyMs+=now()-c.peekAt;r.peekOpen=false}else{c.peeks++;c.peekAt=now();r.peekOpen=true}render()};
+A.pick=d=>{const r=S.run,c=r.cur,q=r.qs[r.pi][r.qi],P=r.parts[r.pi];
+  if(r.peekOpen){c.keyMs+=now()-c.peekAt;r.peekOpen=false}
+  const marks=(r.pads[r.qi]||[]).length;P.marks+=marks;
+  P.qs.push({ms:now()-c.t0,peeks:c.peeks,keyMs:c.keyMs,ok:+d.v===q.a,pick:+d.v,marks});
+  r.qi++;if(r.qi>=r.qs[r.pi].length)r.stage='rate';else newQ();render()};
+A.rate=d=>{const r=S.run,cfg=RC[r.id];r.parts[r.pi].effort=+d.v;
+  if(r.pi<cfg.parts.length-1)r.stage='between';else if(cfg.strat)r.stage='strat';else finishRound();
+  if(S.view==='round')render()};
+A.next=()=>enterPart(S.run.pi+1);
+A.strat=d=>{S.run.strat=+d.v;finishRound()};
+function finishRound(){const r=S.run,cfg=RC[r.id];
+  S.rec[r.id]={id:r.id,parts:r.parts.map((p,i)=>({...p,label:partLabel(r.id,cfg.parts[i])})),qs:r.qs,strat:r.strat,scene:r.id==='A'||r.id==='B'?RC[r.id].content().name:null};
+  S.detail=r.id;S.run=null;S.view='result';render()}
+A.show=d=>{S.detail=d.v;S.view='result';render()};
+
+/* quick check */
+A.chk=()=>{const r=S.run,C=RC[r.id].content(),idx=shuffle([...Array(C.nterms).keys()]).slice(0,5);r.chk={items:idx.map(ti=>C.item(ti)),i:0,t:now(),res:[]};r.stage='check';render()};
+function chkAdvance(ok){const r=S.run,K=r.chk;K.res.push({ok,ms:now()-K.t});K.i++;
+  if(K.i>=5){r.parts[r.pi].speed={n:K.res.filter(x=>x.ok).length,ms:mean(K.res.map(x=>x.ms))};r.stage='ask';r.qi=0;newQ()}else K.t=now();render()}
+A.chkpick=d=>{const K=S.run.chk;if(K)chkAdvance(+d.v===K.items[K.i].ok)};
+
+/* drill */
+A.dpick=d=>{const D=S.run.drill;if(D.fb)return;D.fb={picked:+d.v,ok:+d.v===D.item.ok};S.run.parts[S.run.pi].drill++;render()};
+A.dnext=()=>{const r=S.run,D=r.drill,c=D.cur;if(D.fb.ok)D.streak[c]++;else D.streak[c]=0;if(D.streak[c]<2)D.queue.push(c);D.fb=null;
+  if(!D.queue.length){nextPre();return}D.cur=D.queue.shift();D.item=RC[r.id].content().item(D.cur);render()};
+
+/* ---------- Grid pad ---------- */
+const PD={c:30,o:180},pdx=x=>PD.o+x*PD.c,pdy=y=>PD.o-y*PD.c;
+function padInner(r){
+  const items=r.pads[r.qi]||[];let h='';
+  for(let i=-5;i<=5;i++){h+=`<line class="${i===0?'pa':'pg'}" x1="${pdx(i)}" y1="${pdy(-5)}" x2="${pdx(i)}" y2="${pdy(5)}"/><line class="${i===0?'pa':'pg'}" x1="${pdx(-5)}" y1="${pdy(i)}" x2="${pdx(5)}" y2="${pdy(i)}"/>`;
+    if(i!==0)h+=`<text x="${pdx(i)}" y="${pdy(0)+13}" text-anchor="middle">${i}</text><text x="${pdx(0)-5}" y="${pdy(i)+3}" text-anchor="end">${i}</text>`}
+  h+=`<text x="${pdx(0)+8}" y="14">N</text><path class="pn" d="M${pdx(0)} 22 L${pdx(0)} 6 M${pdx(0)-4} 11 L${pdx(0)} 6 L${pdx(0)+4} 11"/>`;
+  h+=`<circle class="po" cx="${pdx(0)}" cy="${pdy(0)}" r="8"/><text x="${pdx(0)+11}" y="${pdy(0)-9}">start</text>`;
+  for(const it of items){
+    if(it.t==='l')h+=`<line class="pl" x1="${pdx(it.x1)}" y1="${pdy(it.y1)}" x2="${pdx(it.x2)}" y2="${pdy(it.y2)}"/>`;
+    else if(it.t==='p')h+=`<circle class="pt" cx="${pdx(it.x)}" cy="${pdy(it.y)}" r="6"/>`;
+    else{const dx=[0,1,0,-1][it.d],dy=[-1,0,1,0][it.d],cx=pdx(it.x),cy=pdy(it.y),px=-dy,py=dx;
+      h+=`<path class="par" d="M${cx} ${cy} L${cx+dx*16} ${cy+dy*16}"/><polygon class="par" points="${cx+dx*24},${cy+dy*24} ${cx+dx*14+px*6},${cy+dy*14+py*6} ${cx+dx*14-px*6},${cy+dy*14-py*6}"/>`}}
+  if(r.pend)h+=`<circle class="pr" cx="${pdx(r.pend.x)}" cy="${pdy(r.pend.y)}" r="10"/>`;
+  return h}
+function padHTML(r){
+  const tb=(v,l)=>`<button class="btn ${r.tool===v?'':'ghost'}" data-act="padtool" data-v="${v}">${l}</button>`;
+  return `<div class="padtools">${tb('p','Point')}${tb('l','Line')}${tb('a','Arrow')}${btn('padundo','Undo','ghost')}${btn('padclear','Clear','ghost')}</div>
+  <svg id="pad" class="pad" viewBox="0 0 360 360" role="img" aria-label="Grid for working out the token's path"><g id="padg">${padInner(r)}</g></svg>
+  <p class="note" style="margin-top:8px">Point: tap a crossing to mark it. Line: tap two crossings. Arrow: tap a crossing to turn it north, east, south, west, then off. The ring is the start and north is up.</p>`}
+function padRefresh(){const r=S.run,g=$('#padg');if(g)g.innerHTML=padInner(r);$$('[data-act=padtool]').forEach(b=>b.classList.toggle('ghost',b.dataset.v!==r.tool))}
+A.padtool=d=>{S.run.tool=d.v;S.run.pend=null;padRefresh()};
+A.padundo=()=>{const r=S.run,a=r.pads[r.qi];if(a)a.pop();r.pend=null;padRefresh()};
+A.padclear=()=>{const r=S.run;r.pads[r.qi]=[];r.pend=null;padRefresh()};
+app.addEventListener('click',e=>{
+  const sv=e.target.closest('#pad');if(!sv||!S.run)return;
+  const r=S.run,rc=sv.getBoundingClientRect(),k=360/rc.width;
+  const gx=Math.round(((e.clientX-rc.left)*k-PD.o)/PD.c),gy=Math.round((PD.o-(e.clientY-rc.top)*k)/PD.c);
+  if(Math.abs(gx)>5||Math.abs(gy)>5)return;
+  const a=r.pads[r.qi]=r.pads[r.qi]||[];
+  if(r.tool==='p'){const j=a.findIndex(i=>i.t==='p'&&i.x===gx&&i.y===gy);if(j>=0)a.splice(j,1);else a.push({t:'p',x:gx,y:gy})}
+  else if(r.tool==='l'){if(!r.pend)r.pend={x:gx,y:gy};else{if(r.pend.x!==gx||r.pend.y!==gy)a.push({t:'l',x1:r.pend.x,y1:r.pend.y,x2:gx,y2:gy});r.pend=null}}
+  else{const j=a.findIndex(i=>i.t==='a'&&i.x===gx&&i.y===gy);if(j<0)a.push({t:'a',x:gx,y:gy,d:0});else if(a[j].d<3)a[j].d++;else a.splice(j,1)}
+  padRefresh()});
+
+/* ---------- Round screens ---------- */
+const seg=(n,i)=>`<div class="seg" aria-hidden="true">${Array.from({length:n},(_,k)=>`<i class="${k<i?'on':k===i?'now':''}"></i>`).join('')}</div>`;
+const leave=()=>`<p class="small" style="margin:16px 0 0">${btn('menu','Leave this round (progress is lost)','link')}</p>`.replace('class="btn link"','class="link"');
+function vRound(){
+  const r=S.run;if(!r){S.view='menu';return VIEWS.menu()}
+  const cfg=RC[r.id],C=cfg.content(),np=cfg.parts.length,P=cfg.parts[r.pi];
+  const eye=`Round ${r.id} · ${cfg.title}`;
+  const meta=(extra='')=>`<div class="meta"><p class="eyebrow">${eye}${np>1?` · Part ${r.pi+1} of ${np}`:''}</p>${extra}</div>`;
+  switch(r.stage){
+    case 'brief':return `<div class="panel"><p class="eyebrow">Round ${r.id}</p><h1 style="font-size:34px">${cfg.title}</h1>
+      <p class="prose" style="margin-top:14px">${cfg.brief}</p>
+      <dl class="facts"><div><dt>Questions</dt><dd>${cfg.nq}, four at a time</dd></div><div><dt>Time</dt><dd>About ${cfg.mins} minutes</dd></div><div><dt>Recorded</dt><dd>Knowledge quiz, accuracy, time, look-ups, effort</dd></div></dl>
+      <div class="callout" style="margin-top:20px"><b>What this tests.</b> ${cfg.idea}</div>
+      <div class="row">${btn('go','Start round '+r.id)}${btn('menu','Back','ghost')}</div></div>`;
+    case 'study':{const left=Math.max(0,r.deadline-now()),ready=left<=0;
+      return `<div class="panel">${meta()}<h2>Learn the key</h2><p class="prose" style="margin-top:8px">${r.pi===0&&r.id!=='B'?'Study the whole key. It will be hidden when the timer ends.':'Study the key. Next you will practise it.'}</p>${C.keyHTML()}
+      ${ready?'':`<div class="timer"><div id="bar"></div></div><p class="note">Time left <b class="mono" id="cd">${Math.ceil(left/1000)}</b> s</p>`}
+      <div class="row">${btn('study',r.id==='B'?'Hide the key and start practising':'Hide the key and go on','',ready?'':'disabled')}</div>${leave()}</div>`}
+    case 'drill':{const D=r.drill,it=D.item;
+      const o=it.opts.map((t,i)=>{let c='opt',dis='';if(D.fb){dis='disabled';if(i===it.ok)c+=' good';else if(i===D.fb.picked)c+=' bad'}return `<button class="${c}" data-act="dpick" data-v="${i}" ${dis}><span class="k">${i+1}</span><span>${t}</span></button>`}).join('');
+      const left=D.streak.filter(v=>v<2).length;
+      return `<div class="panel">${meta(`<span class="note mono">${left} of ${D.streak.length} still to secure</span>`)}<h2>Practise until each item is secure</h2>
+      <p class="note" style="margin-top:6px">Each item needs two correct answers in a row. A half-filled mark means one so far.</p>
+      <div class="pips" aria-label="Progress on each item">${D.streak.map(v=>`<i class="${v>=2?'on':v===1?'half':''}"></i>`).join('')}</div>
+      ${it.cue}<div class="opts">${o}</div>
+      ${D.fb?`<p class="fb ${D.fb.ok?'ok':'no'}">${D.fb.ok?'Correct.':'Not quite. The outlined answer is the right one.'}</p><div class="row" style="margin-top:12px">${btn('dnext','Next','','data-autofocus')}</div>`:''}${leave()}</div>`}
+    case 'checkintro':return `<div class="panel">${meta()}<h2>Knowledge quiz</h2><p class="prose" style="margin-top:8px">${P.c==='u'?'Before the questions, a short quiz on the key as you know it right now.':'Before the questions, the same short quiz on the key now that you have practised it.'} Five items, no feedback and no time limit. Answer from memory without looking anything up. Your score is shown in the results.</p><div class="row">${btn('chk','Start the quiz')}</div>${leave()}</div>`;
+    case 'check':{const K=r.chk,it=K.items[K.i];
+      return `<div class="panel">${meta(`<span class="note mono">Quiz item ${K.i+1} of 5</span>`)}${it.cue}
+      <div class="opts">${it.opts.map((t,i)=>`<button class="opt" data-act="chkpick" data-v="${i}"><span class="k">${i+1}</span><span>${t}</span></button>`).join('')}</div></div>`}
+    case 'ask':{const q=r.qs[r.pi][r.qi],n=r.qs[r.pi].length;
+      return `<div class="panel">${meta(`<div style="display:flex;gap:12px;align-items:center"><span class="note mono">Question ${r.qi+1} of ${n}</span>${seg(n,r.qi)}</div>`)}
+      ${q.show}<h2 class="q">${q.q}</h2>${P.pad?`<div style="margin-top:14px">${padHTML(r)}</div>`:''}
+      <div class="opts">${q.o.map((t,i)=>`<button class="opt" data-act="pick" data-v="${i}"><span class="k">${i+1}</span><span>${t}</span></button>`).join('')}</div>
+      <div class="peek">${r.peekOpen?`<p class="eyebrow">Key shown · look-up ${r.cur.peeks}</p>${C.keyHTML()}<div class="row" style="margin-top:12px">${btn('peek','Hide the key','ghost')}</div>`:btn('peek','Look up the key (counted)','ghost')}</div></div>`}
+    case 'rate':return `<div class="panel">${meta()}<h2>How hard did that feel?</h2><p class="prose" style="margin-top:8px">Think about the four questions you just answered.</p>
+      <div class="likert">${[1,2,3,4,5].map(n=>`<button class="btn ghost" data-act="rate" data-v="${n}">${n}</button>`).join('')}</div><p class="note likl"><span>1 easy</span><span>5 very hard</span></p></div>`;
+    case 'between':{const p=r.parts[r.pi],s=pstat(p),nx=cfg.parts[r.pi+1];
+      const lead=`You answered ${s.k} of ${s.n} correctly in ${f1(s.mt)} s per question, with ${s.looks} ${s.looks===1?'look-up':'look-ups'}${p.speed?`, and the knowledge quiz gave ${p.speed.n} of 5`:''}.`;
+      const nextTxt=nx.pad?'Part 3 gives you a grid on screen. Mark points to show where the token is, lines for its path and arrows for which way it faces. The programs are one command longer.':nx.pre[0]==='drill'?'Next you will practise the key until each item is secure, take the knowledge quiz again, then answer four more questions.':'Next comes the next part.';
+      return `<div class="panel">${meta()}<h2>Part ${r.pi+1} done</h2><p class="prose" style="margin-top:8px">${lead}</p><p class="prose">${nextTxt}</p><div class="row">${btn('next',nx.pad?'Start part 3':'Practise the key','','data-autofocus')}</div></div>`}
+    case 'strat':return `<div class="panel">${meta()}<h2>How did you do it?</h2><p class="prose" style="margin-top:8px">Pick the description closest to your approach in this round.</p>
+      <div class="opts">${STRAT.map((s,i)=>`<button class="opt" data-act="strat" data-v="${i}"><span class="k">${i+1}</span><span>${s}</span></button>`).join('')}</div></div>`;
+  }
+}
+VIEWS.round=vRound;
+HOOKS.round=()=>{const r=S.run;if(!r)return;
+  if(r.stage==='study'&&r.deadline>now()){every(()=>{const left=Math.max(0,r.deadline-now()),cd=$('#cd'),b=$('#bar');if(cd)cd.textContent=Math.ceil(left/1000);if(b)b.style.width=(100*(1-left/r.total))+'%';if(left<=0){clearTimers();render()}},250)}
+};
+/* ---------- Statistics ---------- */
+function pstat(p){const q=p.qs,n=q.length,k=q.filter(x=>x.ok).length,t=q.map(x=>x.ms/1000),keyS=sum(q.map(x=>x.keyMs))/1000,totS=sum(t),looks=sum(q.map(x=>x.peeks));
+  return{n,k,acc:n?k/n:0,ci:wilson(k,n),mt:mean(t),sd:sd(t),looks,lpq:n?looks/n:0,keyShare:totS?Math.min(1,keyS/totS):0,keyM:n?keyS/n:0,solveM:n?(totS-keyS)/n:0}}
+function pool(parts,c){const ps=parts.filter(p=>p.c===c);if(!ps.length)return null;
+  const sp=ps.filter(p=>p.speed);
+  return{c,short:COND[c].short,label:COND[c].long,qs:ps.flatMap(p=>p.qs),speed:sp.length?{n:mean(sp.map(p=>p.speed.n)),ms:mean(sp.map(p=>p.speed.ms))}:null,effort:mean(ps.filter(p=>p.effort).map(p=>p.effort)),drill:sum(ps.map(p=>p.drill)),marks:sum(ps.map(p=>p.marks)),rounds:ps.length}}
+const allParts=()=>ORDER.filter(k=>S.rec[k]).flatMap(k=>S.rec[k].parts.map(p=>({...p,rid:k})));
+const roundParts=id=>(id==='A'||id==='B'?['A','B'].filter(k=>S.rec[k]):[id]).flatMap(k=>S.rec[k].parts.map(p=>({...p,rid:k})));
+const sc=p=>{const s=pstat(p);return `${s.k}/${s.n}`};
+
+/* ---------- Charts (inline SVG) ---------- */
+const HATCH=`<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--surface)"/><line x1="0" y1="0" x2="0" y2="6" style="stroke:var(--muted);stroke-width:2"/></pattern></defs>`;
+const svgWrap=(W,H,inner,label)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${inner}</svg>`;
+const swLegend=parts=>{const seen=[];parts.forEach(p=>{if(!seen.some(s=>s.c===p.c&&s.t===p.short))seen.push({c:p.c,t:p.short})});return `<div class="legend">${seen.map(s=>`<span><i class="sw ${s.c}" style="margin:0;width:11px;height:11px"></i>${s.t}</span>`).join('')}</div>`};
+
+function accChart(items,label){
+  const W=700,L=150,R=100,bw=W-L-R,rh=52,T=6,H=T+items.length*rh+30;let g='';
+  [0,25,50,75,100].forEach(t=>{const x=L+bw*t/100;g+=`<line class="gridl" x1="${x}" x2="${x}" y1="${T}" y2="${H-28}"/><text class="ax" x="${x}" y="${H-10}" text-anchor="middle">${t}%</text>`});
+  items.forEach((it,i)=>{const cy=T+i*rh+20,p=it.n?it.k/it.n:0,[lo,hi]=wilson(it.k,it.n),xl=L+bw*lo,xh=L+bw*hi,wy=cy+18;
+    g+=`<text class="lblb" x="0" y="${cy+5}">${it.label}</text>`
+      +`<rect class="f${it.c}" x="${L}" y="${cy-10}" width="${Math.max(2,bw*p)}" height="20" rx="2" data-tip="${esc(it.label)}\n${it.k} of ${it.n} correct\n95% interval ${pc(lo)} to ${pc(hi)}"/>`
+      +`<path d="M${xl} ${wy-4}V${wy+4}M${xh} ${wy-4}V${wy+4}M${xl} ${wy}H${xh}" style="stroke:var(--ink);stroke-width:1.5;fill:none"/>`
+      +`<text class="lbl" x="${L+bw+12}" y="${cy+4}">${it.k}/${it.n} · ${pc(p)}</text>`});
+  g+=`<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H-28}"/>`;
+  return svgWrap(W,H,g,label)}
+
+function knowChart(items,label){
+  const W=700,L=150,R=100,bw=W-L-R,rh=70,T=6,H=T+items.length*rh+30;let g='';
+  [0,25,50,75,100].forEach(t=>{const x=L+bw*t/100;g+=`<line class="gridl" x1="${x}" x2="${x}" y1="${T}" y2="${H-28}"/><text class="ax" x="${x}" y="${H-10}" text-anchor="middle">${t}%</text>`});
+  items.forEach((it,i)=>{const y=T+i*rh;
+    g+=`<text class="lblb" x="0" y="${y+36}">${it.label}</text>`
+     +`<rect class="f${it.c}" x="${L}" y="${y+8}" width="${Math.max(2,bw*it.q/100)}" height="20" rx="2" style="opacity:.42" data-tip="${esc(it.label)}\nKnowledge quiz: ${Math.round(it.q)}%"/><text class="lbl" x="${L+bw+12}" y="${y+23}">quiz ${Math.round(it.q)}%</text>`
+     +`<rect class="f${it.c}" x="${L}" y="${y+32}" width="${Math.max(2,bw*it.a/100)}" height="20" rx="2" data-tip="${esc(it.label)}\nQuestions correct: ${Math.round(it.a)}%"/><text class="lbl" x="${L+bw+12}" y="${y+47}">questions ${Math.round(it.a)}%</text>`});
+  g+=`<line class="axis" x1="${L}" x2="${L}" y1="${T}" y2="${H-28}"/>`;
+  return svgWrap(W,H,g,label)}
+
+function timeChart(parts,label){
+  const W=700,L=56,R=8,T=24,PH=170,H=T+PH+96;
+  const mx=Math.max(10,...parts.flatMap(p=>p.qs.map(q=>q.ms/1000))),step=mx>80?20:mx>40?10:5,ymax=Math.ceil(mx/step)*step,y=v=>T+PH-PH*v/ymax;
+  let g=`<text class="ax" x="0" y="10">seconds</text>`;
+  for(let t=0;t<=ymax;t+=step)g+=`<line class="gridl" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  const n=parts.length,slot=(W-L-R)/n,bw=n>2?38:44,gap=n>2?12:16,cl=4*bw+3*gap;
+  g+=`<text class="ax" x="${L-8}" y="${T+PH+38}" text-anchor="end">look-ups</text>`;
+  parts.forEach((p,gi)=>{const x0=L+slot*gi+(slot-cl)/2,s=pstat(p);
+    p.qs.forEach((q,i)=>{const x=x0+i*(bw+gap),v=q.ms/1000,yt=y(v),cx=x+bw/2,base=T+PH;
+      g+=`<path class="f${p.c}" d="M${x} ${base}V${yt+3}Q${x} ${yt} ${x+3} ${yt}H${x+bw-3}Q${x+bw} ${yt} ${x+bw} ${yt+3}V${base}Z" data-tip="${esc(p.short)}, question ${i+1}\n${f1(v)} s · ${q.ok?'correct':'incorrect'}\n${q.peeks} look-up${q.peeks===1?'':'s'}"/>`;
+      g+=q.ok?`<circle cx="${cx}" cy="${yt-10}" r="5" style="fill:var(--ink)"/>`:`<circle cx="${cx}" cy="${yt-10}" r="4.5" style="fill:var(--surface);stroke:var(--ink);stroke-width:2"/>`;
+      g+=`<text class="ax" x="${cx}" y="${base+16}" text-anchor="middle">Q${i+1}</text>`;
+      for(let j=0;j<Math.min(q.peeks,5);j++)g+=`<rect x="${cx-3.5}" y="${base+28+j*9}" width="7" height="7" rx="1" style="fill:var(--muted)"/>`});
+    g+=`<line x1="${x0-6}" x2="${x0+cl+6}" y1="${y(s.mt)}" y2="${y(s.mt)}" style="stroke:var(--ink);stroke-width:1;stroke-dasharray:4 3;opacity:.7"/>`;
+    const cx=x0+cl/2;
+    g+=`<rect class="f${p.c}" x="${cx-p.short.length*3.5-18}" y="${H-24}" width="11" height="11" rx="2"/><text class="lblb" x="${cx-p.short.length*3.5-2}" y="${H-14}">${p.short}</text><text class="ax" x="${cx}" y="${H-0}" text-anchor="middle">mean ${f1(s.mt)} s</text>`});
+  g+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${T+PH}" y2="${T+PH}"/>`;
+  return svgWrap(W,H,g,label)}
+
+function splitChart(parts,label){
+  const W=700,L=150,R=90,rh=48,T=6,H=T+parts.length*rh+8,bwid=W-L-R;
+  const rows=parts.map(p=>{const s=pstat(p);return{p,solve:s.solveM,key:s.keyM}}),mx=Math.max(1,...rows.map(r=>r.solve+r.key));let g=HATCH;
+  rows.forEach((r,i)=>{const cy=T+i*rh+24,ws=bwid*r.solve/mx,wk=bwid*r.key/mx;
+    g+=`<text class="lblb" x="0" y="${cy+5}">${r.p.short}</text>`
+      +`<rect class="f${r.p.c}" x="${L}" y="${cy-11}" width="${Math.max(1,ws-(wk>.5?1:0))}" height="22" rx="2" data-tip="${esc(r.p.short)}\nWorking on the problem: ${f1(r.solve)} s per question"/>`;
+    if(wk>.5)g+=`<rect x="${L+ws+1}" y="${cy-11}" width="${wk-1}" height="22" rx="2" style="fill:url(#hatch);stroke:var(--muted);stroke-width:1" data-tip="${esc(r.p.short)}\nKey open: ${f1(r.key)} s per question"/>`;
+    g+=`<text class="lbl" x="${L+ws+wk+10}" y="${cy+4}">${f1(r.solve+r.key)} s</text>`});
+  return svgWrap(W,H,g,label)}
+
+function dumbbell(rows,o){
+  const W=700,L=150,R=40,rh=64,T=10,H=T+rows.length*rh+28,bw=W-L-R,x=v=>L+bw*(v-o.min)/(o.max-o.min);let g='';
+  o.ticks.forEach(t=>{g+=`<line class="gridl" x1="${x(t)}" x2="${x(t)}" y1="${T}" y2="${H-24}"/><text class="ax" x="${x(t)}" y="${H-8}" text-anchor="middle">${o.fmt(t)}</text>`});
+  rows.forEach((r,i)=>{const cy=T+i*rh+34,pts=[...r.pts].sort((a,b)=>a.v-b.v),lo=pts[0].v,hi=pts[pts.length-1].v;
+    g+=`<text class="lblb" x="0" y="${cy+5}">${r.label}</text><line x1="${x(lo)}" x2="${x(hi)}" y1="${cy}" y2="${cy}" style="stroke:var(--faint);stroke-width:2"/>`;
+    pts.forEach((p,j)=>{g+=`<circle class="f${p.c} ring" cx="${x(p.v)}" cy="${cy}" r="8" data-tip="${esc(COND[p.c].short)}: ${o.fmt(p.v)}"/>`;
+      g+=`<text class="lbl" x="${x(p.v)}" y="${j%2?cy+26:cy-14}" text-anchor="middle">${o.fmt(p.v)}</text>`})});
+  return svgWrap(W,H,g,o.label)}
+
+function lookupChart(parts,label){
+  const W=700,L=56,R=10,T=22,PH=190,H=T+PH+52,qs=parts.flatMap(p=>p.qs.map(q=>({...q,c:p.c,short:p.short})));
+  const mx=Math.max(10,...qs.map(q=>q.ms/1000)),step=mx>80?20:mx>40?10:5,ymax=Math.ceil(mx/step)*step,y=v=>T+PH-PH*v/ymax,slot=(W-L-R)/4;let g=`<text class="ax" x="0" y="10">seconds</text>`;
+  for(let t=0;t<=ymax;t+=step)g+=`<line class="gridl" x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}"/><text class="ax" x="${L-8}" y="${y(t)+4}" text-anchor="end">${t}</text>`;
+  ['0','1','2','3 or more'].forEach((lb,b)=>{const cx=L+slot*(b+.5),grp=qs.filter(q=>Math.min(q.peeks,3)===b);
+    g+=`<text class="axl" x="${cx}" y="${T+PH+22}" text-anchor="middle">${lb} look-up${lb==='1'?'':'s'}</text><text class="ax" x="${cx}" y="${T+PH+38}" text-anchor="middle">n = ${grp.length}</text>`;
+    grp.forEach((q,i)=>{const jx=((i*53)%29-14)*2.2;g+=`<circle class="f${q.c} ring" cx="${cx+jx}" cy="${y(q.ms/1000)}" r="6" data-tip="${esc(q.short)}\n${f1(q.ms/1000)} s · ${q.peeks} look-up${q.peeks===1?'':'s'} · ${q.ok?'correct':'incorrect'}"/>`});
+    if(grp.length){const m=mean(grp.map(q=>q.ms/1000));g+=`<line x1="${cx-46}" x2="${cx+46}" y1="${y(m)}" y2="${y(m)}" style="stroke:var(--ink);stroke-width:2"/><text class="lbl" x="${cx+50}" y="${y(m)+4}">${f1(m)}</text>`}});
+  g+=`<line class="axis" x1="${L}" x2="${W-R}" y1="${T+PH}" y2="${T+PH}"/>`;
+  return svgWrap(W,H,g,label)}
+
+function fig(n,title,desc,body,src=''){return `<figure class="fig"><p class="eyebrow">Figure ${n}</p><p class="t">${title}</p><p class="d">${desc}</p>${body}${src?`<figcaption class="src">${src}</figcaption>`:''}</figure>`}
+
+function statTable(parts,cap){
+  const ss=parts.map(pstat);
+  const rows=[['Questions correct',(s)=>`${s.k} / ${s.n}`],['Accuracy (95% interval)',s=>`${pc(s.acc)} (${pc(s.ci[0])} to ${pc(s.ci[1])})`],
+    ['Time per question',s=>`${f1(s.mt)} s (SD ${f1(s.sd)})`],['Look-ups per question',s=>f1(s.lpq)],['Time with key open',s=>pc(s.keyShare)],
+    ['Knowledge quiz (of 5)',(s,p)=>p.speed?`${f1(p.speed.n)}, ${f1(p.speed.ms/1000)} s per item`:null],['Practice answers to secure',(s,p)=>p.drill?String(p.drill):null],
+    ['Effort rating (1 to 5)',(s,p)=>p.effort?f1(p.effort):null],['Grid marks used',(s,p)=>p.c==='g'?String(p.marks):null]];
+  const body=rows.map(([l,fn])=>{const cells=parts.map((p,i)=>fn(ss[i],p));if(cells.every(c=>c==null))return '';return `<tr><th scope="row">${l}</th>${cells.map(c=>`<td class="n">${c==null?'-':c}</td>`).join('')}</tr>`}).join('');
+  return `<div class="tablewrap"><table class="stat"><caption>${cap}</caption><thead><tr><th scope="col"></th>${parts.map(p=>`<th scope="col"><span class="sw ${p.c}"></span>${p.short}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`}
+
+function heads(parts){
+  const ss=parts.map(pstat),j=a=>a.join(' → ');
+  const qz=parts.some(p=>p.speed)?[['Key knowledge quiz',j(parts.filter(p=>p.speed).map(p=>f1(p.speed.n)+'/5'))]]:[];
+  const items=[...qz,['Questions correct',j(ss.map(s=>pc(s.acc)))],['Time per question',j(ss.map(s=>f1(s.mt)))+' <small>s</small>'],['Look-ups per question',j(ss.map(s=>f1(s.lpq)))]];
+  return `<div><div class="heads">${items.map(([l,v])=>`<div><p class="lab">${l}</p><p class="num">${v}</p></div>`).join('')}</div>${parts.length>1?`<p class="note" style="margin-top:8px">Read left to right: ${parts.map(p=>p.short).join(', then ')}.</p>`:`<p class="note" style="margin-top:8px">${parts[0].short}</p>`}</div>`}
+
+function readout(parts){
+  const u=parts.find(p=>p.c==='u'),s=parts.find(p=>p.c==='s'),g=parts.find(p=>p.c==='g'),out=[];
+  if(u&&s&&u.speed&&s.speed)out.push(`On the key quiz you scored ${f1(u.speed.n)} of 5 before securing the key and ${f1(s.speed.n)} of 5 after. That is the knowledge each set of questions had to work with.`);
+  if(u&&s){const a=pstat(u),b=pstat(s);
+    out.push(`With the key secure you answered ${b.k} of ${b.n} correctly, against ${a.k} of ${a.n} before. Time per question moved from ${f1(a.mt)} s to ${f1(b.mt)} s, and look-ups per question from ${f1(a.lpq)} to ${f1(b.lpq)}.`);
+    if(b.k>a.k&&b.lpq<=a.lpq)out.push('That is the pattern the theory predicts: securing the key first improved the result while you needed it less.');
+    else if(b.k>=a.k&&(b.mt<a.mt||b.lpq<a.lpq))out.push('Accuracy held while time or look-ups fell. The gain showed up as efficiency, which is often the first sign.');
+    else out.push('This result runs against the expected direction. With four questions a condition, one answer either way is within what question difficulty and chance can produce, so treat it as one data point.');
+    if(a.keyShare>0&&b.keyShare<a.keyShare)out.push(`You spent ${pc(a.keyShare)} of your time with the key open before securing it, and ${pc(b.keyShare)} after.`)}
+  if(g&&s){const a=pstat(s),b=pstat(g);
+    out.push(`With the grid you answered ${b.k} of ${b.n} correctly on programs one command longer, against ${a.k} of ${a.n} without it, in ${f1(b.mt)} s per question against ${f1(a.mt)} s. You made ${g.marks} marks on the grid.`)}
+  if(parts.length===1&&parts[0].speed)out.push(`On the key quiz you scored ${f1(parts[0].speed.n)} of 5 before the questions began.`);
+  if(parts.length===1)out.push('Only one condition is complete, so there is nothing to compare yet.');
+  return out}
+
+/* ---------- Intro ---------- */
+function capRow(l,segs){return `<div class="cap"><span class="l">${l}</span><div class="capbar" role="img" aria-label="${l}">${segs.map(([cls,w,t])=>`<div class="${cls}" style="width:${w}%">${t}</div>`).join('')}</div></div>`}
+VIEWS.intro=()=>`<div class="stack">
+  <header class="hero"><p class="eyebrow">Cognitive load theory · four short trials</p><h1>Secure the key before you use it</h1>
+  <p class="lede" style="margin-top:18px">You can hold only a few things in mind at once. If a problem depends on facts you know shakily, part of that limit goes on remembering or looking them up, and less is left for the problem itself. These trials let you measure that on yourself.</p></header>
+  <section class="sec"><h2>The idea</h2>
+    <p class="prose">Working memory is the small workspace you reason in. Knowledge that is secure in long-term memory arrives as one chunk and costs almost nothing. Knowledge that is not secure arrives piece by piece, or not at all, and each piece takes space the problem needs.</p>
+    <div class="idea">${capRow('Key not secure',[['k-u',56,'holding the key'],['pr',40,'problem'],['sp',4,'']])}${capRow('Key secure',[['k-s',8,''],['pr',40,'problem'],['sp',52,'spare capacity']])}</div>
+    <p class="note">Schematic of the idea. The proportions are illustrative, not measured.</p></section>
+  <section class="sec"><h2>What you will do</h2>
+    <p class="prose">Four trials. In each you meet a small invented system, answer four questions with the key only half learned, then secure the key and answer four more. Some trials add a third set of four with a grid on screen. You may look the key up at any time, and each look-up is counted.</p>
+    <dl class="facts"><div><dt>Trials</dt><dd>A, B, D1 and D2, in any order</dd></div><div><dt>Questions</dt><dd>4 in A, 4 in B, 12 in D1, 8 in D2</dd></div><div><dt>Time</dt><dd>About 20 to 25 minutes in all</dd></div><div><dt>You get</dt><dd>Charts and statistics after each trial, then a full report</dd></div></dl>
+    <p class="note" style="margin-top:16px">Please work alone, without notes. This demonstrates the effect on one person and is not a controlled experiment. The weaker condition always comes first, so practice and tiredness are mixed in with the effect.</p></section>
+  <div class="row" style="margin-top:0">${btn('begin','Go to the trials')}</div></div>`;
+
+/* ---------- Trial index ---------- */
+const MENU=[
+  ['A','Terms, studied once','Learn five made-up terms for 30 seconds, then answer four questions about a scenario that uses them.','Series 1 · Scenarios with defined terms'],
+  ['B','Terms, secured first','A new scenario. Practise five terms until each is right twice in a row, then answer four questions.',null],
+  ['D1','Move commands','Six commands move a token on a grid. Three sets of four problems: key not secure, key secure, then key secure with a grid.','Series 2 · Invented codes with no pattern to find'],
+  ['D2','Glyph values','Ten glyphs each stand for a number. Two sets of four problems: key not secure, then key secure.',null]];
+VIEWS.menu=()=>{const n=Object.keys(S.rec).length;
+  const rows=MENU.map(([id,t,d,grp])=>{const r=S.rec[id],q=RC[id].nq;
+    const st=r?`Complete · ${r.parts.map(sc).join(' · ')}`:'Not started';
+    return (grp?`<tr class="g"><td colspan="5" class="group">${grp}</td></tr>`:'')+`<tr><td class="id">${id}</td><td><span class="ttl">${t}</span><br><span class="muted small">${d}</span></td><td class="mono small">${q}</td><td><span class="status ${r?'done':''}">${st}</span></td>
+      <td class="act">${r?`${btn('show','Results','ghost','data-v="'+id+'"')} ${btn('open','Repeat','ghost','data-v="'+id+'"')}`:btn('open','Start','','data-v="'+id+'"')}</td></tr>`}).join('');
+  return `<div class="stack"><header><p class="eyebrow">${n} of 4 complete</p><h1>Trials</h1><p class="lede" style="margin-top:14px">Take them in any order. Round B is more informative after Round A, because the two use different scenarios and the report compares them.</p></header>
+  <div class="index-wrap"><table class="index"><thead><tr><th>Round</th><th>Trial</th><th>Questions</th><th>Status</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="row" style="margin-top:24px">${btn('report','Open the full report','',n?'':'disabled')}${btn('restart','Clear all results','ghost',n?'':'disabled')}</div></div>`};
+A.restart=()=>{S.rec={};S.ord=Math.random()<.5?['rock','lamp']:['lamp','rock'];S.view='intro';render()};
+
+/* ---------- Round results ---------- */
+VIEWS.result=()=>{
+  const id=S.detail,rec=S.rec[id];if(!rec){S.view='menu';return VIEWS.menu()}
+  const cfg=RC[id],parts=roundParts(id),ab=id==='A'||id==='B',other=id==='A'?'B':'A',bothAB=ab&&S.rec.A&&S.rec.B;
+  const title=ab?(bothAB?'Rounds A and B compared':`Round ${id} · ${cfg.title}`):cfg.title;
+  const qp=parts.filter(p=>p.speed),hasQ=qp.length>0,ro=readout(parts),lead=ro.find(t=>!t.startsWith('On the key quiz'))||ro[0],rest=ro.filter(t=>t!==lead);
+  const rev=rec.parts.map((p,pi)=>rec.qs[pi].map((q,k)=>{const a=p.qs[k];return `<div class="rev"><p class="eyebrow">${p.short} · question ${k+1}</p>${q.show}<p style="margin-top:8px">${q.q}<br>You said <b class="${a.ok?'ok':'no'}">${q.o[a.pick]}</b>${a.ok?'':`. Right answer: <b>${q.o[q.a]}</b>`}. <span class="muted">${q.why}</span></p></div>`}).join('')).join('');
+  const nxt=ORDER.find(k=>!S.rec[k]);
+  const stratTxt=rec.strat>=0?`<p class="prose">Your reported approach: <b>${STRAT[rec.strat].toLowerCase().replace(/^i /,'I ')}.</b>${rec.strat===2?' The meanings in this round were arbitrary, so any pattern had to be one you built yourself. That is chunking, and it is how experts compress what they know.':''}</p>`:'';
+  return `<div class="stack">
+  <header><p class="eyebrow">Results · Round ${id}</p><h1>${title}</h1><p class="lede" style="margin-top:14px">${lead}</p></header>
+  ${heads(parts)}
+  ${ab&&!bothAB?`<div class="callout"><b>One condition so far.</b> Complete Round ${other} to compare studying once with securing first. ${btn('open','Start Round '+other,'','data-v="'+other+'"')}</div>`:''}
+  <section class="stack">
+  ${hasQ?fig(1,'What you knew, and what you could do with it','Pale bar: share of the five key-quiz items you got right before the questions, with no feedback. Solid bar: share of the questions you then got right.',swLegend(qp)+knowChart(qp.map(p=>({label:p.short,c:p.c,q:p.speed.n/5*100,a:pstat(p).acc*100})),'Knowledge quiz score and question accuracy'),'The quiz shows how secure the key was at the moment each set of questions began.'):''}
+  ${fig(hasQ?2:1,'Questions correct','Bars show the share correct in each condition. The line under each bar is the 95% interval for that share.',swLegend(parts)+accChart(parts.map(p=>({label:p.short,c:p.c,k:pstat(p).k,n:pstat(p).n})),'Accuracy by condition'),'Intervals are wide because each condition has only four questions. Wilson score interval.')}
+  ${fig(hasQ?3:2,'Time on each question','Dot above a bar: filled for a correct answer, ring for an incorrect one. Squares under the axis are look-ups. Dashed line is the mean.',`<div class="legend"><span><i class="dot"></i>correct</span><span><i class="ring"></i>incorrect</span></div>`+timeChart(parts,'Seconds per question'))}
+  ${fig(hasQ?4:3,'Where the time went','Mean seconds per question, split into time working on the problem and time with the key open.',`<div class="legend"><span><i class="hatch"></i>key open</span><span><i class="sw ${parts[0].c}" style="margin:0"></i>working on the problem</span></div>`+splitChart(parts,'Time split'))}
+  </section>
+  <section>${statTable(parts,'Table 1 · Summary statistics')}</section>
+  <section class="sec"><h2>What this shows</h2>
+    ${rest.map(t=>`<p class="prose">${t}</p>`).join('')}
+    <p class="prose">${cfg.recap}</p>${stratTxt}
+    <div class="callout" style="margin-top:8px"><b>The principle.</b> Working memory is small and shared between remembering and reasoning. Knowledge that is secure frees the space, and an external aid such as a written line of working frees it again. Teach and practise the key knowledge first, then ask for the harder thinking.</div></section>
+  <details><summary>Review every question</summary>${rev}</details>
+  <div class="row" style="margin-top:0">${nxt?btn('open','Next: Round '+nxt,'','data-v="'+nxt+'"'):''}${btn('menu','All trials','ghost')}${btn('report','Full report','ghost')}</div></div>`};
+
+/* ---------- Full report ---------- */
+function reportText(){
+  const L=['Working Memory Lab results',''];
+  ORDER.filter(k=>S.rec[k]).forEach(k=>{S.rec[k].parts.forEach(p=>{const s=pstat(p);L.push(`${k==='A'||k==='B'?'':'Round '+k+' · '}${p.label}: ${s.k}/${s.n} correct, ${f1(s.mt)} s per question, ${f1(s.lpq)} look-ups per question${p.speed?`, knowledge quiz ${p.speed.n}/5`:''}${p.effort?`, effort ${p.effort}/5`:''}.`)})});
+  const ps=allParts(),u=pool(ps,'u'),s=pool(ps,'s'),g=pool(ps,'g');
+  [u,s,g].filter(Boolean).forEach(p=>{const t=pstat(p);L.push('',`All ${p.label.toLowerCase()} questions: ${t.k}/${t.n} (${pc(t.acc)}), ${f1(t.mt)} s per question, ${f1(t.lpq)} look-ups per question.`)});
+  return L.join('\n')}
+A.copy=()=>{const t=$('#txt');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}try{document.execCommand('copy')}catch(e){}const b=$('[data-act=copy]');if(b)b.textContent='Copied'};
+VIEWS.report=()=>{
+  const ps=allParts();if(!ps.length){S.view='menu';return VIEWS.menu()}
+  const U=pool(ps,'u'),Sx=pool(ps,'s'),G=pool(ps,'g'),pools=[U,Sx,G].filter(Boolean),done=Object.keys(S.rec).length;
+  const su=U&&pstat(U),ss=Sx&&pstat(Sx),both=U&&Sx;
+  const nq=sum(pools.map(p=>p.qs.length));
+  const dAcc=both?Math.round((ss.acc-su.acc)*100):null;
+  const headItems=[['Questions answered',String(nq),`${done} of 4 trials`]];
+  if(both){headItems.push(['Accuracy',`${pc(su.acc)} → ${pc(ss.acc)}`,`${dAcc>=0?'+':''}${dAcc} percentage points`],['Time per question',`${f1(su.mt)} → ${f1(ss.mt)} <small>s</small>`,`${su.mt?Math.round((ss.mt-su.mt)/su.mt*100):0}% change`],['Look-ups per question',`${f1(su.lpq)} → ${f1(ss.lpq)}`,'not secure → secure'])}
+  else{const p=pools[0],t=pstat(p);headItems.push(['Accuracy',pc(t.acc),p.label],['Time per question',`${f1(t.mt)} <small>s</small>`,p.label],['Look-ups per question',f1(t.lpq),p.label])}
+  const pairs=[];
+  const ab=S.rec.A&&S.rec.B?[S.rec.A.parts[0],S.rec.B.parts[0]]:null;if(ab)pairs.push({label:'A and B',parts:ab});
+  ['D1','D2'].forEach(k=>{if(S.rec[k])pairs.push({label:k+' · '+RC[k].title,parts:S.rec[k].parts})});
+  const accRows=pairs.map(r=>({label:r.label,pts:r.parts.map(p=>({c:p.c,v:pstat(p).acc*100}))}));
+  const timeRows=pairs.map(r=>({label:r.label,pts:r.parts.map(p=>({c:p.c,v:pstat(p).mt}))}));
+  const tmax=Math.max(10,...timeRows.flatMap(r=>r.pts.map(p=>p.v))),tstep=tmax>60?20:tmax>30?10:5,tm=Math.ceil(tmax/tstep)*tstep;
+  const tticks=[];for(let t=0;t<=tm;t+=tstep)tticks.push(t);
+  const looks=ps.flatMap(p=>p.qs.map(q=>({ms:q.ms,peeks:q.peeks}))),l0=looks.filter(q=>q.peeks===0),l1=looks.filter(q=>q.peeks>0);
+  const lookTxt=l0.length&&l1.length?`Questions with no look-up took ${f1(mean(l0.map(q=>q.ms/1000)))} s on average (n = ${l0.length}). Questions with at least one took ${f1(mean(l1.map(q=>q.ms/1000)))} s (n = ${l1.length}).`:l1.length?'You looked the key up on every question.':'You never looked the key up.';
+  const accU=pools.map(p=>({label:p.short,c:p.c,k:pstat(p).k,n:pstat(p).n}));
+  const notes=[];
+  if(both){notes.push(ss.acc>su.acc?'Across everything you completed, accuracy was higher once the key was secure.':ss.acc===su.acc?'Accuracy was the same before and after securing the key.':'Accuracy was lower once the key was secure, which runs against the prediction.');
+    notes.push(ss.mt<su.mt?`You also answered faster, by ${f1(su.mt-ss.mt)} s per question on average.`:`You were not faster once the key was secure (${f1(ss.mt)} s against ${f1(su.mt)} s).`);
+    if(su.lpq>ss.lpq)notes.push(`Look-ups fell from ${f1(su.lpq)} to ${f1(ss.lpq)} per question, so you were drawing on the key from memory.`)}
+  if(G&&Sx)notes.push(`The grid condition ran longer programs. You scored ${pstat(G).k} of ${pstat(G).n} with it, against ${pstat(Sx).k} of ${pstat(Sx).n} across the shorter secure sets.`);
+  const tbl=statTable(pools,'Table 1 · All questions pooled by condition');
+  const tbl2=statTable(ps.map(p=>({...p,short:(p.rid==='A'||p.rid==='B'?'':p.rid+' · ')+p.short})),'Table 2 · Every set of questions');
+  return `<div class="stack">
+  <header><p class="eyebrow">Report · ${done} of 4 trials complete</p><h1>Your results</h1><p class="lede" style="margin-top:14px">${both?'Every question you answered is pooled by condition below, then broken out by trial.':'Complete a trial with both a not-secure and a secure condition to see the comparison.'}</p></header>
+  <div class="heads">${headItems.map(([l,v,s])=>`<div><p class="lab">${l}</p><p class="num">${v}</p><p class="sub">${s}</p></div>`).join('')}</div>
+  <section class="stack">
+  ${fig(1,'Accuracy by condition, all questions pooled','Share of questions answered correctly. Whiskers are the 95% interval.',swLegend(pools)+accChart(accU,'Pooled accuracy by condition'),'Wilson score interval. Overlapping whiskers mean the difference could be chance.')}
+  ${pools.some(p=>p.speed)?fig(2,'Knowledge and performance, by condition','Pale bar: mean key-quiz score before the questions. Solid bar: share of questions correct. The quiz is untimed and gives no feedback.',swLegend(pools.filter(p=>p.speed))+knowChart(pools.filter(p=>p.speed).map(p=>({label:p.short,c:p.c,q:p.speed.n/5*100,a:pstat(p).acc*100})),'Pooled knowledge quiz and accuracy'),'The gap between the pale and solid bar is what the knowledge turned into under problem-solving load.'):''}
+  ${pairs.length&&both?fig(3,'Accuracy, condition against condition','One row per trial. Each dot is a condition, and the line shows the change between them.',swLegend(pools)+dumbbell(accRows,{min:0,max:100,ticks:[0,25,50,75,100],fmt:v=>Math.round(v)+'%',label:'Accuracy by trial'})):''}
+  ${pairs.length&&both?fig(4,'Time per question, condition against condition','Mean seconds per question. A dot further left is faster.',swLegend(pools)+dumbbell(timeRows,{min:0,max:tm,ticks:tticks,fmt:v=>(Math.round(v*10)/10)+' s',label:'Seconds per question by trial'})):''}
+  ${fig(5,'The cost of looking up','Every question you answered, placed by how many times you opened the key during it. The bar is the mean.',swLegend(pools)+lookupChart(pools.map(p=>({c:p.c,short:p.short,qs:p.qs})),'Seconds per question by number of look-ups'),lookTxt)}
+  </section>
+  <section>${tbl}</section><section>${tbl2}</section>
+  <section class="sec"><h2>Reading the numbers</h2>
+    ${notes.map(t=>`<p class="prose">${t}</p>`).join('')}
+    <p class="prose">The aim is to feel one idea. Facts that are secure in long-term memory arrive without effort, so working memory is left for the problem. Facts that are not secure cost attention every time you need them, and no amount of reasoning skill gets that attention back.</p>
+    <div class="callout"><b>Limits.</b> Each condition has four or eight questions, so single results swing easily. The not-secure condition always came first, so practice and fatigue favour the later conditions. Rounds A and B use different scenarios, which may differ in difficulty. Treat the charts as an illustration of the effect on you, not as proof.</div></section>
+  <details><summary>Plain-text summary</summary><p class="note" style="margin:12px 0">${btn('copy','Copy','ghost')}</p><textarea id="txt" class="copy" readonly>${esc(reportText())}</textarea></details>
+  <div class="row" style="margin-top:0">${btn('menu','Back to trials')}${btn('restart','Clear all results and start again','ghost')}</div></div>`};
+
+render();
+</script></body></html>

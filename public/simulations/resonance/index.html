@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spring resonance simulation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a clear school-lab practical, calm and exact.
+   IDEA: the bench set-up — vibration generator, spring, mass, ruler — beside your results graph.
+   PICTURE: the live rig drawn large, next to the amplitude–frequency graph filling as trials are recorded.
+   COLOUR and TYPE: deep lab-blue band, white panels, signal-generator red for the driver; IBM Plex Sans + Plex Mono readouts.
+   LAYOUT: band title, then rig+controls | graph+data; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f5,#0b1019);--panel:light-dark(#ffffff,#141b27);--ink:light-dark(#13203a,#e6ebf3);--mute:light-dark(#5b6577,#98a4b8);--line:light-dark(#dde2ea,#273246);--acc:#e0223b;--band:light-dark(#13203a,#08101f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}
+header.band{background:var(--band);color:#fff;padding-bottom:clamp(20px,2.6vw,36px)}
+header h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;margin:0 0 10px;font-weight:700;text-wrap:balance}
+header p{margin:0;max-width:68ch;color:#c9d3e6}
+main{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;padding-top:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.fig{position:relative;min-height:460px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+#gfig{min-height:400px}
+h2{font-size:20px;margin:0 0 4px;line-height:1.2}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+.ctl{margin-top:16px;display:grid;gap:18px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.lbl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.lbl b{font-weight:600}
+.big{font:500 22px/1 "IBM Plex Mono",monospace;white-space:nowrap}
+.note{color:var(--mute);font-size:14px;white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc);margin:0;flex:1}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:3px solid #4c7dff;outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+button.sq{width:44px;padding:0;font-size:20px}
+.seg{display:inline-flex;gap:4px}
+.status{display:grid;gap:6px;padding:12px;border-radius:10px;background:light-dark(#f3f5f9,#0f1520);border:1px solid var(--line)}
+.bar{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.status.ok .bar i{background:#16a36a}
+.chk{display:flex;gap:8px;align-items:center;min-height:44px;font-size:15px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 4px;font-size:14px}
+.legend span{display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.legend i{width:12px;height:12px;border-radius:50%;display:inline-block}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:600;color:var(--mute);font-size:13px}
+th:first-child,td:first-child{text-align:left}
+td button{min-height:32px;padding:0 10px;font-size:13px}
+.empty{color:var(--mute);font-size:15px;padding:14px 0}
+.scroll{overflow-x:auto}
+.foot{max-width:1320px;margin:0 auto;color:var(--mute);font-size:14px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}.fig{min-height:420px}#gfig{min-height:340px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Resonance of a mass on a spring</h1>
+  <p>A 0.50 kg mass hangs from a spring with a natural frequency of 1.00 Hz. A vibration generator shakes the top of the spring. Set the driving frequency, let the motion settle, and record the amplitude. Then change the damping and repeat to see how the peak changes.</p>
+</header>
+
+<main class="band">
+  <section class="card" aria-label="Apparatus and controls">
+    <div class="fig" id="rfig"><canvas id="rig" aria-label="Animated mass on a spring driven by a vibration generator"></canvas></div>
+    <div class="ctl">
+      <div>
+        <div class="lbl"><b>Driving frequency</b><span><span class="big" id="fv">0.60 Hz</span> <span class="note" id="fr"></span></span></div>
+        <div class="row"><button class="sq" id="fm" aria-label="Decrease frequency by 0.01 Hz">−</button><input type="range" id="fs" min="0.2" max="2" step="0.01" value="0.6" aria-label="Driving frequency"><button class="sq" id="fp" aria-label="Increase frequency by 0.01 Hz">+</button></div>
+      </div>
+      <div>
+        <div class="lbl"><b>Damping</b><span><span class="big" id="bv">0.30</span> <span class="note">kg/s · Q = <span id="qv"></span></span></span></div>
+        <input type="range" id="bs" min="0.1" max="2" step="0.05" value="0.3" aria-label="Damping coefficient">
+        <div class="row seg" role="group" aria-label="Damping presets"><button data-b="0.15">Light</button><button data-b="0.5">Medium</button><button data-b="1.5">Heavy</button></div>
+      </div>
+      <div class="status" id="stat"><div class="lbl"><b id="sl">Settling…</b><span class="note">amplitude now <span class="big" style="font-size:16px" id="av">–</span></span></div><div class="bar"><i id="pb"></i></div></div>
+      <div class="row">
+        <button class="pri" id="rec">Record amplitude</button>
+        <button id="skip">Skip to steady state</button>
+        <button id="pause" aria-pressed="false">Pause</button>
+      </div>
+      <div class="row"><span class="note">Time speed</span><span class="seg" role="group" aria-label="Simulation speed"><button data-s="1">×1</button><button data-s="4" aria-pressed="true">×4</button><button data-s="16">×16</button></span></div>
+      <label class="chk"><input type="checkbox" id="auto" checked> Record automatically when steady</label>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Results">
+    <h2>Amplitude against driving frequency</h2>
+    <p class="sub">Each dot is one trial at steady state. Colours group trials with the same damping.</p>
+    <div class="fig" id="gfig"><canvas id="gr" aria-label="Graph of amplitude against driving frequency"></canvas></div>
+    <div class="legend" id="leg"></div>
+    <div class="row"><label class="chk"><input type="checkbox" id="th"> Show theory curves</label></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2 style="font-size:17px">Results table</h2><span class="row"><button id="undo">Undo last</button><button id="copy">Copy as CSV</button><button id="clr">Clear all</button></span></div>
+    <div class="scroll"><table><thead><tr><th>Trial</th><th>Frequency (Hz)</th><th>Damping (kg/s)</th><th>Amplitude (cm)</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>
+    <p class="empty" id="emp">No trials yet. Wait for the bar to fill, or press <b>Skip to steady state</b>.</p>
+  </section>
+</main>
+<p class="foot band" style="padding-top:0">Model: m = 0.50 kg, k = 19.7 N/m, driver amplitude 0.50 cm. Equation of motion m·x″ = −k(x − y) − b·x′, where y is the driver displacement. Amplitude is measured as half the peak-to-peak displacement over one driving cycle once the oscillation has stopped changing.</p>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const m=0.5,f0=1,k=4*Math.PI**2*m*f0*f0,A=0.5,TAU=2*Math.PI;
+const PAL=['#2563eb','#e0223b','#0f9d8a','#c27803','#8b5cf6','#64748b'];
+const st={f:0.6,b:0.3,x:0,v:0,ph:0,since:0,pmax:-1e9,pmin:1e9,amps:[],steady:false,logged:false,run:true,speed:4,live:0};
+let pts=[],n=0;
+const theory=(f,b)=>{const w=TAU*f;return k*A/Math.sqrt((k-m*w*w)**2+(b*w)**2)};
+const settleT=()=>Math.max(5*2*m/st.b,4/st.f);
+const isDark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const col=()=>isDark()?{ink:'#e6ebf3',mute:'#98a4b8',line:'#273246',grid:'#1b2433',panel:'#141b27',box:'#2a3446',led:'#1a0508'}:{ink:'#13203a',mute:'#5b6577',line:'#dde2ea',grid:'#edf0f5',panel:'#ffffff',box:'#2b3446',led:'#1a0508'};
+
+function acc(x,v,y){return -(k/m)*(x-y)-(st.b/m)*v}
+function step(h){
+  const w=TAU*st.f,y0=A*Math.sin(st.ph),y1=A*Math.sin(st.ph+w*h/2),y2=A*Math.sin(st.ph+w*h);
+  const {x,v}=st;
+  const a1=acc(x,v,y0),x2=x+v*h/2,v2=v+a1*h/2,a2=acc(x2,v2,y1),x3=x+v2*h/2,v3=v+a2*h/2,a3=acc(x3,v3,y1),x4=x+v3*h,v4=v+a3*h,a4=acc(x4,v4,y2);
+  st.x+=h/6*(v+2*v2+2*v3+v4);st.v+=h/6*(a1+2*a2+2*a3+a4);
+  st.ph+=w*h;st.since+=h;
+  if(st.x>st.pmax)st.pmax=st.x;if(st.x<st.pmin)st.pmin=st.x;
+  if(st.ph>=TAU){st.ph-=TAU;endCycle()}
+}
+function endCycle(){
+  if(st.pmax>-1e8){const a=(st.pmax-st.pmin)/2;st.amps.push(a);if(st.amps.length>6)st.amps.shift();st.live=a}
+  st.pmax=-1e9;st.pmin=1e9;
+  if(!st.steady&&st.since>=settleT()&&st.amps.length>=3){
+    const l=st.amps.slice(-3),hi=Math.max(...l),lo=Math.min(...l);
+    if((hi-lo)/hi<0.01){st.steady=true;if($('auto').checked&&!st.logged)record()}
+  }
+}
+function changed(){st.since=0;st.steady=false;st.logged=false;st.amps=[];st.pmax=-1e9;st.pmin=1e9;ui()}
+function record(){
+  const a=st.live;if(!(a>0))return;
+  const f=+st.f.toFixed(2),b=+st.b.toFixed(2);
+  pts=pts.filter(p=>!(p.f===f&&p.b===b));
+  pts.push({id:++n,f,b,a,s:st.steady});st.logged=true;render();
+}
+function series(){const bs=[];for(const p of pts)if(!bs.includes(p.b))bs.push(p.b);return bs}
+const cOf=b=>{const i=series().indexOf(b);return i<0?null:PAL[i%PAL.length]};
+
+function ui(){
+  $('fv').textContent=st.f.toFixed(2)+' Hz';
+  $('fr').textContent='f/f₀ = '+(st.f/f0).toFixed(2);
+  $('bv').textContent=st.b.toFixed(2);
+  $('qv').textContent=(Math.sqrt(m*k)/st.b).toFixed(1);
+  for(const bt of document.querySelectorAll('[data-b]'))bt.setAttribute('aria-pressed',Math.abs(+bt.dataset.b-st.b)<1e-9);
+}
+function status(){
+  const p=st.steady?1:Math.min(st.since/settleT(),0.97);
+  $('pb').style.width=(p*100)+'%';
+  $('stat').classList.toggle('ok',st.steady);
+  $('sl').textContent=st.steady?(st.logged?'Steady — recorded':'Steady — ready to record'):'Settling… let the transient die away';
+  $('av').textContent=st.live?st.live.toFixed(2)+' cm':'–';
+}
+function render(){
+  const bs=series();
+  $('leg').innerHTML=bs.map((b,i)=>`<span><i style="background:${PAL[i%PAL.length]}"></i>b = ${b.toFixed(2)} kg/s (${pts.filter(p=>p.b===b).length})</span>`).join('');
+  const rows=[...pts].sort((a,b)=>a.b-b.b||a.f-b.f);
+  $('tb').innerHTML=rows.map(p=>`<tr><td><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${cOf(p.b)};margin-right:8px"></i>${p.id}</td><td>${p.f.toFixed(2)}</td><td>${p.b.toFixed(2)}</td><td>${p.a.toFixed(2)}${p.s?'':' *'}</td><td><button data-del="${p.id}" aria-label="Delete trial ${p.id}">Delete</button></td></tr>`).join('');
+  $('emp').style.display=pts.length?'none':'block';
+  $('emp').innerHTML=pts.length?'':'No trials yet. Wait for the bar to fill, or press <b>Skip to steady state</b>.';
+  if(pts.some(p=>!p.s)){$('emp').style.display='block';$('emp').textContent='* recorded before the motion had settled, so it may not be the steady-state amplitude.'}
+}
+
+function fit(cv){const r=cv.getBoundingClientRect(),d=devicePixelRatio||1,W=Math.round(r.width*d),H=Math.round(r.height*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}const c=cv.getContext('2d');c.setTransform(d,0,0,d,0,0);return[c,r.width,r.height]}
+
+function drawRig(){
+  const [c,W,H]=fit($('rig')),C=col();c.clearRect(0,0,W,H);
+  const cx=Math.max(110,W*0.4),s=H*0.2/16,yd=A*Math.sin(st.ph);
+  // stand
+  c.fillStyle=C.mute;c.fillRect(cx-100,14,170,8);c.fillRect(cx-100,14,8,H-30);c.fillRect(cx-130,H-20,90,8);
+  // vibration generator
+  c.fillStyle=C.box;c.beginPath();c.roundRect(cx-38,22,76,46,6);c.fill();
+  c.fillStyle='#9aa6ba';c.font='11px "IBM Plex Sans",sans-serif';c.textAlign='center';c.fillText('vibration',cx,42);c.fillText('generator',cx,56);
+  const tip=84+yd*s;
+  c.strokeStyle='#8f99aa';c.lineWidth=4;c.beginPath();c.moveTo(cx,68);c.lineTo(cx,tip);c.stroke();
+  c.fillStyle='#e0223b';c.beginPath();c.arc(cx,tip,5,0,TAU);c.fill();
+  // spring
+  const yRest=H*0.46,top=yRest+st.x*s,N=16,len=top-tip-10;
+  c.strokeStyle=C.ink;c.lineWidth=2;c.lineJoin='round';c.beginPath();c.moveTo(cx,tip);c.lineTo(cx,tip+5);
+  for(let i=0;i<N;i++){c.lineTo(cx+(i%2?-14:14),tip+5+len*(i+0.5)/N)}
+  c.lineTo(cx,top-5);c.lineTo(cx,top);c.stroke();
+  // mass
+  const g=c.createLinearGradient(cx-30,0,cx+30,0);g.addColorStop(0,'#6b7588');g.addColorStop(.45,'#c9d1dd');g.addColorStop(1,'#59637a');
+  c.fillStyle=g;c.beginPath();c.roundRect(cx-30,top,60,46,5);c.fill();
+  c.fillStyle='#1c2436';c.font='600 12px "IBM Plex Sans",sans-serif';c.fillText('0.5 kg',cx,top+28);
+  // damping card
+  const cw=36+st.b*70;c.fillStyle=C.mute;c.fillRect(cx-1.5,top+46,3,14);
+  c.fillStyle='#d4a55a';c.beginPath();c.ellipse(cx,top+62,cw/2,6,0,0,TAU);c.fill();
+  c.fillStyle=C.mute;c.font='12px "IBM Plex Sans",sans-serif';c.textAlign='left';
+  if(W>340)c.fillText('damping card',cx+cw/2+6,top+66);
+  // ruler
+  const rx=Math.min(W-46,cx+120),r0=yRest-18*s,r1=yRest+18*s;
+  if(st.live){c.fillStyle='rgba(224,34,59,.14)';c.fillRect(rx-26,yRest-st.live*s,24,2*st.live*s)}
+  c.fillStyle=isDark()?'#2a2416':'#f4e7c5';c.fillRect(rx,r0,22,r1-r0);
+  c.strokeStyle='#8a7a4f';c.lineWidth=1;c.textAlign='left';c.fillStyle=C.mute;c.font='11px "IBM Plex Mono",monospace';
+  for(let i=-18;i<=18;i++){const y=yRest+i*s,l=i%5?6:12;c.beginPath();c.moveTo(rx,y);c.lineTo(rx+l,y);c.stroke();if(!(i%5)&&W>300)c.fillText(i===0?'0':(i>0?'−':'+')+Math.abs(i),rx+25,y+4)}
+  c.fillText('cm',rx+2,r0-6);
+  c.strokeStyle=C.mute;c.setLineDash([3,4]);c.beginPath();c.moveTo(cx+32,yRest);c.lineTo(rx,yRest);c.stroke();c.setLineDash([]);
+  c.fillStyle='#e0223b';c.beginPath();c.moveTo(rx-2,top);c.lineTo(rx-12,top-6);c.lineTo(rx-12,top+6);c.fill();
+  // signal generator
+  const bx=12,by=H-74,bw=128;
+  c.strokeStyle=C.mute;c.lineWidth=2;c.beginPath();c.moveTo(bx+bw/2,by);c.bezierCurveTo(bx+bw/2,by-80,cx-80,60,cx-38,45);c.stroke();
+  c.fillStyle=C.box;c.beginPath();c.roundRect(bx,by,bw,46,6);c.fill();
+  c.fillStyle=C.led;c.fillRect(bx+8,by+8,bw-16,30);
+  c.fillStyle='#ff3b4f';c.font='500 18px "IBM Plex Mono",monospace';c.textAlign='center';c.fillText(st.f.toFixed(2)+' Hz',bx+bw/2,by+29);
+  c.fillStyle=C.mute;c.font='11px "IBM Plex Sans",sans-serif';c.fillText('signal generator',bx+bw/2,by+60);
+}
+
+function nice(v){const p=10**Math.floor(Math.log10(v)),r=v/p;return(r<=1.5?1:r<=3?2:r<=7?5:10)*p}
+function drawGraph(){
+  const [c,W,H]=fit($('gr')),C=col();c.clearRect(0,0,W,H);
+  const narrow=W<520,L=narrow?40:56,R=14,T=24,B=narrow?40:48,pw=W-L-R,ph=H-T-B,xmax=2;
+  const show=$('th').checked,bs=series();if(show&&!bs.includes(+st.b.toFixed(2)))bs.push(+st.b.toFixed(2));
+  let ym=Math.max(2,st.live||0,...pts.map(p=>p.a));if(show)for(const b of bs)ym=Math.max(ym,theory(f0,b));
+  const ys=nice(ym*1.1/5),ymax=Math.ceil(ym*1.1/ys)*ys;
+  const X=f=>L+f/xmax*pw,Y=a=>T+ph-a/ymax*ph;
+  c.fillStyle=C.panel;c.fillRect(L,T,pw,ph);
+  c.lineWidth=1;c.font='12px "IBM Plex Sans",sans-serif';c.fillStyle=C.mute;
+  for(let f=0;f<=xmax+1e-9;f+=0.1){const maj=Math.abs(f*4-Math.round(f*4))<1e-6;c.strokeStyle=maj?C.line:C.grid;c.beginPath();c.moveTo(X(f),T);c.lineTo(X(f),T+ph);c.stroke();
+    if(maj&&(!narrow||Math.abs(f*2-Math.round(f*2))<1e-6)){c.textAlign='center';c.fillText(f.toFixed(narrow?1:2),X(f),T+ph+18)}}
+  for(let a=0;a<=ymax+1e-9;a+=ys){c.strokeStyle=C.line;c.beginPath();c.moveTo(L,Y(a));c.lineTo(L+pw,Y(a));c.stroke();c.textAlign='right';c.fillText(+a.toFixed(2),L-8,Y(a)+4)}
+  c.strokeStyle=C.ink;c.lineWidth=1.5;c.beginPath();c.moveTo(L,T);c.lineTo(L,T+ph);c.lineTo(L+pw,T+ph);c.stroke();
+  c.fillStyle=C.ink;c.textAlign='center';c.font='600 13px "IBM Plex Sans",sans-serif';c.fillText('Driving frequency / Hz',L+pw/2,H-6);
+  c.save();c.translate(13,T+ph/2);c.rotate(-Math.PI/2);c.fillText('Amplitude / cm',0,0);c.restore();
+  // natural frequency
+  c.strokeStyle=C.mute;c.setLineDash([5,5]);c.beginPath();c.moveTo(X(f0),T);c.lineTo(X(f0),T+ph);c.stroke();c.setLineDash([]);
+  c.fillStyle=C.mute;c.font='12px "IBM Plex Sans",sans-serif';c.textAlign='left';c.fillText('natural frequency f₀',X(f0)+6,T+14);
+  // theory
+  if(show)for(const b of bs){c.strokeStyle=cOf(b)||C.mute;c.globalAlpha=.5;c.lineWidth=2;c.beginPath();for(let f=0.02;f<=xmax;f+=0.004){const y=Y(theory(f,b));f<0.025?c.moveTo(X(f),y):c.lineTo(X(f),y)}c.stroke();c.globalAlpha=1}
+  // current frequency
+  c.strokeStyle='rgba(224,34,59,.45)';c.lineWidth=2;c.beginPath();c.moveTo(X(st.f),T);c.lineTo(X(st.f),T+ph);c.stroke();
+  // points
+  for(const p of pts){c.fillStyle=cOf(p.b);c.strokeStyle=C.panel;c.lineWidth=2;c.beginPath();c.arc(X(p.f),Y(p.a),5.5,0,TAU);c.fill();c.stroke()}
+  if(st.live){c.strokeStyle='#e0223b';c.lineWidth=2.5;c.beginPath();c.arc(X(st.f),Y(st.live),7,0,TAU);c.stroke();
+    c.fillStyle='#e0223b';c.textAlign=st.f>1.6?'right':'left';c.font='600 12px "IBM Plex Sans",sans-serif';c.fillText('now',X(st.f)+(st.f>1.6?-11:11),Y(st.live)-8)}
+  if(!pts.length){c.fillStyle=C.mute;c.textAlign='center';c.font='14px "IBM Plex Sans",sans-serif';c.fillText('Recorded trials appear here',L+pw/2,T+ph*0.55)}
+}
+
+let last=performance.now();
+function frame(t){
+  const dt=Math.min((t-last)/1000,0.05);last=t;
+  if(st.run){let sim=dt*st.speed;const h=0.002;while(sim>0){step(Math.min(h,sim));sim-=h}}
+  drawRig();drawGraph();status();
+  requestAnimationFrame(frame);
+}
+
+// events
+const setF=v=>{st.f=Math.min(2,Math.max(0.2,Math.round(v*100)/100));$('fs').value=st.f;changed()};
+const setB=v=>{st.b=Math.min(2,Math.max(0.1,v));$('bs').value=st.b;changed()};
+$('fs').addEventListener('input',e=>setF(+e.target.value));
+$('fm').addEventListener('click',()=>setF(st.f-0.01));
+$('fp').addEventListener('click',()=>setF(st.f+0.01));
+$('bs').addEventListener('input',e=>setB(+e.target.value));
+for(const bt of document.querySelectorAll('[data-b]'))bt.addEventListener('click',()=>setB(+bt.dataset.b));
+for(const bt of document.querySelectorAll('[data-s]'))bt.addEventListener('click',()=>{st.speed=+bt.dataset.s;for(const o of document.querySelectorAll('[data-s]'))o.setAttribute('aria-pressed',o===bt)});
+$('rec').addEventListener('click',record);
+$('skip').addEventListener('click',()=>{let i=0;while(!st.steady&&i<3e6){step(0.002);i++}if(st.steady&&!st.logged)record()});
+$('pause').addEventListener('click',e=>{st.run=!st.run;e.target.textContent=st.run?'Pause':'Resume';e.target.setAttribute('aria-pressed',!st.run)});
+$('tb').addEventListener('click',e=>{const id=+e.target.dataset.del;if(id){pts=pts.filter(p=>p.id!==id);render()}});
+$('undo').addEventListener('click',()=>{if(pts.length){const mx=Math.max(...pts.map(p=>p.id));pts=pts.filter(p=>p.id!==mx);render()}});
+$('clr').addEventListener('click',()=>{pts=[];n=0;render()});
+$('copy').addEventListener('click',e=>{const csv='frequency_Hz,damping_kg_per_s,amplitude_cm\n'+[...pts].sort((a,b)=>a.b-b.b||a.f-b.f).map(p=>`${p.f.toFixed(2)},${p.b.toFixed(2)},${p.a.toFixed(3)}`).join('\n');
+  navigator.clipboard.writeText(csv).then(()=>{e.target.textContent='Copied';setTimeout(()=>e.target.textContent='Copy as CSV',1500)}).catch(()=>{e.target.textContent='Copy blocked';setTimeout(()=>e.target.textContent='Copy as CSV',1500)})});
+$('th').addEventListener('change',()=>{});
+ui();render();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

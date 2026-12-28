@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sleigh race physics quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1836;--sea:#112a55;--land:#1d3c70;--ink:#f3f6ff;--soft:#b9c8ea;--red:#e0313f;--gold:#f6c945;--plum:#8a3a86;--card:#fff;--cink:#161a24}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px max(3vw,16px) 6px}
+h1{font:700 clamp(32px,4.4vw,50px)/1.05 "Mountains of Christmas",Georgia,serif;margin:0;color:var(--gold)}
+header p{margin:0;color:var(--soft);font-size:15px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:18px;padding:8px max(3vw,16px) 24px;align-items:start}
+main.asking{grid-template-columns:minmax(0,.8fr) minmax(0,1.6fr)}
+main.asking .qtext{font-size:clamp(22px,2.5vw,32px)}main.asking .fig svg{max-height:340px}main.asking .ans{font-size:clamp(19px,1.9vw,24px)}main.asking .score{grid-template-columns:1fr}
+@media(max-width:900px){main,main.asking{grid-template-columns:minmax(0,1fr)}main.asking .panel{order:-1}}
+.board{background:var(--sea);border-radius:18px;padding:8px;position:relative}
+.board svg{display:block;width:100%;height:auto}
+.score{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.team{border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.team.s{background:var(--red)}.team.t{background:#2f6b23}
+.team svg{width:58px;height:58px;flex:none}
+.team b{display:block;font-size:17px}
+.team .n{font:800 34px/1 Nunito,sans-serif}
+.team small{display:block;font-size:14px;opacity:.9}
+.panel{display:flex;flex-direction:column;gap:14px}
+.q{background:var(--card);color:var(--cink);border-radius:16px;padding:16px 18px}
+.qhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:14px;color:#4b5570;margin-bottom:6px}
+.tag{font-weight:800;color:var(--red)}
+.tmr{font:800 22px Nunito,sans-serif;min-width:64px;text-align:center;padding:4px 12px;border-radius:999px;background:#e7ecf8;color:#161a24;cursor:pointer;font-variant-numeric:tabular-nums}.tmr::before{content:"\23F1  "}.tmr.low{background:#ffd9d9;color:#b3121f}.tmr.up{background:#e0313f;color:#fff}.tmr.off{opacity:.35}
+.qtext{font-size:clamp(18px,1.7vw,21px);line-height:1.4;margin:0 0 8px}
+.fig{margin:6px 0 8px;text-align:center}
+.fig svg{max-width:100%;height:auto;max-height:280px}
+.ans{background:#fff4d1;border-radius:10px;padding:10px 12px;font-size:17px;margin-top:8px}
+.ans[hidden]{display:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+button{font:700 16px Nunito,sans-serif;border:0;border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer;background:#e7ecf8;color:#161a24}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.go{background:var(--gold);color:#2a1d00;font-size:18px;flex:1}
+button:disabled{opacity:.45;cursor:not-allowed}
+.moves{background:#152c5c;border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.moves h2{margin:0;font-size:18px}.moves[hidden]{display:none}.moves.s{background:#8f1c28}.moves.t{background:#24561b}
+.pick circle:first-child{animation:pulse 1s ease-in-out infinite alternate}@keyframes pulse{from{opacity:.4}to{opacity:1}}@media(prefers-reduced-motion:reduce){.pick circle:first-child{animation:none}}
+.ctr{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;align-items:center}
+.ctr label{font-weight:700}
+.ctr input{width:64px;font:800 20px Nunito,sans-serif;text-align:center;border-radius:10px;border:0;min-height:44px;background:#fff;color:#161a24}
+.ctr button{width:44px;padding:0;font-size:22px}
+.log{background:#0f2147;border-radius:14px;padding:10px 14px;font-size:15px;color:var(--soft);max-height:170px;overflow:auto}
+.log p{margin:3px 0}.log p:first-child{color:var(--ink);font-weight:700}
+.rules{font-size:15px;color:var(--soft);padding:0 max(3vw,16px) 26px;max-width:1240px}
+.rules b{color:var(--ink)}
+.win{position:absolute;inset:0;display:grid;place-items:center;background:rgba(6,12,30,.78);border-radius:18px;text-align:center;padding:20px}
+.win[hidden]{display:none}
+.win h2{font:700 clamp(34px,5vw,56px)/1.05 "Mountains of Christmas",Georgia,serif;color:var(--gold);margin:0 0 8px}
+.pop{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2f6b23;color:#fff;font-weight:800;padding:8px 16px;border-radius:999px;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.pop.on{opacity:1}
+.steal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:rgba(10,30,8,.72);cursor:pointer}
+.steal[hidden]{display:none}
+.steal .card{background:#2f6b23;color:#fff;border:6px solid #8fe06a;border-radius:28px;padding:26px 44px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5);animation:stealIn .5s cubic-bezier(.2,1.6,.4,1) both}
+.steal h2{font:400 64px "Mountains of Christmas",Nunito,cursive;margin:0;color:#ffe36e;letter-spacing:1px}
+.steal p{font:800 24px Nunito,sans-serif;margin:6px 0}
+.steal .gifts{font-size:44px;letter-spacing:6px;margin:4px 0 0}
+.steal svg{display:block;margin:0 auto;width:170px;height:170px;animation:grinchShake .35s ease-in-out 3 .4s}
+@keyframes stealIn{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+@keyframes grinchShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.steal .card,.steal svg{animation:none}}
+@media(prefers-reduced-motion:reduce){.pop{transition:none}}
+.sets{display:inline-flex;gap:6px;align-items:center;margin-right:10px;font-weight:700}.sets button.on{background:#f6c945;color:#161a24}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Sleigh race around the world</h1>
+  <p id="sub">Edexcel A level physics: circular motion, SHM and gravitational fields</p></div>
+  <div class="row"><span class="sets">Questions: <button id="setA" type="button" title="Circular motion, SHM, gravitational fields">Set A</button><button id="setB" type="button" title="Photoelectric effect, stationary waves, refraction, interference">Set B</button></span><button id="undo" type="button">Undo last move</button><button id="end" type="button">End game</button><button id="reset" type="button">New game</button></div>
+</header>
+<main id="main">
+  <section>
+    <div class="board" id="board">
+      <svg id="map" viewBox="0 0 1000 540" overflow="hidden" role="img" aria-label="World map race track"></svg>
+      <div class="pop" id="pop"></div>
+      <div class="steal" id="steal" hidden><div class="card"><svg id="stealG" viewBox="-26 -30 52 52" aria-hidden="true"></svg><h2>Stolen!</h2><p id="stealP"></p><div class="gifts" id="stealN"></div><p id="stealR" style="font-size:19px;font-weight:700;opacity:.9"></p><p style="font-size:14px;opacity:.7;font-weight:600">Click to carry on</p></div></div><div class="win" id="win" hidden><div><h2 id="winT"></h2><p id="winP" style="font-size:19px"></p><button id="again" type="button">Play again</button></div></div>
+    </div>
+    <div class="score">
+      <div class="team s"><svg viewBox="0 0 60 60" id="iconS"></svg><div><b>Team Santa</b><span class="n"><span id="sP">0</span><small style="display:inline;font-size:18px"> / 29 cities</small></span><small><span id="sSack">40</span> presents in sack (needs <span id="sNeed">29</span>) · at <span id="sAt"></span></small></div></div>
+      <div class="team t"><svg viewBox="0 0 60 60" id="iconT"></svg><div><b>Team Grinch</b><span class="n" id="tP">0</span><small>presents stolen · at <span id="tAt"></span></small></div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <div class="q">
+      <div class="qhead"><span class="tag" id="qTopic"></span><span class="tmr" id="qTim" title="Click to restart the timer">20</span><span id="qNum"></span></div>
+      <p class="qtext" id="qText"></p>
+      <div class="fig" id="qFig"></div>
+      <div class="ans" id="qAns" hidden></div>
+      <div class="row" style="margin-top:10px">
+        <button id="prev" type="button">Back</button>
+        <button id="reveal" type="button" style="flex:1">Show answer</button>
+        <button id="skip" type="button">Skip</button>
+      </div>
+    </div>
+    <div class="moves" id="ask">
+      <h2>How many got it right?</h2>
+      <div class="ctr"><label for="nS">Team Santa</label><button type="button" data-t="nS" data-d="-1" aria-label="Fewer for Santa">−</button><input id="nS" type="number" min="0" max="20" value="0" inputmode="numeric"><button type="button" data-t="nS" data-d="1" aria-label="More for Santa">+</button></div>
+      <div class="ctr"><label for="nT">Team Grinch</label><button type="button" data-t="nT" data-d="-1" aria-label="Fewer for the thief">−</button><input id="nT" type="number" min="0" max="20" value="0" inputmode="numeric"><button type="button" data-t="nT" data-d="1" aria-label="More for the thief">+</button></div>
+      <button class="go" id="go" type="button">Start moves</button>
+    </div>
+    <div class="moves s" id="turn" hidden><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="turnT"></h2><span class="tmr" id="mTim" title="Click to restart the timer">20</span></div><p id="turnP" style="margin:0"></p><button class="go" id="done" type="button"></button></div>
+    <div class="log" id="log"></div>
+  </section>
+</main>
+<p class="rules"><b>How to play.</b> Show the question (20 second timer), let both teams answer on whiteboards, then show the answer. Enter how many on each team got it right and press Start moves. Each correct answer is one step to a linked city. Each step must be picked within 20 seconds or that team's turn ends. <b>Santa</b> moves first, choosing his route by clicking glowing cities, and delivers one present to every new city. He starts with 40 presents and <b>wins</b> by delivering to all 29 cities. The <b>Grinch</b> then picks his route. If he ends his move on Santa’s city, he steals 3 presents and both of them teleport to random cities. <b>The Grinch wins</b> once Santa has fewer presents left than cities still to visit, which takes 4 catches if Santa wastes none. The questions loop round until someone wins.</p>
+
+<script>
+{
+const FIG = {
+cone:`<svg xmlns="http://www.w3.org/2000/svg" width="680" height="350" viewBox="0 0 680 350"><defs><marker id="ar1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker></defs><ellipse cx="420" cy="210" rx="240" ry="40" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="420" y1="20" x2="420" y2="330" stroke="#000" stroke-width="2.5"/><line x1="420" y1="60" x2="300" y2="60" stroke="#000" stroke-width="4"/><line x1="300" y1="60" x2="300" y2="190" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="300" y1="60" x2="180" y2="205" stroke="#000" stroke-width="2.5"/><path d="M300 110 A50 50 0 0 1 268.1 98.5" fill="none" stroke="#000" stroke-width="1.5"/><rect x="163" y="205" width="34" height="24" fill="#d9d9d9" stroke="#000" stroke-width="2.5"/><g font-family="Arial, Helvetica, sans-serif" font-size="20"><text x="282" y="140" font-size="22" font-style="italic" text-anchor="middle">θ</text><text x="232" y="122" text-anchor="end">chain</text><text x="345" y="48">arm</text><text x="430" y="150">vertical axis</text><text x="120" y="250">chair</text><text x="300" y="312" text-anchor="middle">r = 6.0 m</text><text x="20" y="340" font-size="16" font-style="italic">Not drawn to scale</text></g><line x1="182" y1="285" x2="418" y2="285" stroke="#000" stroke-width="1.5" marker-start="url(#ar1)" marker-end="url(#ar1)"/></svg>`,
+spring:`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="380" viewBox="0 0 600 380"><defs><marker id="ar2" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#000"/></marker></defs><line x1="170" y1="50" x2="310" y2="50" stroke="#000" stroke-width="2.5"/><path d="M175 50l12-14M190 50l12-14M205 50l12-14M220 50l12-14M235 50l12-14M250 50l12-14M265 50l12-14M280 50l12-14M295 50l12-14" stroke="#000" stroke-width="1.5"/><path d="M240 50 L240 70 L260 80 L220 100 L260 120 L220 140 L260 160 L220 180 L260 200 L220 220 L260 240 L220 260 L240 270 L240 290" fill="none" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><rect x="205" y="290" width="70" height="60" fill="#d9d9d9" stroke="#000" stroke-width="2.5"/><line x1="130" y1="230" x2="560" y2="230" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="165" y1="320" x2="203" y2="320" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="180" y1="231" x2="180" y2="319" stroke="#000" stroke-width="1.5" marker-start="url(#ar2)" marker-end="url(#ar2)"/><line x1="300" y1="320" x2="300" y2="245" stroke="#000" stroke-width="2.5" marker-end="url(#ar2)"/><g font-family="Arial, Helvetica, sans-serif" font-size="20"><text x="208" y="167" font-size="22" font-style="italic" text-anchor="end">k</text><text x="240" y="328" font-size="22" font-style="italic" text-anchor="middle">m</text><text x="470" y="220" text-anchor="middle">equilibrium position</text><text x="166" y="282" font-size="22" font-style="italic" text-anchor="end">x</text><text x="314" y="280">restoring</text><text x="314" y="304">force</text></g></svg>`,
+pend:`<svg xmlns="http://www.w3.org/2000/svg" width="500" height="440" viewBox="0 0 500 440"><defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#000"/></marker></defs><line x1="160" y1="50" x2="280" y2="50" stroke="#000" stroke-width="2.5"/><path d="M165 50l12-14M180 50l12-14M195 50l12-14M210 50l12-14M225 50l12-14M240 50l12-14M255 50l12-14M270 50l12-14" stroke="#000" stroke-width="1.5"/><line x1="220" y1="50" x2="220" y2="380" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="220" y1="50" x2="312.7" y2="335.3" stroke="#000" stroke-width="2.5"/><circle cx="220" cy="50" r="4" fill="#000"/><circle cx="312.7" cy="335.3" r="16" fill="#d9d9d9" stroke="#000" stroke-width="2.5"/><path d="M220 120 A70 70 0 0 0 241.6 116.6" fill="none" stroke="#000" stroke-width="1.5"/><line x1="257.8" y1="69.2" x2="336.3" y2="310.8" stroke="#000" stroke-width="1.5" marker-start="url(#ar3)" marker-end="url(#ar3)"/><line x1="295.6" y1="340.9" x2="236.6" y2="360" stroke="#000" stroke-width="2.5" marker-end="url(#ar3)"/><g font-family="Arial, Helvetica, sans-serif" font-size="20"><text x="210" y="290" text-anchor="end">equilibrium</text><text x="210" y="314" text-anchor="end">position</text><text x="235" y="151" font-size="22" font-style="italic" text-anchor="middle">θ</text><text x="316" y="190" font-size="22" font-style="italic">l</text><text x="338" y="342" font-size="22" font-style="italic">m</text><text x="250" y="388">restoring force</text><text x="30" y="422">Small angle condition: θ &lt; 10°</text></g></svg>`,
+xt:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 410" width="640" height="410"><defs><marker id="ar4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#000"/></marker></defs><line x1="90" y1="340" x2="90" y2="50" stroke="#000" stroke-width="2" marker-end="url(#ar4)"/><line x1="90" y1="200" x2="592" y2="200" stroke="#000" stroke-width="2" marker-end="url(#ar4)"/><line x1="82" y1="80" x2="90" y2="80" stroke="#000" stroke-width="1.5"/><line x1="82" y1="320" x2="90" y2="320" stroke="#000" stroke-width="1.5"/><line x1="90" y1="320" x2="250" y2="320" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><polyline points="90,80 110,89.1 130,115.1 150,154 170,200 190,246 210,284.9 230,310.9 250,320 270,310.9 290,284.9 310,246 330,200 350,154 370,115.1 390,89.1 410,80 430,89.1 450,115.1 470,154 490,200 510,246 530,284.9 550,310.9 570,320" fill="none" stroke="#000" stroke-width="2.5" stroke-linejoin="round"/><circle cx="90" cy="80" r="5"/><circle cx="170" cy="200" r="5"/><circle cx="250" cy="320" r="5"/><line x1="250" y1="354" x2="250" y2="372" stroke="#000" stroke-width="1.5"/><line x1="570" y1="330" x2="570" y2="372" stroke="#000" stroke-width="1.5" stroke-dasharray="6 4"/><line x1="252" y1="363" x2="568" y2="363" stroke="#000" stroke-width="1.5" marker-start="url(#ar4)" marker-end="url(#ar4)"/><g font-family="Arial, Helvetica, sans-serif" font-size="20"><text x="102" y="40">displacement x</text><text x="600" y="207" font-style="italic">t</text><text x="80" y="207" text-anchor="end">0</text><text x="78" y="87" text-anchor="end">4.0 cm</text><text x="104" y="72" font-size="22">P</text><text x="182" y="188" font-size="22">Q</text><text x="250" y="346" font-size="22" text-anchor="middle">R</text><text x="410" y="392" text-anchor="middle">T = 0.80 s</text></g></svg>`,
+vt:`<svg xmlns="http://www.w3.org/2000/svg" width="640" height="410" viewBox="0 0 640 410"><defs><marker id="ar5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" fill="#000"/></marker></defs><path d="M150 60H550M150 90H550M150 120H550M150 150H550M150 180H550M150 240H550M150 270H550M150 300H550M150 330H550M150 360H550M175 60V360M200 60V360M225 60V360M250 60V360M275 60V360M300 60V360M325 60V360M350 60V360M375 60V360M400 60V360M425 60V360M450 60V360M475 60V360M500 60V360M525 60V360M550 60V360" stroke="#bfbfbf" stroke-width="1"/><line x1="150" y1="370" x2="150" y2="36" stroke="#000" stroke-width="2" marker-end="url(#ar5)"/><line x1="150" y1="210" x2="605" y2="210" stroke="#000" stroke-width="2" marker-end="url(#ar5)"/><path d="M150,210 C182.6,286.8 213.8,360 250,360 C286.2,360 317.4,286.8 350,210 C382.6,133.2 413.8,60 450,60 C486.2,60 517.4,133.2 550,210" fill="none" stroke="#000" stroke-width="2.5"/><rect x="166" y="92" width="160" height="28" fill="#fff"/><g font-family="Arial, Helvetica, sans-serif" font-size="20"><text x="160" y="42" font-size="22" font-style="italic">v</text><text x="608" y="238" font-size="22" font-style="italic">t</text><text x="170" y="113">v = −Aω sin ωt</text><text x="140" y="67" text-anchor="end">0.79 m s⁻¹</text><text x="140" y="217" text-anchor="end">0</text><text x="140" y="367" text-anchor="end">−0.79 m s⁻¹</text><text x="250" y="388" text-anchor="middle">0.10 s</text><text x="350" y="388" text-anchor="middle">0.20 s</text><text x="450" y="388" text-anchor="middle">0.30 s</text><text x="550" y="388" text-anchor="middle">0.40 s</text></g></svg>`
+};
+
+const C='Circular motion',S='Simple harmonic motion',G='Gravitational fields';
+const QSA=[
+{t:C,q:'An object rotates at 120 rpm. Calculate its angular velocity ω.',a:'f = 120 / 60 = 2.0 Hz, so ω = 2πf = <b>12.6 rad s⁻¹</b>'},
+{t:S,q:'A 0.40 kg mass hangs on a spring of spring constant 25 N m⁻¹, as shown. Calculate the time period.',f:'spring',a:'T = 2π√(m/k) = 2π√(0.40 / 25) = <b>0.80 s</b>'},
+{t:G,q:'Calculate the gravitational force between masses of 10 kg and 20 kg whose centres are 2.0 m apart. G = 6.67 × 10⁻¹¹ N m² kg⁻²',a:'F = Gm₁m₂ / r² = 6.67 × 10⁻¹¹ × 10 × 20 / 2.0² = <b>3.3 × 10⁻⁹ N</b>'},
+{t:C,q:'An object moves in a circle of radius 0.80 m at a speed of 2.0 m s⁻¹. Calculate its angular velocity.',a:'ω = v / r = 2.0 / 0.80 = <b>2.5 rad s⁻¹</b>'},
+{t:S,q:'The simple pendulum shown has a length of 1.00 m. Calculate its time period. g = 9.81 m s⁻²',f:'pend',a:'T = 2π√(l/g) = 2π√(1.00 / 9.81) = <b>2.01 s</b>'},
+{t:G,q:'A planet has mass 4.8 × 10²⁴ kg and radius 6.4 × 10⁶ m. Calculate the gravitational field strength at its surface.',a:'g = GM / r² = 6.67 × 10⁻¹¹ × 4.8 × 10²⁴ / (6.4 × 10⁶)² = <b>7.8 N kg⁻¹</b>'},
+{t:C,q:'A coin sits 0.15 m from the centre of a turntable. The largest friction force is 0.4mg. Calculate the maximum speed before it slips. g = 9.8 m s⁻²',a:'0.4mg = mv²/r, so v = √(0.4 × 9.8 × 0.15) = <b>0.77 m s⁻¹</b> (mass cancels)'},
+{t:S,q:'Which statement describes simple harmonic motion?<br>A&nbsp; a ∝ x, in the same direction as x<br>B&nbsp; a ∝ x, always towards equilibrium<br>C&nbsp; v ∝ x, always towards equilibrium<br>D&nbsp; a is constant, towards equilibrium',a:'<b>B</b>: a = −ω²x, so acceleration is proportional to displacement and directed towards equilibrium'},
+{t:G,q:'The same planet (4.8 × 10²⁴ kg, radius 6.4 × 10⁶ m) has a spacecraft orbiting 3.2 × 10⁵ m above its surface. Calculate g at the spacecraft.',a:'r = 6.4 × 10⁶ + 3.2 × 10⁵ = 6.72 × 10⁶ m, so g = GM / r² = <b>7.1 N kg⁻¹</b>'},
+{t:C,q:'A car drives over a humped bridge with radius 45 m. Calculate the greatest speed at the top without leaving the road. g = 9.8 m s⁻²',a:'Contact is lost when N = 0, so mg = mv²/r and v = √(gr) = √(9.8 × 45) = <b>21 m s⁻¹</b>'},
+{t:S,q:'Figure: displacement against time for an oscillator. At which point, P, Q or R, is the speed greatest?',f:'xt',a:'<b>Q</b>: the gradient of the x–t graph is steepest there, where the object passes through equilibrium'},
+{t:G,q:'Planet E has twice the radius and twice the mean density of planet F. Calculate g<sub>E</sub> / g<sub>F</sub>.',a:'g = (4/3)πGρr, so g ∝ ρr: ratio = 2 × 2 = <b>4</b>'},
+{t:C,q:'A 0.25 kg mass on a 0.80 m string moves in a vertical circle at 4.0 m s⁻¹. Calculate the tension at the top. g = 9.81 m s⁻²',a:'T + mg = mv²/r, so T = 0.25 × 4.0² / 0.80 − 0.25 × 9.81 = 5.0 − 2.45 = <b>2.6 N</b>'},
+{t:S,q:'Use the same graph. Calculate the maximum speed of the object.',f:'xt',a:'ω = 2π / 0.80 = 7.85 rad s⁻¹; v<sub>max</sub> = ωA = 7.85 × 0.040 = <b>0.31 m s⁻¹</b>'},
+{t:G,q:'A planet moves faster when it is closer to the Sun. Which of Kepler\u2019s laws describes this?',a:'<b>Kepler\u2019s second law</b>: the line from planet to Sun sweeps out equal areas in equal times'},
+{t:C,q:'The fairground chair shown moves in a horizontal circle of radius 6.0 m at 7.0 m s⁻¹. Calculate the angle of the chain to the vertical. g = 9.81 m s⁻²',f:'cone',a:'tan θ = v² / (rg) = 7.0² / (6.0 × 9.81) = 0.83, so θ = <b>40°</b>'},
+{t:S,q:'A simple pendulum of length 0.25 m swings on the Moon, where g = 1.62 m s⁻². Calculate its time period.',a:'T = 2π√(0.25 / 1.62) = <b>2.47 s</b>'},
+{t:G,q:'Moon A orbits a planet at 4.2 × 10⁵ km with a period of 1.8 days. Moon D orbits at 1.26 × 10⁶ km. Calculate the period of Moon D.',a:'r is ×3, so T² is ×27: T = 1.8 × √27 = <b>9.4 days</b>'},
+{t:C,q:'Explain why a passenger feels lighter at the top of a humped bridge.',a:'mg − N = mv²/r, so the <b>contact force N is less than the weight</b>, and the contact force is what you feel'},
+{t:S,q:'Figure: velocity against time for an oscillator. Calculate the amplitude.',f:'vt',a:'T = 0.40 s, so ω = 2π / 0.40 = 15.7 rad s⁻¹; A = v<sub>max</sub> / ω = 0.79 / 15.7 = <b>0.050 m</b>'},
+{t:G,q:'A geostationary satellite has a period of 8.64 × 10⁴ s. Calculate its orbital radius. Earth mass = 6.0 × 10²⁴ kg',a:'r³ = GMT² / 4π², so r = <b>4.2 × 10⁷ m</b>'},
+{t:S,q:'A particle in SHM has ω = 4.0 rad s⁻¹. Calculate the size of its acceleration when its displacement is 0.30 m.',a:'a = ω²x = 4.0² × 0.30 = <b>4.8 m s⁻²</b>'},
+{t:G,q:'Earth orbits at 1.50 × 10⁸ km in 365 days. Mars orbits at 2.28 × 10⁸ km. Calculate the period of Mars in days.',a:'T² ∝ r³: T = 365 × (2.28 / 1.50)<sup>1.5</sup> = <b>684 days</b>'}
+];
+
+const CITIES=[['North Pole',0,88],['Reykjavik',-22,64],['London',0,51.5],['Rome',12.5,42],['Lagos',3.4,6.5],['Cape Town',18.4,-34],['Nairobi',36.8,-1.3],['Cairo',31,30],['Moscow',37.6,55.7],['Dubai',55,25],['Mumbai',72.8,19],['Almaty',77,43],['Bangkok',100.5,13.7],['Beijing',116,40],['Tokyo',139.7,35.7],['Manila',121,14.6],['Jakarta',106.8,-6.2],['Perth',115.9,-32],['Sydney',151,-34],['Auckland',174.8,-37],['Honolulu',-158,21],['Anchorage',-150,61],['Vancouver',-123,49],['Los Angeles',-118,34],['Mexico City',-99,19.4],['Lima',-77,-12],['Buenos Aires',-58.4,-34.6],['Rio',-43,-23],['Havana',-82,23],['New York',-74,40.7]];
+const W=1000,H=540;
+const SPAN=W-60;const px=(lon,lat)=>[30+(lon+180)/360*SPAN, 60+(80-lat)/140*(H-80)];
+const seg=(a,b)=>Math.abs(a[0]-b[0])<SPAN/2?`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`:(d=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]-d}" y2="${b[1]}"/><line x1="${a[0]+d}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/>`)(Math.sign(b[0]-a[0])*SPAN);
+const LAND=[
+[[-168,66],[-140,70],[-95,72],[-80,63],[-62,56],[-55,48],[-70,43],[-76,35],[-81,25],[-97,26],[-97,18],[-87,15],[-80,8],[-105,20],[-117,32],[-124,40],[-125,49],[-135,58],[-150,60],[-165,60]],
+[[-73,78],[-35,82],[-32,70],[-43,60],[-55,65]],
+[[-80,8],[-60,10],[-50,0],[-35,-6],[-40,-22],[-48,-28],[-58,-38],[-65,-55],[-75,-50],[-72,-30],[-70,-18],[-81,-5]],
+[[-10,36],[-9,43],[-2,48],[-5,58],[5,62],[15,69],[30,71],[60,70],[80,73],[110,77],[140,72],[170,68],[179,66],[160,60],[140,55],[135,45],[122,40],[122,30],[110,20],[105,10],[100,5],[98,15],[92,22],[80,15],[77,8],[72,20],[62,25],[57,25],[50,30],[45,15],[43,12],[35,30],[30,36],[27,40],[20,40],[12,44],[10,38],[0,38]],
+[[-17,21],[-10,35],[10,37],[32,31],[35,27],[43,12],[51,12],[40,-5],[40,-15],[35,-25],[20,-35],[17,-29],[12,-15],[10,-2],[8,4],[-8,4],[-17,14]],
+[[114,-22],[122,-17],[130,-12],[137,-12],[142,-11],[146,-18],[153,-25],[150,-37],[141,-38],[130,-32],[115,-34]],
+[[-6,50],[2,51],[0,55],[-3,59],[-6,56]],[[130,31],[141,36],[142,43],[140,41],[133,34]],[[173,-35],[178,-38],[174,-41],[167,-46],[171,-42]],[[95,5],[105,-6],[115,-8],[120,-9],[110,-3],[100,0]],[[-24,66],[-14,66],[-14,64],[-22,63]]
+];
+const P=CITIES.map(([n,lo,la],i)=>i===0?[500,28]:px(lo,la));
+const LO={Reykjavik:[0,-14,'middle'],London:[-12,6,'end'],Rome:[12,6,'start'],Lagos:[-12,6,'end'],'Cape Town':[0,34,'middle'],Nairobi:[12,6,'start'],Cairo:[-12,6,'end'],Moscow:[0,-14,'middle'],Dubai:[0,-14,'middle'],Mumbai:[0,34,'middle'],Almaty:[0,-14,'middle'],Bangkok:[0,28,'middle'],Beijing:[0,-14,'middle'],Tokyo:[14,6,'start'],Manila:[18,6,'start'],Jakarta:[0,28,'middle'],Perth:[-12,6,'end'],Sydney:[0,28,'middle'],Auckland:[0,-14,'middle'],Honolulu:[0,28,'middle'],Anchorage:[0,-14,'middle'],Vancouver:[-12,6,'end'],'Los Angeles':[-12,6,'end'],'Mexico City':[0,28,'middle'],Havana:[12,6,'start'],Lima:[-18,6,'end'],'Buenos Aires':[0,28,'middle'],Rio:[12,6,'start'],'New York':[12,6,'start']};
+
+const SANTA=`<g><ellipse cx="0" cy="17" rx="22" ry="4" fill="#000" opacity=".25"/><path d="M-22 4 Q-24 14 -12 14 H18 Q24 14 24 8" fill="none" stroke="#f6c945" stroke-width="3"/><path d="M-20 -6 H14 Q20 -6 19 4 L17 10 H-18 Q-22 2 -20 -6Z" fill="#c4182a"/><path d="M-20 -6 H14 Q20 -6 19 4" fill="none" stroke="#ff7a85" stroke-width="2"/><circle cx="-4" cy="-12" r="8" fill="#f2c9a4"/><path d="M-12 -14 Q-4 -30 8 -18 Q2 -18 -12 -14Z" fill="#e0313f"/><circle cx="9" cy="-18" r="3" fill="#fff"/><path d="M-11 -10 Q-4 0 3 -10" fill="#fff"/><rect x="-12" y="-15" width="16" height="3.5" rx="1.7" fill="#fff"/><rect x="-18" y="-12" width="9" height="8" rx="1.5" fill="#f6c945"/><path d="M-13.5 -12 V-4" stroke="#c4182a" stroke-width="1.6"/></g>`;
+const THIEF=`<g><ellipse cx="0" cy="18" rx="18" ry="4" fill="#000" opacity=".25"/><path d="M8 -2 Q23 -4 20 13 Q14 18 6 14 Z" fill="#b48a5a"/><path d="M8 -2 Q14 -8 18 -1" fill="none" stroke="#7a5a35" stroke-width="2"/><path d="M-12 16 Q-14 0 -7 -4 Q0 -8 7 -4 Q13 0 11 16 Z" fill="#3f7a2e"/><path d="M-15 -14 L-8 -9 M15 -14 L8 -9" stroke="#5fae3c" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="-9" r="9" fill="#6cc24a"/><path d="M-6 -13 l4 2 M6 -13 l-4 2" stroke="#14300c" stroke-width="2" stroke-linecap="round"/><circle cx="-3" cy="-9.5" r="1.7" fill="#14300c"/><circle cx="3" cy="-9.5" r="1.7" fill="#14300c"/><path d="M-5 -4 Q0 -7 5 -4" fill="none" stroke="#14300c" stroke-width="1.6" stroke-linecap="round"/></g>`;
+
+const $=id=>document.getElementById(id);
+const idx=n=>CITIES.findIndex(c=>c[0]===n);
+const EDGES=[['North Pole','Reykjavik'],['North Pole','Moscow'],['North Pole','Anchorage'],['North Pole','New York'],['Reykjavik','London'],['London','Rome'],['London','Moscow'],['London','Lagos'],['Rome','Cairo'],['Rome','Moscow'],['Rome','Lagos'],['Lagos','Cape Town'],['Lagos','Nairobi'],['Cape Town','Nairobi'],['Cape Town','Perth'],['Nairobi','Cairo'],['Nairobi','Dubai'],['Nairobi','Mumbai'],['Cairo','Dubai'],['Moscow','Almaty'],['Moscow','Dubai'],['Dubai','Mumbai'],['Mumbai','Almaty'],['Mumbai','Bangkok'],['Almaty','Beijing'],['Bangkok','Beijing'],['Bangkok','Jakarta'],['Bangkok','Manila'],['Beijing','Tokyo'],['Tokyo','Manila'],['Tokyo','Anchorage'],['Tokyo','Honolulu'],['Manila','Jakarta'],['Manila','Sydney'],['Jakarta','Perth'],['Perth','Sydney'],['Sydney','Auckland'],['Auckland','Honolulu'],['Auckland','Lima'],['Honolulu','Los Angeles'],['Honolulu','Vancouver'],['Anchorage','Vancouver'],['Vancouver','Los Angeles'],['Los Angeles','Mexico City'],['Mexico City','Havana'],['Mexico City','Lima'],['Havana','New York'],['Lima','Buenos Aires'],['Lima','Rio'],['Buenos Aires','Rio']].map(([x,y])=>[idx(x),idx(y)]);
+const ADJ=CITIES.map((_,i)=>EDGES.filter(e=>e.includes(i)).map(e=>e[0]===i?e[1]:e[0]));
+const SACK=40,STEAL=3,THIEF0=idx('Cape Town'),NC=CITIES.length-1;
+const map=$('map');
+const poly=pts=>pts.map(([lo,la])=>px(lo,la).map(v=>v.toFixed(0)).join(',')).join(' ');
+const route=EDGES.map(([i,j])=>{const[a,b]=[P[i],P[j]];return (i===0||j===0)?`<path d="M${a[0]},${a[1]} Q${(a[0]+b[0])/2},${Math.min(a[1],b[1])-20} ${b[0]},${b[1]}"/>`:seg(a,b)}).join('');
+const labels=CITIES.map(([n],i)=>{const[x,y]=P[i];if(i===0)return `<rect x="${x-62}" y="${y-18}" width="124" height="34" rx="17" fill="#f6c945"/><text x="${x}" y="${y+6}" text-anchor="middle" fill="#2a1d00" font-weight="800">North Pole</text>`;const o=LO[n]||[0,-14,'middle'];return `<text x="${x+o[0]}" y="${y+o[1]}" text-anchor="${o[2]}">${n}</text>`}).join('');
+const stars=Array.from({length:60},(_,i)=>`<circle cx="${(i*163)%W}" cy="${(i*97)%H}" r="${i%3?1:1.6}" fill="#fff" opacity="${.25+(i%4)*.12}"/>`).join('');
+map.innerHTML=`<rect width="${W}" height="${H}" rx="14" fill="#112a55"/>${stars}<g fill="#1d3c70" stroke="#2c5594" stroke-width="2">${LAND.map(p=>`<polygon points="${poly(p)}"/>`).join('')}</g><g fill="none" stroke="#f6c945" stroke-width="2" stroke-dasharray="6 7" opacity=".55">${route}</g><g id="trail" fill="none" stroke-width="5" stroke-linecap="round"></g><g id="gifts"></g><g id="nodes"></g><g font-family="Nunito,sans-serif" font-size="17" fill="#dfe8ff" font-weight="700" pointer-events="none">${labels}</g><g id="tokT" pointer-events="none">${THIEF}</g><g id="tokS" pointer-events="none">${SANTA}</g>`;
+$('iconS').innerHTML=`<circle cx="30" cy="30" r="29" fill="#fff" opacity=".18"/><g transform="translate(30,32) scale(1.15)">${SANTA}</g>`;
+$('iconT').innerHTML=`<circle cx="30" cy="30" r="29" fill="#fff" opacity=".18"/><g transform="translate(30,31) scale(1.15)">${THIEF}</g>`;
+
+const swFig=(n,len)=>{const x0=110,x1=590,y=150,A=60,L=x1-x0;let d1='',d2='';for(let k=0;k<=120;k++){const x=x0+L*k/120,s=Math.sin(Math.PI*n*k/120)*A;d1+=(k?'L':'M')+x.toFixed(1)+' '+(y-s).toFixed(1);d2+=(k?'L':'M')+x.toFixed(1)+' '+(y+s).toFixed(1)}
+ return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="290" viewBox="0 0 700 290"><defs><marker id="sw${n}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs><rect x="90" y="70" width="20" height="160" fill="#bbb" stroke="#000" stroke-width="1.6"/><rect x="590" y="70" width="20" height="160" fill="#bbb" stroke="#000" stroke-width="1.6"/><path d="${d1}" fill="none" stroke="#000" stroke-width="2"/><path d="${d2}" fill="none" stroke="#000" stroke-width="1.6" stroke-dasharray="6 5"/><line x1="110" y1="255" x2="590" y2="255" stroke="#000" stroke-width="1.6" marker-start="url(#sw${n})" marker-end="url(#sw${n})"/><text x="350" y="280" text-anchor="middle" font-family="Arial" font-size="18">${len}</text></svg>`};
+const wig=(x0,y0,x1,y1,c)=>{const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L;let d='';for(let k=0;k<=80;k++){const t=k/80,s=Math.sin(t*Math.PI*2*c)*8;d+=(k?'L':'M')+(x0+dx*t-uy*s).toFixed(1)+' '+(y0+dy*t+ux*s).toFixed(1)}return d};
+Object.assign(FIG,{
+sw2:swFig(2,'48 cm'),sw3:swFig(3,'75 cm'),sw1:swFig(1,'60 cm'),
+photo:`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="300" viewBox="0 0 700 300"><defs><marker id="ph1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs><rect x="60" y="230" width="230" height="22" fill="#ccc" stroke="#000" stroke-width="1.6"/><rect x="410" y="230" width="230" height="22" fill="#ccc" stroke="#000" stroke-width="1.6"/><text x="175" y="280" text-anchor="middle" font-family="Arial" font-size="17">metal</text><text x="525" y="280" text-anchor="middle" font-family="Arial" font-size="17">metal</text><path d="${wig(70,60,170,225,7)}" fill="none" stroke="#7b2fbf" stroke-width="2.4" marker-end="url(#ph1)"/><text x="60" y="45" font-family="Arial" font-size="17">UV, 250 nm</text><circle cx="230" cy="130" r="9" fill="#fff" stroke="#000" stroke-width="1.6"/><text x="230" y="135" text-anchor="middle" font-family="Arial" font-size="15">e</text><line x1="190" y1="220" x2="224" y2="141" stroke="#000" stroke-width="1.6" stroke-dasharray="5 4"/><line x1="240" y1="122" x2="275" y2="80" stroke="#000" stroke-width="1.6" marker-end="url(#ph1)"/><path d="${wig(420,60,520,225,3)}" fill="none" stroke="#d22" stroke-width="2.4" marker-end="url(#ph1)"/><text x="410" y="45" font-family="Arial" font-size="17">red, 650 nm</text><text x="590" y="150" text-anchor="middle" font-family="Arial" font-size="17">no electrons</text></svg>`,
+speakers:`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="320" viewBox="0 0 700 320"><rect x="60" y="50" width="40" height="50" fill="#ddd" stroke="#000" stroke-width="1.6"/><path d="M100 60L125 40V110L100 90z" fill="#ddd" stroke="#000" stroke-width="1.6"/><text x="40" y="82" font-family="Arial" font-size="18">A</text><rect x="60" y="220" width="40" height="50" fill="#ddd" stroke="#000" stroke-width="1.6"/><path d="M100 230L125 210V280L100 260z" fill="#ddd" stroke="#000" stroke-width="1.6"/><text x="40" y="252" font-family="Arial" font-size="18">B</text><circle cx="620" cy="110" r="6"/><text x="635" y="105" font-family="Arial" font-size="18">P</text><line x1="125" y1="75" x2="620" y2="110" stroke="#000" stroke-width="1.6"/><line x1="125" y1="245" x2="620" y2="110" stroke="#000" stroke-width="1.6"/><text x="360" y="78" font-family="Arial" font-size="18">AP = 21.6 m</text><text x="360" y="210" font-family="Arial" font-size="18">BP = 24.3 m</text></svg>`,
+slits:`<svg xmlns="http://www.w3.org/2000/svg" width="700" height="320" viewBox="0 0 700 320"><rect x="20" y="130" width="70" height="60" fill="#ddd" stroke="#000" stroke-width="1.6"/><text x="55" y="215" text-anchor="middle" font-family="Arial" font-size="15">transmitter</text><path d="M160 20V95M160 125V195M160 225V300" stroke="#000" stroke-width="6"/><text x="140" y="115" font-family="Arial" font-size="18">A</text><text x="140" y="215" font-family="Arial" font-size="18">B</text><circle cx="620" cy="90" r="6"/><text x="635" y="85" font-family="Arial" font-size="18">D</text><text x="600" y="125" font-family="Arial" font-size="15">detector</text><line x1="160" y1="110" x2="620" y2="90" stroke="#000" stroke-width="1.6"/><line x1="160" y1="210" x2="620" y2="90" stroke="#000" stroke-width="1.6"/><text x="360" y="88" font-family="Arial" font-size="18">AD = 0.480 m</text><text x="390" y="190" font-family="Arial" font-size="18">BD = 0.510 m</text></svg>`,
+snell:`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><defs><marker id="sn1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#000"/></marker></defs><rect x="40" y="180" width="520" height="160" fill="#e6f0fa" stroke="#000" stroke-width="1.6"/><text x="60" y="60" font-family="Arial" font-size="18">air, n = 1.00</text><text x="60" y="320" font-family="Arial" font-size="18">glass, n = 1.50</text><line x1="300" y1="30" x2="300" y2="340" stroke="#000" stroke-width="1.4" stroke-dasharray="7 5"/><line x1="213" y1="30" x2="300" y2="180" stroke="#000" stroke-width="2.2" marker-end="url(#sn1)"/><line x1="300" y1="180" x2="353" y2="330" stroke="#000" stroke-width="2.2" marker-end="url(#sn1)"/><path d="M280 145A40 40 0 0 1 300 140" fill="none" stroke="#000" stroke-width="1.4"/><text x="272" y="112" font-family="Arial" font-size="15">30°</text><path d="M300 225A45 45 0 0 0 315 222" fill="none" stroke="#000" stroke-width="1.4"/><text x="306" y="248" font-family="Arial" font-size="16">r</text></svg>`
+});
+const TPH='Photoelectric effect',TSW='Stationary waves',TRF='Refraction and Snell\u2019s law',TIF='Interference and gratings';
+const QSB=[
+{t:TSW,q:'A stationary wave forms on a string, as shown. State the wavelength.',f:'sw2',a:'Two loops = one wavelength, so <b>λ = 0.48 m</b>'},
+{t:TPH,q:'Potassium has a work function of 2.3 eV. Photons of 1.8 eV and 3.1 eV hit it. Which photons release electrons, and what is the maximum kinetic energy of those electrons?',f:'photo',a:'Only the <b>3.1 eV</b> photons (above 2.3 eV). Ek max = 3.1 − 2.3 = <b>0.8 eV</b>'},
+{t:TRF,q:'Light travels at 2.26 × 10⁸ m s⁻¹ in water. Calculate the refractive index of water. c = 3.00 × 10⁸ m s⁻¹',a:'n = c / v = 3.00 × 10⁸ / 2.26 × 10⁸ = <b>1.33</b>'},
+{t:TIF,q:'Speakers A and B are in phase and give sound of wavelength 5.4 m. Will a listener at P hear a loud or a quiet sound? Explain.',f:'speakers',a:'Path difference = 24.3 − 21.6 = 2.7 m = ½λ, so the waves arrive in antiphase: destructive interference, <b>quiet</b>'},
+{t:TSW,q:'The string in the diagram vibrates at 320 Hz. Calculate the speed of waves on the string.',f:'sw2',a:'v = fλ = 320 × 0.48 = <b>154 m s⁻¹</b>'},
+{t:TPH,q:'A metal has a threshold frequency of 7.0 × 10¹⁴ Hz. Calculate its work function in eV. h = 6.63 × 10⁻³⁴ J s, e = 1.60 × 10⁻¹⁹ C',a:'φ = hf₀ = 6.63 × 10⁻³⁴ × 7.0 × 10¹⁴ = 4.64 × 10⁻¹⁹ J ÷ 1.60 × 10⁻¹⁹ = <b>2.9 eV</b>'},
+{t:TRF,q:'Light passes from air into glass at an angle of incidence of 30°, as shown. Calculate the angle of refraction r.',f:'snell',a:'1.00 × sin 30° = 1.50 × sin r, so sin r = 0.333 and <b>r = 19°</b>'},
+{t:TIF,q:'Microwaves pass through slits A and B. The detector at D finds the first maximum next to the centre. Calculate the wavelength and the frequency. c = 3.00 × 10⁸ m s⁻¹',f:'slits',a:'Path difference = 0.510 − 0.480 = 0.030 m = 1λ, so <b>λ = 0.030 m</b> and f = c / λ = <b>1.0 × 10¹⁰ Hz</b>'},
+{t:TSW,q:'Waves travel at 200 m s⁻¹ on the string shown. Calculate the frequency.',f:'sw3',a:'Three loops = 1.5λ, so λ = 0.75 / 1.5 = 0.50 m. f = v / λ = 200 / 0.50 = <b>400 Hz</b>'},
+{t:TPH,q:'Zinc has a work function of 4.3 eV. Light of frequency 1.5 × 10¹⁵ Hz shines on it. Calculate the maximum kinetic energy of the photoelectrons in eV.',a:'E = hf = 6.63 × 10⁻³⁴ × 1.5 × 10¹⁵ = 9.9 × 10⁻¹⁹ J = 6.2 eV. Ek max = 6.2 − 4.3 = <b>1.9 eV</b>'},
+{t:TRF,q:'Light passes from air into water (n = 1.33) at an angle of incidence of 45°. Calculate the angle of refraction.',a:'sin r = sin 45° / 1.33 = 0.532, so <b>r = 32°</b>'},
+{t:TIF,q:'Light of wavelength 600 nm hits a grating with 200 lines per mm. Calculate the angle of the second-order maximum.',a:'d = 1 / 200 000 = 5.0 × 10⁻⁶ m. sin θ = 2 × 600 × 10⁻⁹ / 5.0 × 10⁻⁶ = 0.24, so <b>θ = 13.9°</b>'},
+{t:TSW,q:'The string shown vibrates at its fundamental frequency. Waves travel at 180 m s⁻¹. Calculate the frequency.',f:'sw1',a:'One loop = ½λ, so λ = 1.20 m. f = 180 / 1.20 = <b>150 Hz</b>'},
+{t:TPH,q:'Very bright red light releases no electrons from a metal, but dim UV light does. Explain why.',f:'photo',a:'Each electron absorbs <b>one photon</b>. Photon energy depends on <b>frequency</b> (E = hf), not brightness. A red photon has less energy than the work function; a UV photon has more.'},
+{t:TRF,q:'Light enters diamond (n = 2.42) from air. The angle of refraction is 20°. Calculate the angle of incidence.',a:'sin i = 2.42 × sin 20° = 0.828, so <b>i = 56°</b>'},
+{t:TIF,q:'Light of 600 nm hits a grating with 200 lines per mm. How many maxima can be seen in total?',a:'d / λ = 5.0 × 10⁻⁶ / 6.0 × 10⁻⁷ = 8.3, so the highest order is 8. Total = 8 + 8 + 1 = <b>17 maxima</b>'},
+{t:TSW,q:'In a stationary sound wave, a node is 12.5 cm from the next antinode. The speed of sound is 340 m s⁻¹. Calculate the frequency.',a:'Node to antinode = ¼λ, so λ = 0.50 m. f = 340 / 0.50 = <b>680 Hz</b>'},
+{t:TPH,q:'Magnesium has a work function of 3.7 eV. A photon of energy 6.4 × 10⁻¹⁹ J hits it. Is an electron released? If so, find its maximum kinetic energy in eV.',a:'6.4 × 10⁻¹⁹ / 1.60 × 10⁻¹⁹ = 4.0 eV. 4.0 &gt; 3.7, so <b>yes</b>. Ek max = <b>0.3 eV</b>'},
+{t:TRF,q:'Light passes from air into glass. State what happens to its speed, its wavelength and its frequency.',a:'Speed <b>decreases</b>, wavelength <b>decreases</b>, frequency <b>stays the same</b>'},
+{t:TIF,q:'A grating has 400 lines per mm. The first-order maximum is at 13.3°. Calculate the wavelength.',a:'d = 2.5 × 10⁻⁶ m. λ = d sin θ = 2.5 × 10⁻⁶ × sin 13.3° = <b>575 nm</b>'},
+{t:TSW,q:'A guitar string is 65 cm long. Waves travel along it at 260 m s⁻¹. Calculate the frequency of the third harmonic.',a:'Third harmonic: 3 loops, so λ = 2 × 0.65 / 3 = 0.433 m. f = 260 / 0.433 = <b>600 Hz</b>'},
+{t:TRF,q:'A ray enters a block from air at 60° and refracts at 35°. Calculate the refractive index of the block.',a:'n = sin 60° / sin 35° = 0.866 / 0.574 = <b>1.51</b>'},
+{t:TIF,q:'Using one grating, the 4th-order maximum for 600 nm light is at the same angle as the 5th-order maximum for a second colour. Calculate the second wavelength.',a:'4 × 600 = 5 × λ, so <b>λ = 480 nm</b>'},
+{t:TSW,q:'A detector moves between a microwave transmitter and a metal plate. It finds maxima every 1.4 cm. Calculate the frequency. c = 3.00 × 10⁸ m s⁻¹',a:'Maxima are ½λ apart, so λ = 2.8 cm. f = 3.00 × 10⁸ / 0.028 = <b>1.1 × 10¹⁰ Hz</b>'}
+];
+
+let QS=QSA;
+const fresh=()=>({set:QS===QSB?'B':'A',qi:0,rev:false,sp:0,tp:THIEF0,sack:SACK,s:0,t:0,vis:[],ph:'q',left:0,nt:0,path:[],over:false,win:'',log:['Santa sets off from the North Pole with 40 presents. He must deliver one to each of the 29 cities. The Grinch lurks in Cape Town.'],hist:[]});
+let st;
+const hot=window.claude?.hot;
+const save=()=>{try{localStorage.setItem('sleighRace4',JSON.stringify(st))}catch(e){}};
+const name=i=>CITIES[i][0];
+let actx=null;
+function stealPop(g,extra){
+ $('stealG').innerHTML=THIEF;$('stealP').textContent=`The Grinch caught Santa and stole ${g} present${g===1?'':'s'}!`;
+ $('stealN').textContent='\u{1F381}'.repeat(g);$('stealR').textContent=`${extra} Santa has ${st.sack} left.`;
+ $('steal').hidden=false;
+ try{actx=actx||new AudioContext();[392,330,262,196].forEach((f,k)=>{const o=actx.createOscillator(),gn=actx.createGain(),t=actx.currentTime+k*.18;o.type='sawtooth';o.frequency.value=f;gn.gain.setValueAtTime(.12,t);gn.gain.exponentialRampToValueAtTime(.001,t+.25);o.connect(gn).connect(actx.destination);o.start(t);o.stop(t+.26)})}catch(e){}
+}
+function popup(msg){const p=$('pop');p.textContent=msg;p.classList.add('on');clearTimeout(popup.t);popup.t=setTimeout(()=>p.classList.remove('on'),2200)}
+function place(id,pos,dx,dy){const[x,y]=P[pos];if(pos===0)dx+=id==='tokS'?-86:80,dy=id==='tokS'?6:-4;$(id).setAttribute('transform',`translate(${x+dx},${y+dy}) scale(1.25)`)}
+function draw(){
+ const who=st.ph==='santa'?'s':st.ph==='thief'?'t':'';
+ const cur=who==='s'?st.sp:who==='t'?st.tp:-1;
+ const reach=who&&st.left>0?ADJ[cur]:[];
+ $('nodes').innerHTML=CITIES.map((c,i)=>{if(i===0&&!reach.includes(0))return '';const[x,y]=P[i];const r=reach.includes(i);
+  return `<g class="${r?'pick':''}" data-i="${i}">${r?`<circle cx="${x}" cy="${y}" r="16" fill="none" stroke="${who==='s'?'#ff6b78':'#8fe06a'}" stroke-width="4"/>`:''}<circle cx="${x}" cy="${y}" r="${i?7:0}" fill="#f3f6ff"/><circle cx="${x}" cy="${y}" r="22" fill="transparent" ${r?'style="cursor:pointer"':''}/></g>`}).join('');
+ $('gifts').innerHTML=st.vis.map(i=>{const[x,y]=P[i];return `<g transform="translate(${x+9},${y-20})"><rect x="-6" y="-6" width="12" height="12" rx="2" fill="#f6c945"/><path d="M0 -6V6M-6 0H6" stroke="#e0313f" stroke-width="2"/></g>`}).join('');
+ const pts=st.path.map(i=>P[i].join(',')).join(' ');
+ $('trail').innerHTML=`<g stroke="${who==='s'?'#ff6b78':'#8fe06a'}" opacity=".9">${st.path.slice(1).map((p,k)=>seg(P[st.path[k]],P[p])).join('')}</g>`;
+ place('tokS',st.sp,-6,-30);place('tokT',st.tp,14,4);
+ $('sP').textContent=st.s;$('tP').textContent=st.t;$('sSack').textContent=st.sack;$('sNeed').textContent=NC-st.s;$('sAt').textContent=name(st.sp);$('tAt').textContent=name(st.tp);
+ QS=st.set==='B'?QSB:QSA;$('setA').classList.toggle('on',QS===QSA);$('setB').classList.toggle('on',QS===QSB);$('sub').textContent=QS===QSB?'Edexcel A level physics: photoelectric effect, stationary waves, refraction and interference':'Edexcel A level physics: circular motion, SHM and gravitational fields';
+ const q=QS[st.qi];
+ $('qTopic').textContent=q.t;$('qNum').textContent=`Question ${st.qi+1} of ${QS.length}`;
+ $('qText').innerHTML=q.q;$('qFig').innerHTML=q.f?FIG[q.f]:'';
+ $('qAns').innerHTML=q.a;$('qAns').hidden=!st.rev;$('reveal').textContent=st.rev?'Hide answer':'Show answer';
+ const asking=st.ph==='q';
+ $('prev').disabled=!asking||st.qi===0;$('skip').disabled=!asking;$('undo').disabled=!st.hist.length;
+ $('ask').hidden=!asking;$('main').classList.toggle('asking',asking);$('turn').hidden=asking;
+ if(!asking){$('turnT').textContent=who==='s'?'Santa\u2019s move':'Grinch\u2019s move';
+  $('turnP').textContent=st.left>0?`Click a glowing city next to ${name(cur)}. ${st.left} step${st.left>1?'s':''} left.`:`No steps left. ${who==='s'?'Hand over to the Grinch.':'Finish the move to check for a catch.'}`;
+  $('done').textContent=who==='s'?'End Santa\u2019s move':'End Grinch\u2019s move';$('turn').className='moves '+who}
+ $('log').innerHTML=st.log.slice(-12).reverse().map(l=>`<p>${l}</p>`).join('');
+ $('go').disabled=st.over;
+ $('win').hidden=!st.over;
+ if(st.over){$('winT').textContent=st.win==='s'?'Santa saves Christmas!':st.win==='g'?'The Grinch steals Christmas!':'Time\u2019s up!';
+  $('winP').textContent=`Santa reached ${st.s} of ${NC} cities with ${st.sack} presents left. The Grinch stole ${st.t}.`;}
+ save();
+}
+const snap=()=>st.hist.push(JSON.stringify({...st,hist:[]}));
+function begin(){
+ if(st.over)return;snap();
+ const ns=Math.max(0,parseInt($('nS').value)||0),nt=Math.max(0,parseInt($('nT').value)||0);
+ $('nS').value=0;$('nT').value=0;
+ st.nt=nt;st.ph='santa';st.left=ns;st.path=[st.sp];
+ st.log.push(`Santa gets ${ns} step${ns===1?'':'s'}, the Grinch gets ${nt}.`);
+ if(!ns)endTurn();else draw();
+}
+function step(i){
+ if(st.over)return;
+ const who=st.ph==='santa'?'s':'t';const cur=who==='s'?st.sp:st.tp;
+ if(st.left<1||!ADJ[cur].includes(i))return;snap();
+ st.left--;st.path.push(i);
+ if(who==='s'){st.sp=i;if(i&&!st.vis.includes(i)&&st.sack>0){st.vis.push(i);st.s++;st.sack--;if(st.s>=NC){st.over=true;st.win='s';st.log.push('Santa has reached every city!')}}}
+ else st.tp=i;
+ draw();
+}
+function endTurn(){
+ if(st.over){st.ph='q';draw();return}
+ if(st.ph==='santa'){st.log.push(`Santa ends at ${name(st.sp)}.`);st.ph='thief';st.left=st.nt;st.path=[st.tp];if(!st.nt)endTurn();else draw();return}
+ st.log.push(`The Grinch ends at ${name(st.tp)}.`);
+ st.ph='q';st.left=0;st.path=[];
+ if(st.tp===st.sp&&st.sp!==0){const g=Math.min(STEAL,st.sack);st.sack-=g;st.t+=g;st.log.push(`Caught! The Grinch steals ${g} presents in ${name(st.sp)}.`);
+  if(st.sack<NC-st.s){st.over=true;st.win='g';st.log.push(`Santa has ${st.sack} presents left but ${NC-st.s} cities still to visit.`)}
+  else{let a,b;do{a=1+Math.floor(Math.random()*NC);b=1+Math.floor(Math.random()*NC)}while(a===b||ADJ[a].includes(b));st.sp=a;st.tp=b;
+   st.log.push(`Santa reappears in ${name(a)} and the Grinch in ${name(b)}.`);stealPop(g,`Santa teleports to ${name(a)}. The Grinch teleports to ${name(b)}.`)}}
+ if(!st.over){st.qi=(st.qi+1)%QS.length;st.rev=false}
+ draw();
+}
+$('nodes').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)step(+g.dataset.i)});
+function start(d){st=d&&d.log&&d.vis?d:null;if(!st){try{st=JSON.parse(localStorage.getItem('sleighRace4'))}catch(e){}}if(!st||!st.vis)st=fresh();draw()}
+hot?.snapshot?.(()=>st);
+$('go').onclick=begin;$('done').onclick=()=>{snap();endTurn()};
+$('reveal').onclick=()=>{st.rev=!st.rev;draw()};
+$('skip').onclick=()=>{st.qi=(st.qi+1)%QS.length;st.rev=false;draw()};
+$('prev').onclick=()=>{if(st.qi>0){st.qi--;st.rev=false;draw()}};
+$('undo').onclick=()=>{const h=st.hist.pop();if(h){const hs=st.hist;st=JSON.parse(h);st.hist=hs;draw()}};
+$('end').onclick=()=>{snap();st.over=true;st.log.push('The teacher calls time on the race.');draw()};
+const pickSet=k=>{if(st.set===k||st.ph!=='q')return;st.set=k;st.qi=0;st.rev=false;QS=k==='B'?QSB:QSA;draw()};
+const newGame=()=>{st=fresh();$('nS').value=0;$('nT').value=0;draw()};
+const LIMIT=20;let tKey='',tEnd=0,tFired=false;
+const beep=()=>{try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=660;g.gain.setValueAtTime(.2,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.6);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.6)}catch(e){}};
+const restartT=()=>{tEnd=Date.now()+LIMIT*1000;tFired=false;tick()};
+function tick(){
+ const asking=st.ph==='q',key=st.over?'over':asking?`q${st.set}${st.qi}`:`${st.ph}${st.path.length}`;
+ if(key!==tKey){tKey=key;restartT();return}
+ if(!asking){const q=$('qTim');q.textContent='\u2013';q.className='tmr off'}
+ const el=asking?$('qTim'):$('mTim'),left=Math.max(0,Math.ceil((tEnd-Date.now())/1000));
+ const idle=st.over||(asking&&st.rev);
+ el.textContent=idle?'–':left?left:'Time’s up';
+ el.classList.toggle('off',idle);el.classList.toggle('low',!idle&&left>0&&left<=5);el.classList.toggle('up',!idle&&!left);
+ if(!idle&&!left&&!tFired){tFired=true;beep();if(!asking){snap();st.log.push(`Time’s up for ${st.ph==='santa'?'Santa':'the Grinch'}.`);endTurn()}}
+}
+setInterval(tick,250);
+$('qTim').onclick=restartT;$("steal").onclick=()=>{$("steal").hidden=true;restartT()};$('mTim').onclick=restartT;
+$('setA').onclick=()=>pickSet('A');$('setB').onclick=()=>pickSet('B');
+$('reset').onclick=newGame;$('again').onclick=newGame;
+document.querySelectorAll('.ctr button').forEach(b=>b.onclick=()=>{const i=$(b.dataset.t);i.value=Math.max(0,Math.min(20,(parseInt(i.value)||0)+ +b.dataset.d))});
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>

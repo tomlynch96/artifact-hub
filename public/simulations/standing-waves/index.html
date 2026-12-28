@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Standing Wave Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one wide string canvas on top, a single control strip beneath, status line last. */
+:root {
+  --bg: #f1f4f7;
+  --surface: #ffffff;
+  --ink: #14202b;
+  --muted: #566677;
+  --line: #d3dbe3;
+  --inc: #1b66cc;
+  --ref: #cf4a08;
+  --accent: #14202b;
+  --accent-ink: #ffffff;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e151c; --surface: #151f29; --ink: #e8eef3; --muted: #93a4b4; --line: #2a3745;
+    --inc: #5ea4ff; --ref: #ff8c4f; --accent: #e8eef3; --accent-ink: #0e151c;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e151c; --surface: #151f29; --ink: #e8eef3; --muted: #93a4b4; --line: #2a3745;
+  --inc: #5ea4ff; --ref: #ff8c4f; --accent: #e8eef3; --accent-ink: #0e151c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.45;
+}
+.wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 40px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 24px; }
+h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; text-wrap: balance; }
+.lede { margin: 4px 0 0; color: var(--muted); max-width: 62ch; }
+
+.tabs { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; padding: 3px; background: var(--surface); gap: 3px; }
+.tabs button { border: 0; background: transparent; color: var(--muted); font: inherit; font-weight: 500; padding: 7px 14px; border-radius: 6px; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); }
+
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+canvas { display: block; width: 100%; height: 360px; touch-action: manipulation; }
+canvas.clickable { cursor: pointer; }
+canvas:focus-visible { outline: 3px solid var(--inc); outline-offset: -3px; }
+
+.status { display: flex; gap: 10px; align-items: baseline; padding: 10px 14px; border-top: 1px solid var(--line); min-height: 44px; }
+.status .tag { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); white-space: nowrap; }
+.status .msg { color: var(--ink); }
+
+.controls { display: grid; gap: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.row + .row { border-top: 1px solid var(--line); padding-top: 14px; }
+.grp { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.lbl { font-size: 12px; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .06em; }
+
+button.btn { font: inherit; font-weight: 500; border: 1px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+button.btn:hover { border-color: var(--muted); }
+button.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--inc); outline-offset: 2px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-mono); min-width: 40px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; font-size: 14px; }
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.legend label { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+.sw { width: 30px; height: 0; border-top: 3px solid; display: inline-block; }
+.sw.inc { border-color: var(--inc); }
+.sw.ref { border-color: var(--ref); border-top-style: dashed; }
+.sw.sum { border-color: var(--ink); border-top-width: 4px; }
+input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
+input[type="range"] { accent-color: var(--accent); width: 140px; }
+.readout { font-family: var(--font-mono); font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.readout b { color: var(--ink); font-weight: 500; }
+.hidden { display: none !important; }
+.note { color: var(--muted); font-size: 13px; margin: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Standing Wave Lab</h1>
+      <p class="lede">A wave on a string with the right end fixed. Send single pulses to watch a reflection flip upside down, then run a continuous wave to see the standing pattern form.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-pulse" aria-selected="true" aria-controls="stage">Single pulses</button>
+      <button role="tab" id="tab-wave" aria-selected="false" aria-controls="stage">Continuous wave</button>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="cv" tabindex="0" role="img" aria-label="String simulation. In single pulse mode, click or press Enter to send a pulse."></canvas>
+    <div class="status"><span class="tag" id="tag">Pulses</span><span class="msg" id="msg" aria-live="polite"></span></div>
+  </div>
+
+  <div class="controls">
+    <div class="row" id="panel-pulse">
+      <div class="grp">
+        <button class="btn primary" id="send">Send pulse</button>
+        <button class="btn" id="clear">Clear pulses</button>
+      </div>
+      <p class="note">Click the string to send a pulse. Send as many as you like, and watch them pass through each other.</p>
+    </div>
+
+    <div class="row hidden" id="panel-wave">
+      <div class="grp">
+        <span class="lbl">Harmonic</span>
+        <div class="chips" id="chips"></div>
+        <button class="btn primary" id="next">Next harmonic →</button>
+        <button class="btn" id="restart">Restart wave</button>
+      </div>
+      <div class="readout" id="readout"></div>
+    </div>
+
+    <div class="row">
+      <div class="grp">
+        <button class="btn" id="pause">Pause</button>
+        <span class="lbl">Speed</span>
+        <input type="range" id="speed" min="0.25" max="2" step="0.05" value="1" aria-label="Speed">
+      </div>
+      <div class="legend" id="legend">
+        <label><input type="checkbox" id="showInc" checked><span class="sw inc"></span><span id="incName">Outgoing wave</span></label>
+        <label><input type="checkbox" id="showRef" checked><span class="sw ref"></span><span>Reflected wave</span></label>
+        <label><input type="checkbox" id="showSum" checked><span class="sw sum"></span><span>Actual string (sum)</span></label>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var cv = document.getElementById('cv');
+  var ctx = cv.getContext('2d');
+  var V = 0.4;            // wave speed in string lengths per second (at speed 1)
+  var SIGMA = 0.045;      // pulse width in string lengths
+  var A_PULSE = 0.55, A_WAVE = 0.42;
+  var MAXN = 8;
+
+  var mode = 'pulse';
+  var paused = false, speed = 1;
+  var simT = 0, last = null;
+  var pulses = [];        // each: { t0 }
+  var n = 2, tw0 = 0;
+  var phaseKey = '', dpr = 1, W = 0, H = 0;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var showInc = $('showInc'), showRef = $('showRef'), showSum = $('showSum');
+
+  /* ---------- controls ---------- */
+  function addPulse() { pulses.push({ t0: simT }); }
+  function pulsePos(p) { return -3 * SIGMA + V * (simT - p.t0); } // incident centre, in string lengths
+
+  function setMode(m) {
+    mode = m;
+    var isPulse = m === 'pulse';
+    $('tab-pulse').setAttribute('aria-selected', isPulse);
+    $('tab-wave').setAttribute('aria-selected', !isPulse);
+    $('panel-pulse').classList.toggle('hidden', !isPulse);
+    $('panel-wave').classList.toggle('hidden', isPulse);
+    $('incName').textContent = isPulse ? 'New pulse (travelling right)' : 'Outgoing wave';
+    $('tag').textContent = isPulse ? 'Pulses' : 'Wave';
+    cv.classList.toggle('clickable', isPulse);
+    cv.setAttribute('aria-label', isPulse
+      ? 'String simulation. Click or press Enter to send a pulse.'
+      : 'String simulation showing a continuous wave, its reflection and their sum.');
+    if (isPulse) { pulses = []; addPulse(); } else { tw0 = simT; }
+    phaseKey = '';
+  }
+
+  function setN(k) {
+    n = k; tw0 = simT; phaseKey = '';
+    var chips = document.querySelectorAll('.chip');
+    for (var i = 0; i < chips.length; i++) chips[i].setAttribute('aria-pressed', String(i + 1 === n));
+    renderReadout();
+  }
+
+  function renderReadout() {
+    $('readout').innerHTML =
+      '<span>n = <b>' + n + '</b></span>' +
+      '<span>wavelength = <b>' + (n === 1 ? '2L' : '2L/' + n) + '</b></span>' +
+      '<span>frequency = <b>' + (n === 1 ? 'f₁' : n + ' f₁') + '</b></span>' +
+      '<span>nodes = <b>' + (n + 1) + '</b> (ends included)</span>' +
+      '<span>antinodes = <b>' + n + '</b></span>';
+  }
+
+  var chipBox = $('chips');
+  for (var i = 1; i <= MAXN; i++) {
+    (function (k) {
+      var b = document.createElement('button');
+      b.className = 'chip'; b.textContent = k; b.setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-label', 'Harmonic ' + k);
+      b.addEventListener('click', function () { setN(k); });
+      chipBox.appendChild(b);
+    })(i);
+  }
+
+  $('tab-pulse').addEventListener('click', function () { setMode('pulse'); });
+  $('tab-wave').addEventListener('click', function () { setMode('wave'); });
+  $('send').addEventListener('click', addPulse);
+  $('clear').addEventListener('click', function () { pulses = []; });
+  $('next').addEventListener('click', function () { setN(n % MAXN + 1); });
+  $('restart').addEventListener('click', function () { tw0 = simT; phaseKey = ''; });
+  $('pause').addEventListener('click', function () {
+    paused = !paused; this.textContent = paused ? 'Play' : 'Pause';
+  });
+  $('speed').addEventListener('input', function () { speed = parseFloat(this.value); });
+  cv.addEventListener('pointerdown', function () { if (mode === 'pulse') addPulse(); });
+  cv.addEventListener('keydown', function (e) {
+    if (mode === 'pulse' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); addPulse(); }
+  });
+
+  /* ---------- sizing ---------- */
+  function resize() {
+    var r = cv.getBoundingClientRect();
+    dpr = window.devicePixelRatio || 1;
+    W = r.width; H = r.height;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+  }
+  window.addEventListener('resize', resize);
+
+  /* ---------- physics ---------- */
+  function gauss(u, c) { var d = u - c; return Math.exp(-(d * d) / (2 * SIGMA * SIGMA)); }
+  function waveInc(u, tw, k, w) { // outgoing wave, exists behind the front only
+    return (V * tw >= u) ? A_WAVE * Math.sin(w * tw - k * u) : 0;
+  }
+
+  /* ---------- drawing ---------- */
+  function css(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+
+  function trace(xs, ys, x0, cy, ysc, close) {
+    ctx.beginPath();
+    for (var i = 0; i < xs.length; i++) {
+      var X = xs[i], Y = cy - ys[i] * ysc;
+      if (i === 0) ctx.moveTo(X, Y); else ctx.lineTo(X, Y);
+    }
+    if (close) { ctx.lineTo(xs[xs.length - 1], cy); ctx.lineTo(xs[0], cy); ctx.closePath(); }
+  }
+
+  function arrow(x, y, dir, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(x + dir * 9, y);
+    ctx.lineTo(x - dir * 5, y - 7);
+    ctx.lineTo(x - dir * 5, y + 7);
+    ctx.closePath(); ctx.fill();
+  }
+
+  function draw() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var cInk = css('--ink'), cMuted = css('--muted'), cLine = css('--line'),
+        cInc = css('--inc'), cRef = css('--ref'), cSurf = css('--surface');
+    ctx.fillStyle = cSurf; ctx.fillRect(0, 0, W, H);
+
+    var x0 = 34, x1 = W - 44, len = x1 - x0, cy = H / 2;
+    var ysc = (H / 2 - 40) / 1.15;
+    var N = Math.max(120, Math.floor(len / 2));
+    var xs = new Array(N + 1), inc = new Array(N + 1), ref = new Array(N + 1), sum = new Array(N + 1);
+    var i, u;
+
+    var k = n * Math.PI, w = V * k, tw = simT - tw0;
+    for (i = 0; i <= N; i++) {
+      u = i / N; xs[i] = x0 + u * len;
+      var a = 0, b = 0;
+      if (mode === 'pulse') {
+        for (var j = 0; j < pulses.length; j++) {
+          var p = pulsePos(pulses[j]);
+          a += A_PULSE * gauss(u, p);
+          b -= A_PULSE * gauss(u, 2 - p);
+        }
+      } else {
+        a = waveInc(u, tw, k, w);
+        b = (V * tw >= 2 - u) ? -waveInc(2 - u, tw, k, w) : 0;
+      }
+      inc[i] = a; ref[i] = b; sum[i] = a + b;
+    }
+
+    // equilibrium line
+    ctx.strokeStyle = cLine; ctx.lineWidth = 1; ctx.setLineDash([4, 6]);
+    ctx.beginPath(); ctx.moveTo(x0, cy); ctx.lineTo(x1, cy); ctx.stroke(); ctx.setLineDash([]);
+
+    // standing wave envelope and node markers
+    var formed = mode === 'wave' && V * tw >= 2;
+    var ramp = formed ? Math.min(1, (V * tw - 2) / 0.35) : 0;
+    if (ramp > 0) {
+      ctx.save(); ctx.globalAlpha = 0.55 * ramp; ctx.strokeStyle = cMuted; ctx.lineWidth = 1; ctx.setLineDash([3, 4]);
+      var sgn, ex = [], ey = [];
+      for (i = 0; i <= N; i++) { ex.push(xs[i]); ey.push(2 * A_WAVE * Math.abs(Math.sin(k * i / N))); }
+      for (sgn = -1; sgn <= 1; sgn += 2) {
+        ctx.beginPath();
+        for (i = 0; i <= N; i++) { var Y = cy - sgn * ey[i] * ysc; if (i === 0) ctx.moveTo(ex[i], Y); else ctx.lineTo(ex[i], Y); }
+        ctx.stroke();
+      }
+      ctx.restore();
+      ctx.save(); ctx.globalAlpha = ramp; ctx.font = '600 12px ' + css('--font-mono'); ctx.textAlign = 'center';
+      for (var m = 0; m <= n; m++) {
+        var nx = x0 + (m / n) * len;
+        ctx.fillStyle = cSurf; ctx.strokeStyle = cInk; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(nx, cy, 5, 0, 6.2832); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = cInk; ctx.fillText('N', nx, cy + 24);
+        if (m < n) {
+          var ax = x0 + ((m + 0.5) / n) * len;
+          ctx.fillStyle = cMuted; ctx.fillText('A', ax, cy - 2 * A_WAVE * ysc - 10);
+        }
+      }
+      ctx.restore();
+    }
+
+    // clip to string area, draw curves
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, 0, len + 1, H); ctx.clip();
+    ctx.lineJoin = 'round';
+
+    function drawSumPulse() {
+      if (!showSum.checked) return;
+      trace(xs, sum, x0, cy, ysc, false);
+      ctx.strokeStyle = cInk; ctx.lineWidth = 3.2; ctx.stroke();
+    }
+    function drawSumWave() {
+      if (!showSum.checked) return;
+      trace(xs, sum, x0, cy, ysc, false);
+      ctx.strokeStyle = cInk; ctx.lineWidth = 3.2; ctx.stroke();
+    }
+    function drawRef() {
+      if (!showRef.checked) return;
+      if (mode === 'pulse') {
+        trace(xs, ref, x0, cy, ysc, true); ctx.fillStyle = cRef; ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      trace(xs, ref, x0, cy, ysc, false);
+      ctx.strokeStyle = cRef; ctx.lineWidth = 2.2; ctx.setLineDash([7, 5]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    function drawInc() {
+      if (!showInc.checked) return;
+      if (mode === 'pulse') {
+        trace(xs, inc, x0, cy, ysc, true); ctx.fillStyle = cInc; ctx.globalAlpha = 0.16; ctx.fill(); ctx.globalAlpha = 1;
+      }
+      trace(xs, inc, x0, cy, ysc, false);
+      ctx.strokeStyle = cInc; ctx.lineWidth = 2.2; ctx.stroke();
+    }
+
+    drawRef(); drawInc(); drawSumWave();
+    ctx.restore();
+
+    // direction arrows on pulses
+    if (mode === 'pulse') {
+      for (var q = 0; q < pulses.length; q++) {
+        var pc = pulsePos(pulses[q]);
+        if (pc >= 0 && pc <= 1 && showInc.checked) arrow(x0 + pc * len, cy - A_PULSE * ysc - 18, 1, cInc);
+        var rc = 2 - pc;
+        if (rc >= 0 && rc <= 1 && showRef.checked) arrow(x0 + rc * len, cy + A_PULSE * ysc + 18, -1, cRef);
+      }
+    }
+
+    // fixed end and wall
+    ctx.strokeStyle = cInk; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x1, cy - 54); ctx.lineTo(x1, cy + 54); ctx.stroke();
+    ctx.lineWidth = 1.5;
+    for (var h = -54; h <= 48; h += 9) {
+      ctx.beginPath(); ctx.moveTo(x1, cy + h + 9); ctx.lineTo(x1 + 11, cy + h); ctx.stroke();
+    }
+    ctx.fillStyle = cInk; ctx.beginPath(); ctx.arc(x1, cy, 4.5, 0, 6.2832); ctx.fill();
+
+    // labels
+    ctx.font = '12px ' + css('--font-mono'); ctx.fillStyle = cMuted; ctx.textAlign = 'right';
+    ctx.fillText('fixed end', x1 + 30, cy + 72);
+    ctx.textAlign = 'left';
+    ctx.fillText(mode === 'pulse' ? 'pulses start here' : 'wave source', x0, cy + 72);
+    if (mode === 'pulse') {
+      ctx.textAlign = 'center';
+      ctx.fillText('Click anywhere to send a pulse', W / 2, H - 14);
+    }
+  }
+
+  /* ---------- status ---------- */
+  function updateStatus() {
+    var key, text;
+    if (mode === 'pulse') {
+      var inc = 0, refl = 0;
+      for (var j = 0; j < pulses.length; j++) { if (pulsePos(pulses[j]) < 1) inc++; else refl++; }
+      key = 'p' + inc + '-' + refl + '-' + pulses.length;
+      if (!pulses.length) text = 'No pulses on the string. Click it to send one.';
+      else text = inc + ' new (blue, solid) and ' + refl + ' reflected (orange, dashed). A reflected pulse comes back upside down, because the fixed end cannot move.';
+    } else {
+      var f = V * (simT - tw0);
+      if (f < 1) { key = 'w1' + n; text = 'The wave travels right toward the fixed end.'; }
+      else if (f < 2) { key = 'w2' + n; text = 'The reflection (orange) is coming back, inverted. Where it meets the outgoing wave, the two add up to the string shape.'; }
+      else { key = 'w3' + n; text = 'Standing wave: the two waves keep cancelling at the ' + (n + 1) + ' nodes and doubling at the ' + n + ' antinodes. The pattern stays in place and only oscillates up and down.'; }
+    }
+    if (key !== phaseKey) { phaseKey = key; $('msg').textContent = text; }
+  }
+
+  /* ---------- loop ---------- */
+  function frame(ts) {
+    if (last === null) last = ts;
+    var dt = Math.min(0.05, (ts - last) / 1000); last = ts;
+    if (!paused) simT += dt * speed;
+    if (mode === 'pulse') {
+      pulses = pulses.filter(function (p) { return pulsePos(p) < 2 + 3 * SIGMA; });
+    }
+    draw(); updateStatus();
+    requestAnimationFrame(frame);
+  }
+
+  resize();
+  renderReadout();
+  setN(2);
+  setMode('pulse');
+  simT = 0.9 / V * 0.5 + 0.8; // opening frame: one pulse already mid-flight
+  pulses = [{ t0: simT - (0.34 + 3 * SIGMA) / V }];
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
