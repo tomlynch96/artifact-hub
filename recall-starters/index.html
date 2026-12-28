@@ -15,7 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid&family=Patrick+Hand&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
     <link rel="stylesheet" href="/src/site.css" />
     <script type="module" src="/src/films.js"></script>
   </head>
@@ -28,20 +28,25 @@
             <a href="/">Back to all projects</a>
           </nav>
         </header>
-        <div class="intro">
+        <div class="intro peach">
           <!-- drawing: board -->
           <h1 class="title">Recall Starters</h1>
           <p class="lead">Six quick questions for the start of a Year 7 lesson, picked from what that class has already been taught.</p>
         </div>
         <div class="panel film-panel peach">
+          <!-- drawing: patch-starter -->
+          <!-- drawing: patch-starter-phone -->
           <figure class="film">
-            <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
+            <div class="framed">
+              <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
+              <!-- drawing: frame-recall -->
+            </div>
             <div class="film-controls">
               <button type="button" class="film-toggle">Play</button>
             </div>
           </figure>
         </div>
-        <section class="step step-flip">
+        <section class="step step-flip peach">
           <div class="step-media">
             <div class="screens">
               <img src="/media/recall-login.jpg" alt="Login screen asking for a school email" class="screen">
@@ -53,16 +58,18 @@
             <p>Teachers log in with their school email and go straight to their own classes.</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step peach">
           <div class="step-text">
             <h2>Pick the class, press start</h2>
             <p>The tool knows which lesson each class is up to, so there is nothing to plan. If two teachers share a class, each has their own rota.</p>
           </div>
           <div class="step-media">
-            <img src="/media/recall-lesson.jpg" alt="Choosing the lesson for class 7A, with a Start Starter button" class="screen">
+            <div class="framed"><img src="/media/recall-lesson.jpg" alt="Choosing the lesson for class 7A, with a Start Starter button"><!-- drawing: frame-sims-1 --></div>
           </div>
         </section>
         <section class="panel explain peach">
+          <!-- drawing: patch-waits -->
+          <!-- drawing: patch-waits-phone -->
           <div class="step-row">
             <div class="step-text">
               <h2>Old lessons keep coming back</h2>
@@ -129,9 +136,9 @@
             </ol>
           </div>
         </section>
-        <section class="step step-flip">
+        <section class="step step-flip peach">
           <div class="step-media">
-            <img src="/media/recall-board.jpg" alt="A starter on the board with one answer showing, one question scaffolded and the timer running" class="screen">
+            <div class="framed"><img src="/media/recall-board.jpg" alt="A starter on the board with one answer showing, one question scaffolded and the timer running"><!-- drawing: frame-recall --></div>
           </div>
           <div class="step-text">
             <h2>Help for one question, or all six</h2>
@@ -139,31 +146,31 @@
             <p>One button in the corner scaffolds the whole board. Another starts a five-minute timer.</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step peach">
           <div class="step-text">
             <h2>Flag what they got wrong</h2>
             <p>A flagged question comes back next lesson, for every teacher who shares the class. At the end, the tool asks if it is fine now or needs another go.</p>
           </div>
           <div class="step-media">
-            <img src="/media/recall-flag.jpg" alt="A check-in on a flagged question, with buttons for Fine now and Revisit again" class="screen screen-plain">
+            <div class="framed"><img src="/media/recall-flag.jpg" alt="A check-in on a flagged question, with buttons for Fine now and Revisit again"><!-- drawing: frame-sims-3 --></div>
           </div>
         </section>
-        <section class="step step-flip">
+        <section class="step step-flip peach">
           <div class="step-media">
-            <img src="/media/recall-dashboard.jpg" alt="Class dashboard, with question totals and a timeline for each question" class="screen">
+            <div class="framed"><img src="/media/recall-dashboard.jpg" alt="Class dashboard, with question totals and a timeline for each question"><!-- drawing: frame-sims-4 --></div>
           </div>
           <div class="step-text">
             <h2>See what each class has covered</h2>
             <p>The dashboard lists every question by topic, with when the class last saw it and when it is due again.</p>
           </div>
         </section>
-        <section class="step">
+        <section class="step peach">
           <div class="step-text">
             <h2>One view for the department</h2>
             <p>Heads of department see which classes are using it. The dot is green if a class had a starter in the last two weeks, yellow up to four weeks, and red after that.</p>
           </div>
           <div class="step-media">
-            <img src="/media/recall-department.jpg" alt="Department view, with sample classes and the date of each last session" class="screen">
+            <div class="framed"><img src="/media/recall-department.jpg" alt="Department view, with sample classes and the date of each last session"><!-- drawing: frame-quiz --></div>
           </div>
         </section>
         <footer>

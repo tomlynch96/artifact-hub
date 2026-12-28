@@ -7,7 +7,7 @@ const drawings = {
   name: 'drawings',
   transformIndexHtml: {
     order: 'pre',
-    handler: (html) => html.replace(/<!-- drawing: ([a-z-]+) -->/g, (_, name) =>
+    handler: (html) => html.replace(/<!-- drawing: ([a-z0-9-]+) -->/g, (_, name) =>
       readFileSync(new URL(`./src/drawings/${name}.svg`, import.meta.url), 'utf8').trim()),
   },
 }

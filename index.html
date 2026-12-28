@@ -15,7 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Londrina+Solid&family=Patrick+Hand&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
     <link rel="stylesheet" href="/src/site.css" />
     <script type="module" src="/src/films.js"></script>
   </head>
@@ -25,14 +25,26 @@
         <header class="site-header">
           <a href="#top" class="brand"><!-- drawing: logo --></a>
         </header>
-        <div class="hero">
-          <div class="hero-text">
-            <h1 class="title title-home">I’m Tom.</h1>
-            <p class="subtitle">Have a look at how I’ve been using AI as a Head of science in a UK secondary school.</p>
+        <div class="opening">
+          <div class="hero">
+            <div class="hero-text">
+              <h1 class="title title-home">I’m Tom.</h1>
+              <p class="subtitle">Have a look at how I’ve been using AI as a Head of science in a UK secondary school.</p>
+            </div>
+            <div class="hero-tom"><!-- drawing: tom --></div>
           </div>
-          <div class="hero-tom"><!-- drawing: tom --></div>
+          <!-- drawing: ground-line -->
+          <nav class="menu" aria-label="Projects">
+            <a href="#quiz" class="blue"><!-- drawing: timetable -->Recall quiz</a>
+            <a href="#recall" class="peach"><!-- drawing: board -->Starters</a>
+            <a href="#sims" class="aqua"><!-- drawing: magnet -->Simulations</a>
+            <a href="#sheets" class="yellow"><!-- drawing: sheet -->Worksheets</a>
+            <a href="#feedback" class="mint"><!-- drawing: feedback -->Feedback</a>
+          </nav>
         </div>
-        <section id="projects" class="panel project blue">
+        <section id="quiz" class="panel project blue">
+          <!-- drawing: patch-quiz -->
+          <!-- drawing: patch-quiz-phone -->
           <div class="project-text">
             <!-- drawing: timetable -->
             <h2>Year 11 Recall Quiz</h2>
@@ -43,14 +55,19 @@
           <div class="project-media">
             <p class="note">It knows my timetable <!-- drawing: arrow --></p>
             <figure class="film">
-              <video src="/media/quiz.mp4" poster="/media/quiz-poster.jpg" data-film="recall quiz" muted loop playsinline preload="metadata" aria-label="A scheduled task checks the timetable, finds atomic structure is next and makes the worksheet. The quiz grows from one topic to six, questions from different topics appear, then the team scores build up."></video>
+              <div class="framed">
+                <video src="/media/quiz.mp4" poster="/media/quiz-poster.jpg" data-film="recall quiz" muted loop playsinline preload="metadata" aria-label="A scheduled task checks the timetable, finds atomic structure is next and makes the worksheet. The quiz grows from one topic to six, questions from different topics appear, then the team scores build up."></video>
+                <!-- drawing: frame-quiz -->
+              </div>
               <div class="film-controls">
                 <button type="button" class="film-toggle">Play</button>
               </div>
             </figure>
           </div>
         </section>
-        <section class="panel project peach">
+        <section id="recall" class="panel project peach">
+          <!-- drawing: patch-recall -->
+          <!-- drawing: patch-recall-phone -->
           <div class="project-text">
             <!-- drawing: board -->
             <h2>Recall Starters</h2>
@@ -61,14 +78,19 @@
           <div class="project-media">
             <p class="note">Stuck? Add scaffolding <!-- drawing: arrow --></p>
             <figure class="film">
-              <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
+              <div class="framed">
+                <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
+                <!-- drawing: frame-recall -->
+              </div>
               <div class="film-controls">
                 <button type="button" class="film-toggle">Play</button>
               </div>
             </figure>
           </div>
         </section>
-        <section class="panel project aqua">
+        <section id="sims" class="panel project aqua">
+          <!-- drawing: patch-sims -->
+          <!-- drawing: patch-sims-phone -->
           <div class="project-text">
             <!-- drawing: magnet -->
             <h2>Simulations</h2>
@@ -79,14 +101,16 @@
           <div class="project-media">
             <p class="note">What happens next? <!-- drawing: arrow --></p>
             <div class="shots">
-              <img src="/media/sim-alternator.jpg" alt="Alternator simulation, with a coil turning between two magnets" class="shot">
-              <img src="/media/sim-ripple-tank.jpg" alt="Ripples from three dippers in a ripple tank" class="shot">
-              <img src="/media/sim-natural-selection.jpg" alt="Peppered moths on dark city trees" class="shot">
-              <img src="/media/sim-damping.jpg" alt="Graph of a damped oscillation" class="shot">
+              <div class="framed"><img src="/media/sim-alternator.jpg" alt="Alternator simulation, with a coil turning between two magnets" class="shot"><!-- drawing: frame-sims-1 --></div>
+              <div class="framed"><img src="/media/sim-ripple-tank.jpg" alt="Ripples from three dippers in a ripple tank" class="shot"><!-- drawing: frame-sims-2 --></div>
+              <div class="framed"><img src="/media/sim-natural-selection.jpg" alt="Peppered moths on dark city trees" class="shot"><!-- drawing: frame-sims-3 --></div>
+              <div class="framed"><img src="/media/sim-damping.jpg" alt="Graph of a damped oscillation" class="shot"><!-- drawing: frame-sims-4 --></div>
             </div>
           </div>
         </section>
-        <section class="panel project yellow">
+        <section id="sheets" class="panel project yellow">
+          <!-- drawing: patch-sheets -->
+          <!-- drawing: patch-sheets-phone -->
           <div class="project-text">
             <!-- drawing: sheet -->
             <h2>The Worksheet Project</h2>
@@ -97,17 +121,17 @@
           <div class="project-media">
             <p class="note">Real graphs, on real paper <!-- drawing: arrow --></p>
             <div class="sheets">
-              <img src="/media/worksheet-page-1.jpg" alt="First page of an Animal Cells worksheet" class="sheet">
-              <div class="sheet-low">
-                <img src="/media/worksheet-page-2.jpg" alt="Later page of the same worksheet, with a bar chart question" class="sheet">
-              </div>
+              <div class="framed"><img src="/media/worksheet-page-1.jpg" alt="First page of an Animal Cells worksheet"><!-- drawing: frame-sheets-1 --></div>
+              <div class="framed"><img src="/media/worksheet-page-2.jpg" alt="Later page of the same worksheet, with a bar chart question"><!-- drawing: frame-sheets-2 --></div>
             </div>
           </div>
         </section>
-        <section class="panel project mint">
+        <section id="feedback" class="panel project mint">
+          <!-- drawing: patch-feedback -->
+          <!-- drawing: patch-feedback-phone -->
           <div class="project-text">
             <!-- drawing: feedback -->
-            <h2>Whole-class feedback</h2>
+            <h2><span class="unbroken">Whole-class</span> feedback</h2>
             <p class="hook">How do you make feedback consistent when the right feedback depends so much on the class?</p>
             <p>That was the problem. There’s too much nuance and context for one fixed template. I wanted to guide teachers to be more thoughtful about feedback, and save them time too.</p>
             <p>So it prompts you to think at each step: what went well, which two or three things matter most, and what to do next lesson. Then it turns your answers into one sheet for the class, ready to download as a PDF.</p>
@@ -115,7 +139,10 @@
           <div class="project-media">
             <p class="note">One sheet for the class <!-- drawing: arrow --></p>
             <figure class="film">
-              <video src="/media/feedback.mp4" poster="/media/feedback-poster.jpg" data-film="feedback" muted loop playsinline preload="metadata" aria-label="Clicking and typing through the tool: pick the test, say what went well, choose two things to fix, plan the lesson, then download a PDF ready to print for the class."></video>
+              <div class="framed">
+                <video src="/media/feedback.mp4" poster="/media/feedback-poster.jpg" data-film="feedback" muted loop playsinline preload="metadata" aria-label="Clicking and typing through the tool: pick the test, say what went well, choose two things to fix, plan the lesson, then download a PDF ready to print for the class."></video>
+                <!-- drawing: frame-feedback -->
+              </div>
               <div class="film-controls">
                 <button type="button" class="film-toggle">Play</button>
               </div>

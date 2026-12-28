@@ -39,7 +39,7 @@ const observer = new IntersectionObserver((entries) => {
 }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6] })
 
 for (const video of document.querySelectorAll('video[data-film]')) {
-  const film = { video, button: video.parentElement.querySelector('.film-toggle'), started: false }
+  const film = { video, button: video.closest('.film').querySelector('.film-toggle'), started: false }
   films.set(video, film)
   setPaused(film, reduceMotion)
   film.button.addEventListener('click', () => {
