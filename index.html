@@ -1,43 +1,121 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-GB">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-    <!-- Primary Meta Tags -->
-    <title>Teacher Vibes - AI-Powered Teaching Resources for UK Educators</title>
-    <meta name="title" content="Teacher Vibes - AI Teaching Resources">
-    <meta name="description" content="Discover and share AI-powered teaching resources for UK secondary education. Browse interactive content for KS2-KS5, created by teachers for teachers.">
-    <meta name="keywords" content="teaching resources, AI education, UK curriculum, KS3, KS4, KS5, lesson planning, teacher community, interactive teaching tools">
-    <meta name="author" content="Teacher Vibes">
-    
-    <!-- Open Graph / Facebook -->
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://teachervibes.com/">
-    <meta property="og:title" content="Teacher Vibes - AI Teaching Resources">
-    <meta property="og:description" content="AI-powered teaching resources for UK secondary educators. Find interactive content for KS2-KS5.">
-    <meta property="og:image" content="https://teachervibes.com/og-image.png">
-    
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="https://teachervibes.com/">
-    <meta property="twitter:title" content="Teacher Vibes - AI Teaching Resources">
-    <meta property="twitter:description" content="AI-powered teaching resources for UK secondary educators">
-    <meta property="twitter:image" content="https://teachervibes.com/og-image.png">
-    
-    <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <!-- TODO: Replace with custom Teacher Vibes favicon -->
-    
-    <!-- Preconnect to external domains for performance -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    
-    <!-- Theme Color for mobile browsers -->
-    <meta name="theme-color" content="#C06543">
+    <title>Teacher Vibes</title>
+    <meta name="description" content="Science teaching, built with AI. Recall starters, simulations, worksheets and more, made by Tom, a science teacher." />
+    <link rel="canonical" href="https://teachervibes.org/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://teachervibes.org/" />
+    <meta property="og:title" content="Teacher Vibes" />
+    <meta property="og:description" content="Science teaching, built with AI. Recall starters, simulations, worksheets and more, made by Tom, a science teacher." />
+    <meta property="og:image" content="https://teachervibes.org/media/recall-starters-poster.jpg" />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
+    <link rel="stylesheet" href="/src/site.css" />
+    <script type="module" src="/src/films.js"></script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="top">
+      <div class="page">
+        <header class="site-header">
+          <a href="#top" class="brand">Teacher Vibes</a>
+          <nav aria-label="Main">
+            <a href="#projects">Projects</a>
+          </nav>
+        </header>
+        <div class="intro">
+          <h1 class="title title-home">Science teaching, built with AI</h1>
+          <p class="lead">I’m Tom. I teach science, and I build the tools I wish I had. Here is what I’ve made so far.</p>
+        </div>
+        <section id="projects" class="panel project peach">
+          <div class="project-text">
+            <h2>Recall Starters</h2>
+            <p class="hook">Six questions on the board before the bags are down.</p>
+            <p>Every teacher has their own login, so they see their own classes. The questions come from lessons that class has already had. Add scaffolding for anyone who is stuck, then show the answers.</p>
+            <a href="/recall-starters/" class="button">Find out more</a>
+          </div>
+          <div class="project-media">
+            <figure class="film">
+              <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
+              <div class="film-controls">
+                <button type="button" class="film-toggle">Play</button>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <section class="panel project aqua">
+          <div class="project-text">
+            <h2>Simulations</h2>
+            <p class="hook">The bit you can’t show with a textbook diagram.</p>
+            <p>Generators, particles in magnetic fields and moths on dark trees. Change one thing, ask the class what happens next, then press go.</p>
+            <a href="/simulations/" class="button">See more simulations</a>
+          </div>
+          <div class="project-media">
+            <div class="shots">
+              <img src="/media/sim-alternator.jpg" alt="Alternator simulation, with a coil turning between two magnets" class="shot">
+              <img src="/media/sim-bqv.jpg" alt="Charged particle moving in a circle in a magnetic field" class="shot">
+              <img src="/media/sim-natural-selection.jpg" alt="Peppered moths on dark city trees" class="shot">
+              <img src="/media/sim-damping.jpg" alt="Graph of a damped oscillation" class="shot">
+            </div>
+          </div>
+        </section>
+        <section class="panel project yellow">
+          <div class="project-text">
+            <h2>The Worksheet Project</h2>
+            <p class="hook">Screens down, pens up.</p>
+            <p>Science worksheets made to be printed. They start easy, repeat the idea, then get hard, with proper graphs and diagrams. Every sheet is filed under its exam-board spec point.</p>
+            <a href="https://theworksheetproject.com" class="button">Go to theworksheetproject.com</a>
+          </div>
+          <div class="project-media">
+            <div class="sheets">
+              <img src="/media/worksheet-page-1.jpg" alt="First page of an Animal Cells worksheet" class="sheet">
+              <div class="sheet-low">
+                <img src="/media/worksheet-page-2.jpg" alt="Later page of the same worksheet, with a bar chart question" class="sheet">
+              </div>
+            </div>
+          </div>
+        </section>
+        <section class="panel project blue">
+          <div class="project-text">
+            <h2>Year 11 Recall Quiz</h2>
+            <p class="hook">Ready for my next lesson without me asking.</p>
+            <p>It runs as a scheduled task, so I don’t even need to ask Claude. It knows my timetable, checks the recall plan and has the right sheet ready. The topic then comes back as a team quiz on mini whiteboards, and the scores run all season.</p>
+          </div>
+          <div class="project-media">
+            <figure class="film">
+              <video src="/media/quiz.mp4" poster="/media/quiz-poster.jpg" data-film="recall quiz" muted loop playsinline preload="metadata" aria-label="A scheduled task checks the timetable, finds atomic structure is next and makes the worksheet. A quiz question on it appears, then the team scores build up over six quizzes."></video>
+              <div class="film-controls">
+                <button type="button" class="film-toggle">Play</button>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <section class="panel project mint">
+          <div class="project-text">
+            <h2>Whole-class feedback</h2>
+            <p class="hook">How do you make feedback consistent when the right feedback depends so much on the class?</p>
+            <p>That was the problem. There’s too much nuance and context for one fixed template. I wanted to guide teachers to be more thoughtful about feedback, and save them time too.</p>
+            <p>So it prompts you to think at each step: what went well, which two or three things matter most, and what to do next lesson. Then it turns your answers into one sheet for the class.</p>
+          </div>
+          <div class="project-media">
+            <figure class="film">
+              <video src="/media/feedback.mp4" poster="/media/feedback-poster.jpg" data-film="feedback" muted loop playsinline preload="metadata" aria-label="Clicking and typing through the tool: pick the test, say what went well, choose two things to fix, plan the lesson, then print one sheet."></video>
+              <div class="film-controls">
+                <button type="button" class="film-toggle">Play</button>
+              </div>
+            </figure>
+          </div>
+        </section>
+        <footer>
+          <span>Made by Tom, between lessons.</span>
+          <a href="#top">Back to top</a>
+        </footer>
+      </div>
+    </div>
   </body>
 </html>

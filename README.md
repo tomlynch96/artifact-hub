@@ -1,16 +1,18 @@
-# React + Vite
+# Teacher Vibes
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The site at teachervibes.org: Tom's AI projects for science teaching.
 
-Currently, two official plugins are available:
+Plain HTML pages, built with Vite.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- `index.html`: homepage
+- `recall-starters/index.html`: how Recall Starters works
+- `simulations/index.html`: all the simulations
+- `src/site.css`: styles for every page
+- `src/films.js`: starts and stops the animations
+- `public/media/`: pictures and animations
 
-## React Compiler
+Run `npm install`, then `npm run dev` to work on it, or `npm run build` to build it into `dist`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## The old site
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+The resource-sharing site that was here before is kept on the `old-site` branch. Its data is still in the Supabase project `teacher-artifacts`.
