@@ -6,6 +6,7 @@
   --yellow: #ffe78a;
   --blue: #d5e0fb;
   --mint: #cfebdb;
+  --pink: #f9d9df;
   --lift: 0 2px 0 rgba(22, 33, 28, .12), 0 18px 40px rgba(22, 33, 28, .14);
 }
 
@@ -91,6 +92,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 .yellow { background: var(--yellow); }
 .blue { background: var(--blue); }
 .mint { background: var(--mint); }
+.pink { background: var(--pink); }
 
 /* Homepage projects */
 .project { display: flex; flex-wrap: wrap; align-items: center; gap: 36px 56px; }
