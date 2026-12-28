@@ -64,7 +64,8 @@ footer { padding-top: 24px; gap: 16px 32px; }
   text-wrap: balance;
 }
 
-.title-home { max-width: 21em; font-size: clamp(32px, 4.3vw, 54px); line-height: 1.12; letter-spacing: -.03em; font-weight: 700; }
+.title-home { font-size: clamp(56px, 9vw, 120px); }
+.subtitle { max-width: 26em; font-size: clamp(22px, 2.7vw, 34px); line-height: 1.3; letter-spacing: -.015em; font-weight: 600; text-wrap: balance; }
 .lead { max-width: 48ch; font-size: clamp(19px, 2vw, 25px); line-height: 1.4; }
 
 h2 { font-size: clamp(30px, 3.2vw, 42px); line-height: 1.06; letter-spacing: -.03em; font-weight: 800; }
@@ -105,7 +106,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 
 /* Homepage opening, with Tom standing on the first panel */
 .hero { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: -24px; padding-top: clamp(0px, 1vw, 16px); }
-.hero-text { position: relative; z-index: 1; flex: 1 1 0; }
+.hero-text { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; gap: clamp(14px, 2vw, 26px); }
 .hero-tom { flex: 0 0 clamp(150px, 23vw, 292px); margin-bottom: -3px; }
 
 @media (max-width: 760px) {
