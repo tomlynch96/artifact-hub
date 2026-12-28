@@ -1,6 +1,6 @@
 :root {
   --ink: #16211c;
-  --accent: #0d7a46;
+  --accent: #1d3fe0;
   --peach: #ffe3c2;
   --aqua: #cde9ea;
   --yellow: #ffe78a;
@@ -46,7 +46,7 @@ img, video { display: block; width: 100%; box-sizing: border-box; }
 
 .site-header nav { display: flex; flex-wrap: wrap; gap: 0 28px; font-weight: 600; }
 .site-header nav a, footer a:not(.button) { padding: 11px 0; }
-.brand { padding: 9px 0; font-size: 24px; font-weight: 800; letter-spacing: -.03em; text-decoration: none; }
+.brand { padding: 4px 0; }
 footer { padding-top: 24px; gap: 16px 32px; }
 
 .intro {
@@ -64,7 +64,7 @@ footer { padding-top: 24px; gap: 16px 32px; }
   text-wrap: balance;
 }
 
-.title-home { font-size: clamp(48px, 9vw, 120px); }
+.title-home { font-size: clamp(48px, 8.4vw, 108px); line-height: .98; text-wrap: wrap; }
 .lead { max-width: 48ch; font-size: clamp(19px, 2vw, 25px); line-height: 1.4; }
 
 h2 { font-size: clamp(30px, 3.2vw, 42px); line-height: 1.06; letter-spacing: -.03em; font-weight: 800; }
@@ -76,14 +76,58 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
   min-height: 48px;
   padding: 0 22px;
   border-radius: 24px;
-  background: var(--ink);
+  background: var(--accent);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.button:hover { background: var(--accent); color: #fff; }
+.button:hover { background: #142fae; color: #fff; }
+
+/* Pen drawings, put into the pages from src/drawings by vite.config.js */
+.drawing { display: block; overflow: visible; color: var(--accent); }
+.drawing-logo { width: auto; height: 42px; }
+.drawing-arrow { flex: none; width: 62px; height: 54px; transform: translateY(8px); }
+.project-text .drawing { width: 92px; margin-left: -4px; }
+.intro .drawing { width: 120px; margin-left: -4px; }
+
+.ringed { position: relative; display: inline-block; margin-left: .12em; white-space: nowrap; }
+.drawing-ring { position: absolute; left: -16%; top: -8%; width: 132%; height: 122%; }
+
+.note {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  padding: 0 0 12px clamp(8px, 3vw, 40px);
+  color: var(--accent);
+  font-family: 'Patrick Hand', 'Comic Neue', cursive;
+  font-size: clamp(25px, 2.4vw, 31px);
+  line-height: 1.05;
+}
+
+/* Homepage opening, with Tom standing on the first panel */
+.hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-bottom: -24px; padding-top: clamp(0px, 1vw, 16px); }
+.hero-text { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; gap: 28px; padding-bottom: clamp(28px, 5vw, 64px); }
+.hero-text .lead { max-width: 42ch; }
+.hero-tom { flex: 0 0 clamp(150px, 23vw, 292px); margin-bottom: -3px; }
+
+@media (max-width: 760px) {
+  .hero { flex-direction: column; align-items: stretch; gap: 0; }
+  .hero-text { padding-bottom: 12px; }
+  .hero-tom { flex: none; align-self: flex-end; width: 165px; margin-right: 12px; }
+}
+
+/* Every few seconds he tilts his head and waves the pencil */
+.tv-hand { transform-box: view-box; transform-origin: 388.7px 413.3px; animation: wave 4s ease-in-out infinite; }
+.tv-head { transform-origin: 516.7px 406.7px; animation: tilt 4s ease-in-out infinite; }
+
+@keyframes wave { 0%, 70%, 100% { transform: rotate(0); } 76%, 88% { transform: rotate(6deg); } 82%, 94% { transform: rotate(-4deg); } }
+@keyframes tilt { 0%, 70%, 100% { transform: rotate(0); } 79% { transform: rotate(2deg); } 91% { transform: rotate(-1.5deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-hand, .tv-head { animation: none; }
+}
 
 /* Coloured panels */
 .panel { border-radius: 28px; padding: clamp(20px, 4vw, 56px); }
@@ -95,7 +139,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 .pink { background: var(--pink); }
 
 /* Homepage projects */
-.project { display: flex; flex-wrap: wrap; align-items: center; gap: 36px 56px; }
+.project { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 56px; }
 .project h2 { font-size: clamp(34px, 4vw, 52px); line-height: 1.02; }
 .project-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; }
 .project-text p { max-width: 40ch; font-size: 18px; line-height: 1.5; }

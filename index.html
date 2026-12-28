@@ -15,7 +15,7 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&family=Schibsted+Grotesk:wght@400;600;700;800&display=swap" />
     <link rel="stylesheet" href="/src/site.css" />
     <script type="module" src="/src/films.js"></script>
   </head>
@@ -23,23 +23,25 @@
     <div id="top">
       <div class="page">
         <header class="site-header">
-          <a href="#top" class="brand">Teacher Vibes</a>
-          <nav aria-label="Main">
-            <a href="#projects">Projects</a>
-          </nav>
+          <a href="#top" class="brand"><!-- drawing: logo --></a>
         </header>
-        <div class="intro">
-          <h1 class="title title-home">Science teaching, built with AI</h1>
-          <p class="lead">I’m Tom. I teach science, and I build the tools I wish I had. Here is what I’ve made so far.</p>
+        <div class="hero">
+          <div class="hero-text">
+            <h1 class="title title-home">Science teaching, built with <span class="ringed">AI<!-- drawing: ring --></span></h1>
+            <p class="lead">I’m Tom. I teach science, and I build the tools I wish I had. Here is what I’ve made so far.</p>
+          </div>
+          <div class="hero-tom"><!-- drawing: tom --></div>
         </div>
         <section id="projects" class="panel project blue">
           <div class="project-text">
+            <!-- drawing: timetable -->
             <h2>Year 11 Recall Quiz</h2>
             <p class="hook">Ready for my next lesson without me asking.</p>
             <p>It runs as a scheduled task, so I don’t even need to ask Claude. It knows my timetable, checks the recall plan and has the right sheet ready.</p>
             <p>Every topic we’ve covered then joins the quiz, so it keeps growing. Each round mixes new topics with ones from weeks ago, and the team scores add up all season.</p>
           </div>
           <div class="project-media">
+            <p class="note">It knows my timetable <!-- drawing: arrow --></p>
             <figure class="film">
               <video src="/media/quiz.mp4" poster="/media/quiz-poster.jpg" data-film="recall quiz" muted loop playsinline preload="metadata" aria-label="A scheduled task checks the timetable, finds atomic structure is next and makes the worksheet. The quiz grows from one topic to six, questions from different topics appear, then the team scores build up."></video>
               <div class="film-controls">
@@ -50,12 +52,14 @@
         </section>
         <section class="panel project peach">
           <div class="project-text">
+            <!-- drawing: board -->
             <h2>Recall Starters</h2>
             <p class="hook">Six questions on the board before the bags are down.</p>
             <p>Every teacher has their own login, so they see their own classes. The questions come from lessons that class has already had. Add scaffolding for anyone who is stuck, then show the answers.</p>
             <a href="/recall-starters/" class="button">Find out more</a>
           </div>
           <div class="project-media">
+            <p class="note">Stuck? Add scaffolding <!-- drawing: arrow --></p>
             <figure class="film">
               <video src="/media/recall-starters.mp4" poster="/media/recall-starters-poster.jpg" data-film="Recall Starters" muted loop playsinline preload="metadata" aria-label="Six recall questions on the board. Scaffolding appears, then the answers fill in one at a time." class="wide"></video>
               <div class="film-controls">
@@ -66,12 +70,14 @@
         </section>
         <section class="panel project aqua">
           <div class="project-text">
+            <!-- drawing: magnet -->
             <h2>Simulations</h2>
             <p class="hook">The bit you can’t show with a textbook diagram.</p>
             <p>Generators, ripple tanks and moths on dark trees. Change one thing, ask the class what happens next, then press go.</p>
             <a href="/simulations/" class="button">See more simulations</a>
           </div>
           <div class="project-media">
+            <p class="note">What happens next? <!-- drawing: arrow --></p>
             <div class="shots">
               <img src="/media/sim-alternator.jpg" alt="Alternator simulation, with a coil turning between two magnets" class="shot">
               <img src="/media/sim-ripple-tank.jpg" alt="Ripples from three dippers in a ripple tank" class="shot">
@@ -82,12 +88,14 @@
         </section>
         <section class="panel project yellow">
           <div class="project-text">
+            <!-- drawing: sheet -->
             <h2>The Worksheet Project</h2>
             <p class="hook">Screens down, pens up.</p>
             <p>Science worksheets made to be printed. They start easy, repeat the idea, then get hard, with proper graphs and diagrams. Every sheet is filed under its exam-board spec point.</p>
             <a href="https://theworksheetproject.com" class="button">Go to theworksheetproject.com</a>
           </div>
           <div class="project-media">
+            <p class="note">Real graphs, on real paper <!-- drawing: arrow --></p>
             <div class="sheets">
               <img src="/media/worksheet-page-1.jpg" alt="First page of an Animal Cells worksheet" class="sheet">
               <div class="sheet-low">
@@ -98,12 +106,14 @@
         </section>
         <section class="panel project mint">
           <div class="project-text">
+            <!-- drawing: feedback -->
             <h2>Whole-class feedback</h2>
             <p class="hook">How do you make feedback consistent when the right feedback depends so much on the class?</p>
             <p>That was the problem. There’s too much nuance and context for one fixed template. I wanted to guide teachers to be more thoughtful about feedback, and save them time too.</p>
             <p>So it prompts you to think at each step: what went well, which two or three things matter most, and what to do next lesson. Then it turns your answers into one sheet for the class, ready to download as a PDF.</p>
           </div>
           <div class="project-media">
+            <p class="note">One sheet for the class <!-- drawing: arrow --></p>
             <figure class="film">
               <video src="/media/feedback.mp4" poster="/media/feedback-poster.jpg" data-film="feedback" muted loop playsinline preload="metadata" aria-label="Clicking and typing through the tool: pick the test, say what went well, choose two things to fix, plan the lesson, then download a PDF ready to print for the class."></video>
               <div class="film-controls">

@@ -1,7 +1,20 @@
+import { readFileSync } from 'node:fs'
 import { defineConfig } from 'vite'
+
+// Swaps <!-- drawing: name --> in a page for src/drawings/name.svg. The drawings
+// go into the page itself so that site.css can colour and move them.
+const drawings = {
+  name: 'drawings',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) => html.replace(/<!-- drawing: ([a-z-]+) -->/g, (_, name) =>
+      readFileSync(new URL(`./src/drawings/${name}.svg`, import.meta.url), 'utf8').trim()),
+  },
+}
 
 export default defineConfig({
   appType: 'mpa',
+  plugins: [drawings],
   build: {
     rollupOptions: {
       input: ['index.html', 'recall-starters/index.html', 'simulations/index.html'],
