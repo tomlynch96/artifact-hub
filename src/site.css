@@ -1,6 +1,6 @@
 :root {
   --ink: #16211c;
-  --accent: #1d3fe0;
+  --accent: #7a1420;
   --peach: #ffe3c2;
   --aqua: #cde9ea;
   --yellow: #ffe78a;
@@ -126,13 +126,13 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
   .tv-hand, .tv-head { animation: none; }
 }
 
-/* Coloured panels */
+/* Coloured panels. Each one has its own ink for drawings, notes and links. */
 .panel { border-radius: 28px; padding: clamp(20px, 4vw, 56px); }
-.peach { background: var(--peach); }
-.aqua { background: var(--aqua); }
-.yellow { background: var(--yellow); }
-.blue { background: var(--blue); }
-.mint { background: var(--mint); }
+.peach { --accent: #a83c08; background: var(--peach); }
+.aqua { --accent: #0a6470; background: var(--aqua); }
+.yellow { --accent: #7a4f00; background: var(--yellow); }
+.blue { --accent: #2143cf; background: var(--blue); }
+.mint { --accent: #0b6b45; background: var(--mint); }
 .pink { background: var(--pink); }
 
 /* Homepage projects */
