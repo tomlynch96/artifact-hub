@@ -76,14 +76,14 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
   min-height: 48px;
   padding: 0 22px;
   border-radius: 24px;
-  background: var(--accent);
+  background: var(--ink);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
   text-decoration: none;
 }
 
-.button:hover { background: #142fae; color: #fff; }
+.button:hover { background: #0d7a46; color: #fff; }
 
 /* Pen drawings, put into the pages from src/drawings by vite.config.js */
 .drawing { display: block; overflow: visible; color: var(--accent); }
