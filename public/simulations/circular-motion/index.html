@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Circular motion and resultant force in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef2; --panel:#fbfcfd; --ink:#1b2430; --muted:#5a6675; --line:#dde3ea; --chip:#eff3f6;
+  --accent:#0f766e; --accent-ink:#ffffff;
+  --scene:#d7e2ea; --ground:#c3cfbd; --grid:#8fa294; --path:#334155;
+  --warn-bg:#fff3e2; --warn-ink:#7a3f00; --warn-line:#f0a94a;
+  --font:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1318; --panel:#151a21; --ink:#e6eaf0; --muted:#97a2b0; --line:#262d37; --chip:#1c232c;
+    --accent:#2dd4bf; --accent-ink:#06201d;
+    --scene:#18212b; --ground:#263029; --grid:#3e4c42; --path:#cbd5e1;
+    --warn-bg:#2c2012; --warn-ink:#ffd08f; --warn-line:#8c5b1c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1318; --panel:#151a21; --ink:#e6eaf0; --muted:#97a2b0; --line:#262d37; --chip:#1c232c;
+  --accent:#2dd4bf; --accent-ink:#06201d;
+  --scene:#18212b; --ground:#263029; --grid:#3e4c42; --path:#cbd5e1;
+  --warn-bg:#2c2012; --warn-ink:#ffd08f; --warn-line:#8c5b1c;
+  color-scheme:dark;
+}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+*,*::before,*::after{box-sizing:inherit}
+html{height:100%;scroll-padding-top:env(safe-area-inset-top,0px);}
+body{height:100%;margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.4;-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit}
+#app{display:flex;height:100%}
+#stage{position:relative;flex:1;min-width:0;min-height:0;overflow:hidden;background:var(--scene)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;font-size:13px;font-weight:700;line-height:1.2;color:var(--ink);
+  background:var(--panel);background:color-mix(in srgb,var(--panel) 90%,transparent);
+  border:1px solid var(--line);border-left:4px solid var(--c);padding:3px 8px 3px 6px;border-radius:5px;white-space:nowrap;
+  box-shadow:0 1px 5px rgba(0,0,0,.14);will-change:transform}
+.lbl.warn{border-color:var(--warn-line);border-left-color:var(--c);background:var(--warn-bg);color:var(--warn-ink)}
+#warn{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,calc(100% - 24px));
+  background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);padding:9px 13px;border-radius:10px;font-size:14px;line-height:1.35;box-shadow:0 6px 18px rgba(0,0,0,.14)}
+#warn[hidden]{display:none}
+#warn.good{background:#e7f8ee;color:#14532d;border-color:#22c55e}
+#warn.info{background:var(--panel);color:var(--ink);border-color:var(--line)}
+:root[data-theme="dark"] #warn.good{background:#10281a;color:#bbf7d0;border-color:#166534}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) #warn.good{background:#10281a;color:#bbf7d0;border-color:#166534}}
+#bar{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+.pill{display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 3px 12px rgba(0,0,0,.12)}
+.pill .cap{font-size:13px;color:var(--muted);padding:0 6px 0 10px}
+.btn{border:0;background:transparent;padding:6px 13px;border-radius:999px;cursor:pointer;font-size:14px;min-height:34px}
+.btn:hover{background:var(--chip)}
+.btn.on{background:var(--accent);color:var(--accent-ink)}
+.btn:focus-visible,.scen button:focus-visible,.seg button:focus-visible,.act:focus-visible,.rowbtns button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill input[type=range]{width:96px;margin:0 6px}
+.pill output{font-size:13px;min-width:34px;padding-right:10px}
+#play{min-width:84px;font-weight:700}
+.hint{position:absolute;top:12px;right:12px;font-size:13px;color:var(--muted);background:var(--panel);border:1px solid var(--line);padding:4px 11px;border-radius:999px}
+#panel{width:380px;flex:0 0 380px;overflow-y:auto;background:var(--panel);border-left:1px solid var(--line);padding:20px 20px 32px}
+.ph h1{font-size:24px;line-height:1.1;margin:0;font-weight:700;letter-spacing:-.01em}
+.ph p{margin:6px 0 0;color:var(--muted);font-size:14px}
+section{margin-top:22px}
+h2{font-size:16px;margin:0 0 10px;font-weight:700}
+.scen{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.scen button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;padding:10px 12px;border:1px solid var(--line);background:var(--chip);border-radius:10px;cursor:pointer;min-height:76px}
+.scen button .ic{font-size:21px;line-height:1}
+.scen button b{font-size:14px}
+.scen button small{color:var(--muted);font-size:12.5px;line-height:1.25}
+.scen button.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--panel)}
+.param{margin-bottom:13px}
+.param .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:2px}
+.param label{font-size:14px}
+.param output{font-size:14px;font-weight:700;text-align:right}
+.param output span{font-weight:400;color:var(--muted)}
+input[type=range]{width:100%;accent-color:var(--accent);height:26px;margin:0}
+.seg{display:flex;background:var(--chip);border-radius:9px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:7px;cursor:pointer;font-size:14px}
+.seg button.on{background:var(--panel);box-shadow:0 1px 3px rgba(0,0,0,.16);font-weight:700}
+.act{width:100%;border:1px solid var(--accent);color:var(--accent);background:transparent;border-radius:9px;padding:9px;cursor:pointer;font-size:14px;font-weight:700}
+.act:hover{background:var(--chip)}
+.tog{display:flex;align-items:center;gap:11px;padding:7px 8px;margin:0 -8px;border-radius:9px;cursor:pointer;user-select:none;position:relative}
+.tog:hover{background:var(--chip)}
+.tog input{position:absolute;opacity:0;width:1px;height:1px}
+.sw{width:36px;height:21px;border-radius:999px;background:var(--line);position:relative;flex:0 0 auto;transition:background .15s}
+.sw::after{content:"";position:absolute;top:2.5px;left:2.5px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
+.tog input:checked+.sw{background:var(--c)}
+.tog input:checked+.sw::after{transform:translateX(15px)}
+.tog input:focus-visible+.sw{outline:2px solid var(--accent);outline-offset:2px}
+.tog .nm{flex:1;font-size:14px;line-height:1.25}
+.tog .sym{font-weight:700;color:var(--c);font-size:14px}
+.rowbtns{display:flex;gap:6px;margin-top:8px}
+.rowbtns button{flex:1;border:1px solid var(--line);background:var(--chip);border-radius:8px;padding:7px;cursor:pointer;font-size:13.5px}
+.ro{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:14px;margin:0}
+.ro dt{color:var(--muted);display:flex;align-items:center;gap:7px}
+.ro dt i{width:9px;height:9px;border-radius:2px;background:var(--c);display:inline-block;flex:0 0 auto}
+.ro dd{margin:0;font-weight:700;text-align:right}
+.ro dd.bad{color:#dc2626}
+.eq{margin-top:12px;background:var(--chip);border-radius:9px;padding:10px 13px;font-size:14px;line-height:1.6}
+.eq .main{font-weight:700}
+.eq div+div{color:var(--muted)}
+.note{font-size:14.5px;line-height:1.55}
+.note p{margin:0 0 9px}
+.big{margin-top:22px;padding:13px 15px;border-radius:10px;border-left:4px solid #ef4444;background:var(--chip);font-size:14.5px;line-height:1.5}
+.big b{display:block;margin-bottom:3px}
+.muted{color:var(--muted)}
+@media (max-width:820px){
+  #app{flex-direction:column}
+  #stage{flex:0 0 56%}
+  #panel{width:auto;flex:1 1 auto;border-left:0;border-top:1px solid var(--line);padding:16px 16px 28px}
+  .hint{display:none}
+  .pill input[type=range]{width:70px}
+}
+@media (prefers-reduced-motion: reduce){ .sw,.sw::after{transition:none} }
+/* phones */
+@media (max-width:820px){#bar{gap:6px;left:8px;right:8px;bottom:8px}.pill .cap{display:none}.pill #time{width:90px}#time{margin-left:12px!important}.btn{padding:6px 10px;font-size:13.5px;min-height:36px}#play{min-width:76px}.rowbtns button,.seg button{min-height:40px}#warn{font-size:13px;padding:7px 10px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="labels"></div>
+    <div id="warn" hidden role="status"></div>
+    <div class="hint">Drag to orbit, scroll or pinch to zoom</div>
+    <div id="bar">
+      <div class="pill"><button class="btn" id="play" aria-label="Pause or play">❚❚ Pause</button></div>
+      <div class="pill"><span class="cap">Time</span><input type="range" id="time" min="0.1" max="2" step="0.05" value="1" aria-label="Simulation speed"><output id="timeVal">1×</output></div>
+      <div class="pill" id="presets"></div>
+      <div class="pill" id="views"></div>
+    </div>
+  </div>
+  <aside id="panel">
+    <header class="ph">
+      <h1>Circular motion</h1>
+      <p>Which forces act, and what they add up to.</p>
+    </header>
+    <section><div class="scen" id="scenBtns"></div></section>
+    <section><h2>Set-up</h2><div id="params"></div></section>
+    <section>
+      <h2>Forces acting</h2>
+      <div id="forceList"></div>
+      <div class="rowbtns"><button id="allOn">Show all forces</button><button id="allOff">Hide all forces</button></div>
+    </section>
+    <section>
+      <h2>Resultant and analysis</h2>
+      <div id="analysis"></div>
+      <div class="param" style="margin-top:10px">
+        <div class="top"><label for="ascale">Arrow length scale</label><output id="ascaleVal">1.0×</output></div>
+        <input type="range" id="ascale" min="0.3" max="2.5" step="0.05" value="1">
+        <div class="muted" style="font-size:12.5px">Arrow lengths are proportional to force; the weight arrow sets the scale.</div>
+      </div>
+    </section>
+    <section><h2>At this instant</h2><div id="readout"></div></section>
+    <section><h2>What to notice</h2><div class="note" id="note"></div></section>
+    <div class="big"><b>Centripetal force is not an extra force.</b>It is the name for the resultant force, or the part of the resultant that points to the centre. It never goes on a free-body diagram next to weight, tension or reaction.</div>
+  </aside>
+</div>
+
+<script src="/simulations/lib/three.min.js"></script>
+<script src="/simulations/lib/OrbitControls.js"></script>
+<script>
+(() => {
+const g = 9.81, PI = Math.PI, V3 = THREE.Vector3, V2 = THREE.Vector2;
+const Y = new V3(0, 1, 0);
+const $ = s => document.querySelector(s);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#888888';
+const COL = { W:'#3b82f6', N:'#22c55e', T:'#f59e0b', D:'#a855f7', F:'#a855f7', R:'#ef4444', A:'#84cc16', Fr:'#a855f7', Fc:'#ec4899', Ft:'#06b6d4', v:'#64748b' };
+
+function fmtF(F){
+  const a = Math.abs(F);
+  if (a < 0.005) return '0 N';
+  if (a >= 1000) return (F/1000).toFixed(a >= 100000 ? 0 : a >= 10000 ? 1 : 2) + ' kN';
+  if (a >= 100) return F.toFixed(0) + ' N';
+  if (a >= 10) return F.toFixed(1) + ' N';
+  return F.toFixed(2) + ' N';
+}
+const deg = r => r * 180 / PI;
+
+/* ---------- renderer, scenes, camera ---------- */
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.autoClear = false;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const overlay = new THREE.Scene();              // arrows and centre markers, drawn on top
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 1000);
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.09;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x5a6470, 0.8));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+overlay.add(new THREE.HemisphereLight(0xffffff, 0x666666, 0.85));
+const oSun = new THREE.DirectionalLight(0xffffff, 0.55); oSun.position.set(1, 2, 1.5); overlay.add(oSun);
+
+let root = new THREE.Group(); scene.add(root);
+let oRoot = new THREE.Group(); overlay.add(oRoot);
+const arrowRoot = new THREE.Group(); overlay.add(arrowRoot);
+
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+/* ---------- helpers ---------- */
+const std = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.6, metalness: 0.05 }, o));
+const shadow = m => { m.castShadow = true; m.receiveShadow = true; return m; };
+const _m = new THREE.Matrix4(), _s = new V3();
+function orient(o, f, up){ _s.crossVectors(f, up); _m.makeBasis(f, up, _s); o.quaternion.setFromRotationMatrix(_m); }
+function disposeTree(o){
+  o.traverse(n => {
+    if (n.geometry) n.geometry.dispose();
+    if (n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach(m => m.dispose());
+  });
+}
+function ground(r, size, div, y = 0){
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size), std(css('--ground'), { roughness: 1 }));
+  m.rotation.x = -PI/2; m.position.y = y; m.receiveShadow = true; r.add(m);
+  if (div){
+    const gh = new THREE.GridHelper(size, div, css('--grid'), css('--grid'));
+    gh.position.y = y + size * 0.0002;
+    gh.material.transparent = true; gh.material.opacity = 0.35;
+    r.add(gh);
+  }
+}
+function sector(r1, r2, a1, a2){
+  const s = new THREE.Shape();
+  s.moveTo(r2*Math.cos(a1), r2*Math.sin(a1));
+  s.absarc(0, 0, r2, a1, a2, false);
+  s.lineTo(r1*Math.cos(a2), r1*Math.sin(a2));
+  s.absarc(0, 0, r1, a2, a1, true);
+  s.lineTo(r2*Math.cos(a1), r2*Math.sin(a1));
+  return s;
+}
+function makeCar(color, L){
+  const grp = new THREE.Group(); const W = L*0.46, H = L*0.2;
+  const paint = std(color, { metalness: 0.3, roughness: 0.4 });
+  const glass = std('#1f2a37', { metalness: 0.2, roughness: 0.2 });
+  const tyre = std('#1a1a1a', { roughness: 0.9 });
+  const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(L, H, W), paint)); grp.add(body);
+  const cab = shadow(new THREE.Mesh(new THREE.BoxGeometry(L*0.5, H*0.85, W*0.86), glass)); cab.position.set(-L*0.05, H*0.9, 0); grp.add(cab);
+  const roof = shadow(new THREE.Mesh(new THREE.BoxGeometry(L*0.46, H*0.12, W*0.8), paint)); roof.position.set(-L*0.05, H*1.36, 0); grp.add(roof);
+  const wg = new THREE.CylinderGeometry(L*0.11, L*0.11, W*0.2, 20);
+  for (const x of [-0.3, 0.3]) for (const z of [-0.45, 0.45]){
+    const w = shadow(new THREE.Mesh(wg, tyre)); w.rotation.x = PI/2; w.position.set(x*L, -H*0.5, z*W); grp.add(w);
+  }
+  return grp;   // centre of mass at the origin, wheels touch at y = -0.21 L
+}
+function makeCart(){
+  const grp = new THREE.Group();
+  const red = std('#dc2626', { roughness: 0.45, metalness: 0.2 }), dark = std('#1f2937'), steel = std('#9ca3af', { metalness: 0.6, roughness: 0.35 });
+  const skin = std('#e9bf95', { roughness: 0.8 }), shirt = std('#2563eb');
+  const body = shadow(new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.5, 1.25), red)); body.position.y = -0.1; grp.add(body);
+  const nose = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 1.1), red)); nose.position.set(1.22, -0.16, 0); grp.add(nose);
+  for (const x of [-0.45, 0.4]){
+    const seat = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.6, 1.1), dark)); seat.position.set(x - 0.25, 0.35, 0); grp.add(seat);
+    for (const z of [-0.3, 0.3]){
+      const t = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.36, 0.3), shirt)); t.position.set(x - 0.08, 0.3, z); grp.add(t);
+      const hd = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.15, 16, 12), skin)); hd.position.set(x - 0.08, 0.6, z); grp.add(hd);
+    }
+  }
+  const wg = new THREE.CylinderGeometry(0.11, 0.11, 0.12, 16);
+  for (const x of [-0.75, 0.75]) for (const z of [-0.62, 0.62]){
+    const w = shadow(new THREE.Mesh(wg, steel)); w.rotation.x = PI/2; w.position.set(x, -0.43, z); grp.add(w);
+  }
+  return grp;
+}
+function centreGroup(C, R, plane, size){
+  const grp = new THREE.Group(); const col = css('--path');
+  const pts = [];
+  for (let i = 0; i <= 256; i++){
+    const a = i/256*2*PI;
+    pts.push(plane === 'xy' ? new V3(C.x + R*Math.sin(a), C.y - R*Math.cos(a), C.z) : new V3(C.x + R*Math.cos(a), C.y, C.z + R*Math.sin(a)));
+  }
+  const circ = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineDashedMaterial({ color: col, dashSize: size*3, gapSize: size*2, transparent: true, opacity: 0.7 }));
+  circ.computeLineDistances(); grp.add(circ);
+  const dot = new THREE.Mesh(new THREE.SphereGeometry(size, 16, 12), new THREE.MeshBasicMaterial({ color: col }));
+  dot.position.copy(C); grp.add(dot);
+  const rl = new THREE.Line(new THREE.BufferGeometry().setFromPoints([C.clone(), C.clone()]),
+    new THREE.LineDashedMaterial({ color: col, dashSize: size*2, gapSize: size*1.4, transparent: true, opacity: 0.9 }));
+  grp.add(rl);
+  oRoot.add(grp);
+  return { grp, rl };
+}
+function updRadius(cg, C, P){
+  const a = cg.rl.geometry.attributes.position;
+  a.setXYZ(0, C.x, C.y, C.z); a.setXYZ(1, P.x, P.y, P.z); a.needsUpdate = true;
+  cg.rl.computeLineDistances(); cg.rl.geometry.computeBoundingSphere();
+}
+function sumF(c){ const r = new V3(); for (const k in c.F) r.add(c.F[k]); return r; }
+function rows(list){
+  return '<dl class="ro">' + list.map(([k, v, c, bad]) =>
+    `<dt>${c ? `<i style="--c:${COL[c] || c}"></i>` : ''}${k}</dt><dd${bad ? ' class="bad"' : ''}>${v}</dd>`).join('') + '</dl>';
+}
+const eq = (...l) => `<div class="eq">${l.map((x, i) => `<div class="${i ? '' : 'main'}">${x}</div>`).join('')}</div>`;
+const cam = (pos, target) => { camera.position.copy(pos); controls.target.copy(target); };
+
+/* ---------- arrows and labels ---------- */
+const cylGeo = new THREE.CylinderGeometry(1, 1, 1, 16);
+const coneGeo = new THREE.ConeGeometry(1, 1, 22);
+const _d = new V3();
+class Arrow {
+  constructor(color, opacity = 1){
+    this.mat = new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.28, roughness: 0.45, transparent: opacity < 1, opacity, depthWrite: opacity >= 1 });
+    this.shaft = new THREE.Mesh(cylGeo, this.mat); this.head = new THREE.Mesh(coneGeo, this.mat);
+    this.group = new THREE.Group(); this.group.add(this.shaft, this.head);
+    this.tip = new V3(); this.dir = new V3();
+    arrowRoot.add(this.group);
+  }
+  set(origin, vec, th){
+    const len = vec.length();
+    if (len < th*1.2){ this.group.visible = false; return false; }
+    this.group.visible = true;
+    const hl = Math.min(len*0.42, th*5.5), sl = len - hl;
+    this.shaft.scale.set(th, Math.max(sl, 1e-4), th); this.shaft.position.set(0, sl/2, 0);
+    this.head.scale.set(th*2.4, hl, th*2.4); this.head.position.set(0, sl + hl/2, 0);
+    this.group.position.copy(origin);
+    this.dir.copy(vec).divideScalar(len);
+    this.group.quaternion.setFromUnitVectors(Y, this.dir);
+    this.tip.copy(origin).add(vec);
+    return true;
+  }
+}
+const arrows = {};
+function arrow(id, color, op = 1){ return arrows[id] || (arrows[id] = new Arrow(color, op)); }
+
+const labelLayer = $('#labels'); const labels = {};
+const _p = new V3();
+function placeLabel(id, text, color, world, warn){
+  let el = labels[id];
+  if (!el){ el = document.createElement('div'); el.className = 'lbl'; labelLayer.appendChild(el); labels[id] = el; el._t = ''; }
+  if (el._t !== text){ el.textContent = text; el._t = text; }
+  el.style.setProperty('--c', color);
+  el.classList.toggle('warn', !!warn);
+  _p.copy(world).project(camera);
+  if (_p.z > 1 || _p.z < -1){ el.style.display = 'none'; return; }
+  const w = stage.clientWidth, h = stage.clientHeight;
+  el.style.display = '';
+  el.style.transform = `translate(${((_p.x + 1)/2*w).toFixed(1)}px, ${((1 - _p.y)/2*h).toFixed(1)}px) translate(-50%, -50%)`;
+}
+
+/* ---------- state ---------- */
+const state = {
+  playing: true, time: 1, arrowScale: 1, view: null, tracking: false, camDirty: false,
+  show: { zone: true, resultant: true, components: false, resolve: false, velocity: false, centre: true, labels: true },
+  on: { W: true, N: true, T: true, D: true, F: true, A: true, Fr: true }
+};
+let needsRebuild = false;
+
+/* ---------- vertical circle maths (loop and string) ---------- */
+function vertical(C, R, phi, v, m, id, uniform){
+  const s = Math.sin(phi), co = Math.cos(phi);
+  const pos = new V3(C.x + R*s, C.y - R*co, C.z);
+  const u = new V3(-s, co, 0), t = new V3(co, s, 0);
+  const W = new V3(0, -m*g, 0);
+  const X = m*v*v/R - W.dot(u);            // contact force along u (towards centre)
+  const c = { pos, u, t, v, m, R, C, F: { W, [id]: u.clone().multiplyScalar(X) }, S: { W: m*g, [id]: X } };
+  if (uniform){ const D = -W.dot(t); c.F.D = t.clone().multiplyScalar(D); c.S.D = D; }   // tangential force that keeps speed constant
+  return c;
+}
+const vTopSpeed = (p, phi) => p.mode === 'uniform' ? Math.max(p.vtop, 0)
+  : Math.sqrt(Math.max(p.vtop*p.vtop + 2*g*p.R*(1 + Math.cos(phi)), 1e-6));
+const MODE = { k: 'mode', type: 'seg', ui: true, options: [['energy', 'Realistic speed changes'], ['uniform', 'Constant speed']] };
+const isU = p => p.mode === 'uniform';
+const isCh = p => p.mode === 'challenge';
+const dRow = c => c.S.D === undefined ? [] : [[c.S.D >= 0 ? 'Driving force (forwards)' : 'Braking force (backwards)', fmtF(Math.abs(c.S.D)), 'D']];
+const modeNote = (p, extra) => isU(p)
+  ? `<p>Constant speed: a force along the path (drive or brake) cancels the part of weight along the path. Nothing speeds the object up or slows it down, so ΣF points exactly at the centre everywhere and always equals mv²/r.</p>${extra || ''}`
+  : `<p>Realistic: the only force along the path is the component of weight, so kinetic energy and gravitational potential energy swap and the speed changes. ΣF only points at the centre at the top and bottom; elsewhere it also has a part along the path.</p><p>The part of ΣF towards the centre is still always mv²/r. Turn on “Resolve ΣF” to see this.</p>`;
+
+/* ---------- scenarios ---------- */
+const S = {};
+
+S.loop = {
+  id: 'loop', name: 'Rollercoaster loop', icon: '🎢', tag: 'Vertical circle: weight and reaction',
+  p: { R: 10, vtop: 12, m: 400, mode: 'energy', H: 22, muR: 0, cda: 0 }, phi: 0.35,
+  params: [
+    { ...MODE, rebuild: true, reset: true, options: [...MODE.options, ['challenge', 'Drop challenge']] },
+    { k: 'H', label: 'Drop height above loop bottom, H', min: 5, max: 60, step: 0.1, unit: 'm', dec: 1, rebuild: true, reset: true, show: isCh },
+    { k: 'R', label: 'Loop radius, r', min: 5, max: 20, step: 0.5, unit: 'm', dec: 1, rebuild: true, reset: true },
+    { k: 'vtop', label: p => isU(p) ? 'Speed (constant)' : 'Speed at the top', min: 0, max: 25, step: 0.1, unit: 'm/s', dec: 1, show: p => !isCh(p) },
+    { k: 'm', label: 'Mass of cart and riders', min: 100, max: 1000, step: 10, unit: 'kg', dec: 0, reset: true },
+    { k: 'cda', label: 'Air resistance: drag area, C<sub>d</sub>A', min: 0, max: 2, step: 0.05, unit: 'm²', dec: 2, reset: true, show: isCh },
+    { k: 'muR', label: 'Rolling friction coefficient, μ<sub>r</sub>', min: 0, max: 0.05, step: 0.001, unit: '', dec: 3, reset: true, show: isCh },
+  ],
+  resetMass(){ this.ch = { s: 0.01, v: 0, lost: 0, result: null, prevPh: -1, done: false }; },
+  get forces(){ return [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'N', name: 'Normal reaction from track', sym: 'N', signed: true },
+    ...(isU(this.p) ? [{ id: 'D', name: 'Drive or brake force (keeps speed constant)', sym: 'F' }] : []) ]; },
+  L0(p){ return p.R*0.26; }, thick(p){ return p.R*0.011 + 0.03; }, vk(p){ return p.R*0.26 / (1.6*Math.sqrt(g*p.R)); },
+  build(r){
+    const R = this.p.R, C = this.C = new V3(0, R + 1.35, 0);
+    ground(r, Math.max(140, R*12), 70);
+    const steel = std('#aab3bf', { metalness: 0.55, roughness: 0.35 }), spineM = std('#0f766e', { roughness: 0.55 }), leg = std('#8b96a3', { metalness: 0.4 });
+    for (const z of [-0.62, 0.62]){
+      const rail = shadow(new THREE.Mesh(new THREE.TorusGeometry(R + 0.62, 0.09, 10, 220), steel)); rail.position.set(C.x, C.y, z); r.add(rail);
+      const run = shadow(new THREE.Mesh(new THREE.BoxGeometry(R*5.2, 0.16, 0.16), steel)); run.position.set(0, C.y - R - 0.62, z); r.add(run);
+    }
+    const sp = shadow(new THREE.Mesh(new THREE.TorusGeometry(R + 1.0, 0.22, 12, 220), spineM)); sp.position.copy(C); r.add(sp);
+    const runS = shadow(new THREE.Mesh(new THREE.BoxGeometry(R*5.2, 0.4, 0.4), spineM)); runS.position.set(0, C.y - R - 1.0, 0); r.add(runS);
+    const n = Math.round(2*PI*R/1.1), ties = new THREE.InstancedMesh(new THREE.BoxGeometry(0.14, 0.45, 1.36), steel, n), d = new THREE.Object3D();
+    for (let i = 0; i < n; i++){
+      const a = i/n*2*PI;
+      d.position.set(C.x + (R + 0.8)*Math.sin(a), C.y - (R + 0.8)*Math.cos(a), 0); d.rotation.set(0, 0, a); d.updateMatrix(); ties.setMatrixAt(i, d.matrix);
+    }
+    ties.castShadow = true; r.add(ties);
+    for (const sx of [-1, 1]){ const col = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, C.y, 12), leg)); col.position.set(sx*(R + 1.0), C.y/2, 0); r.add(col); }
+    const top = C.y + R + 1.0;
+    const tower = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.42, top, 12), leg)); tower.position.set(0, top/2, -3); r.add(tower);
+    const beam = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 3), leg)); beam.position.set(0, top, -1.5); r.add(beam);
+    this.cart = makeCart(); r.add(this.cart);
+    this.cg = centreGroup(C, R, 'xy', R*0.012 + 0.06);
+  },
+  env(p){ const s = p.R*2 + 8; return { shadow: [s, this.C], fog: [p.R*7, p.R*26], clip: [0.1, 1500], dist: [3, p.R*12] }; },
+  step(dt){ const v = vTopSpeed(this.p, this.phi); this.phi = (this.phi + v/this.p.R*dt) % (2*PI); },
+  compute(){
+    const c = vertical(this.C, this.p.R, this.phi, vTopSpeed(this.p, this.phi), this.p.m, 'N', isU(this.p));
+    const vc = Math.sqrt(g*this.p.R);
+    if (c.S.N < 0) c.warn = `N would be negative, so the track would have to pull the cart inwards. Without upstop wheels the cart leaves the track. It needs at least √(gr) = ${vc.toFixed(1)} m/s at the top.`;
+    return c;
+  },
+  pose(c){ this.cart.position.copy(c.pos); orient(this.cart, c.t, c.u); updRadius(this.cg, c.C, c.pos); },
+  views: [
+    { id: 'orbit', label: '3D', fn(){ const S0 = S.loop, R = S0.p.R; cam(new V3(R*1.9, S0.C.y + R*0.5, R*3.1), S0.C); } },
+    { id: 'side', label: 'Side-on', fn(){ const S0 = S.loop, R = S0.p.R; cam(new V3(0, S0.C.y, R*4.2), S0.C); } },
+  ],
+  presets: [ { label: 'Bottom', phi: 0 }, { label: 'Side', phi: PI/2 }, { label: 'Top', phi: PI } ],
+  readout(c){
+    const { R, m } = this.p, res = sumF(c), a = this.phi;
+    return rows([
+      ['Angle from the bottom, θ', deg(a).toFixed(0) + '°'],
+      ['Height above the bottom', (R*(1 - Math.cos(a))).toFixed(1) + ' m'],
+      ['Speed, v', c.v.toFixed(1) + ' m/s', 'v'],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Normal reaction, N', fmtF(c.S.N), 'N', c.S.N < 0],
+      ['Riders feel N ÷ mg', (c.S.N/(m*g)).toFixed(2) + ' g', null, c.S.N < 0],
+      ...dRow(c),
+      ['Resultant, ΣF', fmtF(res.length()), 'R'],
+      ['ΣF towards the centre', fmtF(res.dot(c.u)), 'Fc'],
+      ['ΣF along the track', fmtF(Math.abs(res.dot(c.t))), 'Ft'],
+      ['mv²/r', fmtF(m*c.v*c.v/R)],
+    ]) + eq('Towards centre: N − mg cos θ = mv²/r',
+            'At the top: N + mg = mv²/r. At the bottom: N − mg = mv²/r.',
+            `Minimum speed at the top: √(gr) = ${Math.sqrt(g*R).toFixed(1)} m/s`);
+  },
+  get note(){ return modeNote(this.p) + `<p>Reduce the speed at the top below √(gr): N would have to become negative, which a track can't provide. N is always biggest at the bottom.</p>`; }
+};
+
+/* ---------- rollercoaster drop challenge ---------- */
+function buildPath(H, R){
+  const y0 = 1.35, Ld = Math.max(1.6*H, 18), run = 14, xs = -(run + Ld), zs = 1.1;
+  const X = [], Yy = [], Z = [], TX = [], TY = [], K = [], PH = [], SEG = [];
+  const add = (x, y, z, tx, ty, k, ph, sg) => { X.push(x); Yy.push(y); Z.push(z); TX.push(tx); TY.push(ty); K.push(k); PH.push(ph); SEG.push(sg); };
+  const nd = Math.ceil(Ld*1.6/0.2), b = PI/(2*Ld);
+  for (let i = 0; i < nd; i++){
+    const u = i/nd, y1 = -H*b*Math.cos(PI*u/2), y2 = H*b*b*Math.sin(PI*u/2), l = Math.hypot(1, y1);
+    add(xs + Ld*u, y0 + H*(1 - Math.sin(PI*u/2)), -zs, 1/l, y1/l, y2/Math.pow(1 + y1*y1, 1.5), -1, 0);
+  }
+  const nr = Math.ceil(run/0.25);
+  for (let i = 0; i < nr; i++) add(-run + run*i/nr, y0, -zs, 1, 0, 0, -1, 1);
+  const nl = Math.ceil(2*PI*R/0.2);
+  for (let i = 0; i < nl; i++){ const ph = i/nl*2*PI; add(R*Math.sin(ph), y0 + R - R*Math.cos(ph), -zs + 2*zs*ph/(2*PI), Math.cos(ph), Math.sin(ph), 1/R, ph, 2); }
+  const ne = Math.ceil(50/0.25);
+  for (let i = 0; i <= ne; i++) add(50*i/ne, y0, zs, 1, 0, 0, -1, 3);
+  const n = X.length, S0 = new Array(n).fill(0);
+  for (let i = 1; i < n; i++) S0[i] = S0[i-1] + Math.hypot(X[i] - X[i-1], Yy[i] - Yy[i-1]);
+  return { X, Y: Yy, Z, TX, TY, K, PH, SEG, S: S0, n, y0, xs, Ld, run, C: new V3(0, y0 + R, 0), sBrake: S0[n-1] - 28 };
+}
+function samplePath(P, s){
+  s = Math.max(0, Math.min(s, P.S[P.n-1]));
+  let lo = 0, hi = P.n - 1;
+  while (hi - lo > 1){ const mid = (lo + hi) >> 1; if (P.S[mid] <= s) lo = mid; else hi = mid; }
+  const f = (s - P.S[lo])/((P.S[hi] - P.S[lo]) || 1), L = A => A[lo] + (A[hi] - A[lo])*f;
+  let tx = L(P.TX), ty = L(P.TY); const tl = Math.hypot(tx, ty) || 1; tx /= tl; ty /= tl;
+  const same = P.SEG[lo] === P.SEG[hi];
+  return { x: L(P.X), y: L(P.Y), z: L(P.Z), tx, ty, k: same ? L(P.K) : P.K[lo],
+    ph: same && P.PH[lo] >= 0 ? L(P.PH) : P.PH[lo], seg: P.SEG[lo] };
+}
+const CH = {
+  build(r){
+    const p = this.p, R = p.R, P = this.path = buildPath(p.H, p.R); this.C = P.C;
+    if (!this.ch) this.resetMass();
+    ground(r, Math.max(300, (50 - P.xs)*3), 60);
+    const steel = std('#aab3bf', { metalness: 0.55, roughness: 0.35 }), spineM = std('#0f766e', { roughness: 0.55 }), leg = std('#8b96a3', { metalness: 0.4 });
+    const rails = [[], []], spine = [];
+    for (let i = 0; i < P.n; i += 2){
+      const nx = -P.TY[i], ny = P.TX[i], x = P.X[i] - nx*0.62, y = P.Y[i] - ny*0.62;
+      rails[0].push(new V3(x, y, P.Z[i] - 0.62)); rails[1].push(new V3(x, y, P.Z[i] + 0.62));
+      spine.push(new V3(P.X[i] - nx*1.0, P.Y[i] - ny*1.0, P.Z[i]));
+    }
+    const tube = (pts, rad, mat) => shadow(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length, rad, 8, false), mat));
+    r.add(tube(rails[0], 0.09, steel), tube(rails[1], 0.09, steel), tube(spine, 0.22, spineM));
+    let lastS = -99;
+    for (let i = 0; i < P.n; i++){
+      if (P.SEG[i] === 2 || P.S[i] - lastS < 6) continue;
+      lastS = P.S[i]; const h = P.Y[i] - 1.1; if (h < 0.8) continue;
+      const col = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, h, 10), leg)); col.position.set(P.X[i], h/2, P.Z[i]); r.add(col);
+    }
+    for (const sx of [-1, 1]){ const col = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.34, P.C.y, 12), leg)); col.position.set(sx*(R + 1.0), P.C.y/2, 0); r.add(col); }
+    // lift hill up to the start point
+    const top = new V3(P.X[0], P.Y[0] - 1.0, P.Z[0]), foot = new V3(P.X[0] - (P.Y[0] - 1.0)/Math.tan(0.7), 0.35, P.Z[0]);
+    const liftDir = top.clone().sub(foot), liftLen = liftDir.length();
+    const lift = shadow(new THREE.Mesh(new THREE.BoxGeometry(liftLen, 0.4, 0.4), spineM));
+    lift.position.copy(foot).addScaledVector(liftDir, 0.5); lift.rotation.z = Math.atan2(liftDir.y, liftDir.x); r.add(lift);
+    for (let k = 1; k < 5; k++){
+      const pt = foot.clone().addScaledVector(liftDir, k/5), h = pt.y;
+      const col = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.28, h, 10), leg)); col.position.set(pt.x, h/2, pt.z); r.add(col);
+    }
+    this.cart = makeCart(); r.add(this.cart);
+    this.cg = centreGroup(P.C, R, 'xy', R*0.012 + 0.06);
+  },
+  env(p){
+    const P = this.path, cx = (P.xs + 50)/2, size = Math.max(50 - P.xs, p.H*2)/2 + 10;
+    return { shadow: [size, new V3(cx, p.H/2, 0)], fog: [size*4, size*14], clip: [0.1, 4000], dist: [3, size*6] };
+  },
+  step(dt){
+    const ch = this.ch, P = this.path, p = this.p, n = 20, h = dt/n;
+    if (ch.done) return;
+    for (let i = 0; i < n; i++){
+      const q = samplePath(P, ch.s);
+      const N = p.m*(ch.v*ch.v*q.k + g*q.tx);
+      const sg = ch.v >= 0 ? 1 : -1, air = 0.6*p.cda*ch.v*ch.v, fr = p.muR*Math.abs(N);
+      const braking = ch.s > P.sBrake && ch.v > 0;
+      let a = -g*q.ty - sg*(air + fr)/p.m - (braking ? 6 : 0);
+      const vOld = ch.v;
+      ch.v += a*h;
+      if (braking && ch.v < 0) ch.v = 0;
+      ch.s += ch.v*h;
+      ch.lost += (air + fr)*Math.abs(ch.v*h);
+      if (ch.s <= 0){ ch.s = 0; if (ch.v < 0) ch.v = 0; }
+      const q2 = samplePath(P, ch.s);
+      if (!ch.result){
+        if (q2.ph >= PI && ch.prevPh >= 0 && ch.prevPh < PI && ch.v > 0){
+          ch.result = { v: ch.v, ratio: (ch.v*ch.v/p.R - g)/g };
+        } else if (vOld > 0 && ch.v <= 0 && ch.s > 1 && ch.s < P.sBrake){
+          ch.result = { stall: true, h: q2.y - P.y0 };
+        }
+      }
+      ch.prevPh = q2.ph;
+      if (ch.s > P.sBrake && ch.v === 0){ ch.done = true; break; }
+    }
+  },
+  compute(){
+    const P = this.path, p = this.p, ch = this.ch, q = samplePath(P, ch.s), m = p.m;
+    const v = Math.abs(ch.v), sg = ch.v >= 0 ? 1 : -1, moving = v > 1e-3;
+    const tf = new V3(q.tx, q.ty, 0), u = new V3(-q.ty, q.tx, 0);
+    const Nm = m*(ch.v*ch.v*q.k + g*q.tx), air = 0.6*p.cda*v*v, fr = p.muR*Math.abs(Nm);
+    const F = { W: new V3(0, -m*g, 0), N: u.clone().multiplyScalar(Nm),
+      A: tf.clone().multiplyScalar(moving ? -sg*air : 0), Fr: tf.clone().multiplyScalar(moving ? -sg*fr : 0) };
+    if (ch.s > P.sBrake && ch.v > 0) F.B = tf.clone().multiplyScalar(-6*m);
+    const pos = new V3(q.x, q.y, q.z);
+    const c = { pos, u, tf, q, t: tf.clone().multiplyScalar(sg), v, m, R: p.R, C: q.ph >= 0 ? P.C.clone() : pos.clone(), F, S: { W: m*g, N: Nm, A: air, Fr: fr } };
+    const vt = Math.sqrt(g*p.R), res = ch.result;
+    if (!res){ c.warn = `Challenge: set the drop height so riders are weightless at the top of the loop (N = 0). That needs v = √(gr) = ${vt.toFixed(2)} m/s there.`; c.warnKind = 'info'; }
+    else if (res.stall){ c.warn = `The cart stopped ${res.h.toFixed(1)} m above the bottom of the loop and rolled back. Raise the drop or reduce resistance, then press “Release cart”.`; c.warnKind = 'bad'; }
+    else if (Math.abs(res.ratio) <= 0.05){ c.warn = `Weightless! At the top v = ${res.v.toFixed(2)} m/s and N = ${res.ratio >= 0 ? '+' : '−'}${Math.abs(res.ratio).toFixed(2)} g. Now add air resistance or friction and find the new drop height.`; c.warnKind = 'good'; }
+    else if (res.ratio > 0){ c.warn = `Too fast at the top: v = ${res.v.toFixed(2)} m/s, so N = +${res.ratio.toFixed(2)} g and riders are pressed into their seats. Lower the drop or add resistance.`; c.warnKind = 'bad'; }
+    else { c.warn = `Too slow at the top: v = ${res.v.toFixed(2)} m/s. N would be −${Math.abs(res.ratio).toFixed(2)} g, which a track can't provide; only the upstop wheels keep the cart on. Raise the drop or reduce resistance.`; c.warnKind = 'bad'; }
+    return c;
+  },
+  pose(c){ this.cart.position.copy(c.pos); orient(this.cart, c.tf, c.u); updRadius(this.cg, c.C, c.pos); },
+  readout(c){
+    const p = this.p, P = this.path, ch = this.ch, q = c.q, m = p.m, vt = Math.sqrt(g*p.R), res = ch.result;
+    const where = ['On the drop', 'Run-in to the loop', 'In the loop', 'Exit and brakes'][q.seg] + (q.ph >= 0 ? ` (θ = ${deg(q.ph).toFixed(0)}° from bottom)` : '');
+    const resTxt = !res ? 'not reached yet' : res.stall ? 'stalled before the top' : `v = ${res.v.toFixed(2)} m/s, N = ${res.ratio >= 0 ? '+' : '−'}${Math.abs(res.ratio).toFixed(2)} g`;
+    return rows([
+      ['Position', where],
+      ['Height above loop bottom', (q.y - P.y0).toFixed(1) + ' m'],
+      ['Speed, v', c.v.toFixed(2) + ' m/s', 'v'],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Normal reaction, N', fmtF(c.S.N), 'N', c.S.N < 0],
+      ['Riders feel N ÷ mg', (c.S.N/(m*g)).toFixed(2) + ' g', null, c.S.N < 0],
+      ['Air resistance, ½ρC<sub>d</sub>Av²', fmtF(c.S.A), 'A'],
+      ['Rolling friction, μ<sub>r</sub>N', fmtF(c.S.Fr), 'Fr'],
+      ['Energy lost so far', `${(ch.lost/1000).toFixed(1)} kJ <span class="muted">(${(100*ch.lost/(m*g*p.H)).toFixed(1)}% of mgH)</span>`],
+      ['Target speed at the top, √(gr)', vt.toFixed(2) + ' m/s'],
+      ['Result at the top', resTxt, null, !!res && (res.stall || Math.abs(res.ratio) > 0.05)],
+    ]) + eq('Weightless at the top: mg = mv²/r, so v² = gr',
+            `No losses: mgH = mg(2r) + ½mgr, so H = 2.5r = ${(2.5*p.R).toFixed(1)} m`,
+            'With losses: mgH = mg(2r) + ½mgr + work done against resistance');
+  },
+  note: `<p>The cart starts from rest at height H above the bottom of the loop. Riders are weightless at the top when N = 0: weight alone then provides the centripetal force, so v = √(gr).</p>
+    <p>With no losses, energy conservation gives H = 2.5r for any mass. Find it first. Then add air resistance or rolling friction and find how much higher the drop must be.</p>
+    <p>With only rolling friction on, change the mass: friction and weight both scale with m, so the height needed stays the same. With air resistance on, a heavier cart needs a slightly lower drop, because drag takes a smaller fraction of its energy.</p>
+    <p class="muted">Air density is taken as 1.2 kg m⁻³. The target is N within ±0.05 g of zero.</p>`,
+  forces: [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'N', name: 'Normal reaction from track', sym: 'N', signed: true },
+            { id: 'A', name: 'Air resistance', sym: 'D' }, { id: 'Fr', name: 'Rolling friction', sym: 'F' } ],
+  views: [
+    { id: 'orbit', label: 'Whole ride', fn(){ const L = S.loop, P = L.path, cx = (P.xs + 50)/2, w = 50 - P.xs; cam(new V3(cx + w*0.12, L.p.H*0.55 + w*0.22, w*0.8), new V3(cx, L.p.H*0.3, 0)); } },
+    { id: 'side', label: 'Side-on', fn(){ const L = S.loop, P = L.path, cx = (P.xs + 50)/2, w = 50 - P.xs, y = Math.max(L.p.H, 2*L.p.R)*0.45 + 1; cam(new V3(cx, y, w*1.0), new V3(cx, y, 0)); } },
+    { id: 'follow', label: 'Follow cart', track: 'follow', fn(c){ const R = S.loop.p.R; cam(c.pos.clone().add(new V3(R*0.6, R*0.5, R*2.4)), c.pos); } },
+  ],
+  presets: [ { label: 'Release cart', play: true, fn(s){ s.resetMass(); } } ],
+};
+{
+  const L = S.loop, base = {};
+  for (const k of ['build', 'env', 'step', 'compute', 'pose', 'readout']){
+    base[k] = L[k];
+    L[k] = function(...a){ return (isCh(this.p) ? CH[k] : base[k]).apply(this, a); };
+  }
+  for (const k of ['forces', 'note', 'views', 'presets']){
+    const d = Object.getOwnPropertyDescriptor(L, k);
+    const orig = d.get ? () => d.get.call(L) : () => d.value;
+    Object.defineProperty(L, k, { get(){ return isCh(L.p) ? CH[k] : orig(); }, configurable: true });
+  }
+}
+
+S.string = {
+  id: 'string', name: 'Mass on a string', icon: '🪀', tag: 'Vertical circle: weight and tension',
+  p: { R: 0.8, vtop: 3.5, m: 0.5, mode: 'energy' }, phi: 0.35,
+  params: [
+    MODE,
+    { k: 'R', label: 'String length, r', min: 0.3, max: 1.5, step: 0.05, unit: 'm', dec: 2, rebuild: true },
+    { k: 'vtop', label: p => isU(p) ? 'Speed (constant)' : 'Speed at the top', min: 0, max: 8, step: 0.05, unit: 'm/s', dec: 2 },
+    { k: 'm', label: 'Mass', min: 0.1, max: 2, step: 0.05, unit: 'kg', dec: 2 },
+  ],
+  get forces(){ return [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'T', name: 'Tension in string', sym: 'T', signed: true },
+    ...(isU(this.p) ? [{ id: 'D', name: 'Push along the path (keeps speed constant)', sym: 'F' }] : []) ]; },
+  L0(p){ return p.R*0.3; }, thick(p){ return p.R*0.011 + 0.002; }, vk(p){ return p.R*0.3 / (1.6*Math.sqrt(g*p.R)); },
+  build(r){
+    const R = this.p.R, C = this.C = new V3(0, R + 0.5, 0);
+    ground(r, 14, 28);
+    const wood = std('#8b6b4a', { roughness: 0.8 }), metal = std('#9aa3ad', { metalness: 0.6, roughness: 0.3 });
+    const base = shadow(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.04, 0.35), wood)); base.position.set(0, 0.02, -0.2); r.add(base);
+    const post = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, C.y, 12), metal)); post.position.set(0, C.y/2, -0.2); r.add(post);
+    const axle = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.2, 10), metal)); axle.rotation.x = PI/2; axle.position.set(0, C.y, -0.1); r.add(axle);
+    const hub = shadow(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), metal)); hub.position.copy(C); r.add(hub);
+    this.string = shadow(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 8), std('#7c6a4a', { roughness: 0.9 }))); r.add(this.string);
+    this.bob = shadow(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), std('#b8c0ca', { metalness: 0.75, roughness: 0.25 }))); r.add(this.bob);
+    this.cg = centreGroup(C, R, 'xy', R*0.012 + 0.004);
+  },
+  env(p){ return { shadow: [p.R*2 + 0.6, this.C], fog: [6, 22], clip: [0.01, 80], dist: [0.3, 8] }; },
+  step(dt){ const v = vTopSpeed(this.p, this.phi); this.phi = (this.phi + v/this.p.R*dt) % (2*PI); },
+  compute(){
+    const c = vertical(this.C, this.p.R, this.phi, vTopSpeed(this.p, this.phi), this.p.m, 'T', isU(this.p));
+    if (c.S.T < 0) c.warn = `T would be negative, but a string can only pull. It goes slack and the mass leaves the circle. It needs at least √(gr) = ${Math.sqrt(g*this.p.R).toFixed(2)} m/s at the top.`;
+    return c;
+  },
+  pose(c){
+    const rb = 0.03 + 0.03*Math.cbrt(this.p.m);
+    this.bob.scale.setScalar(rb); this.bob.position.copy(c.pos);
+    const d = c.pos.clone().sub(this.C), len = d.length();
+    this.string.position.copy(this.C).addScaledVector(d, 0.5);
+    this.string.scale.set(0.005, len, 0.005);
+    this.string.quaternion.setFromUnitVectors(Y, d.normalize());
+    this.string.material.color.set(c.S.T < 0 ? '#ef4444' : '#7c6a4a');
+    updRadius(this.cg, c.C, c.pos);
+  },
+  views: [
+    { id: 'orbit', label: '3D', fn(){ const s = S.string, R = s.p.R; cam(new V3(R*1.7, s.C.y + R*0.4, R*3.0), s.C); } },
+    { id: 'side', label: 'Side-on', fn(){ const s = S.string, R = s.p.R; cam(new V3(0, s.C.y, R*3.9), s.C); } },
+  ],
+  presets: [ { label: 'Bottom', phi: 0 }, { label: 'Side', phi: PI/2 }, { label: 'Top', phi: PI } ],
+  readout(c){
+    const { R, m } = this.p, res = sumF(c);
+    return rows([
+      ['Angle from the bottom, θ', deg(this.phi).toFixed(0) + '°'],
+      ['Speed, v', c.v.toFixed(2) + ' m/s', 'v'],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Tension, T', fmtF(c.S.T), 'T', c.S.T < 0],
+      ...dRow(c),
+      ['Resultant, ΣF', fmtF(res.length()), 'R'],
+      ['ΣF towards the centre', fmtF(res.dot(c.u)), 'Fc'],
+      ['ΣF along the path', fmtF(Math.abs(res.dot(c.t))), 'Ft'],
+      ['mv²/r', fmtF(m*c.v*c.v/R)],
+    ]) + eq('Towards centre: T − mg cos θ = mv²/r',
+            'At the top: T + mg = mv²/r. At the bottom: T − mg = mv²/r.',
+            `String goes slack at the top if v < √(gr) = ${Math.sqrt(g*R).toFixed(2)} m/s`);
+  },
+  get note(){ return modeNote(this.p, `<p>In practice the hand supplies this push by moving slightly ahead of the mass, so the string isn't quite radial.</p>`) + this._note; },
+  _note: `<p>Tension is greatest at the bottom, where it must support the weight and provide mv²/r as well: T = mg + mv²/r. That's where a string is most likely to snap.</p>
+         <p>At the top, weight is already pointing at the centre, so the string only has to add the rest: T = mv²/r − mg.</p>
+`,
+};
+
+S.bridge = {
+  id: 'bridge', hidden: true, name: 'Car on a bridge', icon: '🌉', tag: 'Hump or dip: weight and reaction',
+  p: { type: 'hump', R: 30, v: 12, m: 1200, mode: 'uniform' }, alpha: -0.4,
+  speed(){
+    const { v, R, type } = this.p; if (isU(this.p)) return v;
+    const drop = R*(1 - Math.cos(this.alpha));          // height below (hump) or above (dip) the middle
+    return Math.sqrt(Math.max(v*v + (type === 'hump' ? 2 : -2)*g*drop, 0.25));
+  },
+  params: [
+    MODE,
+    { k: 'type', type: 'seg', ui: true, options: [['hump', 'Hump-back bridge'], ['dip', 'Dip in the road']], rebuild: true },
+    { k: 'R', label: 'Radius of curvature, r', min: 10, max: 80, step: 1, unit: 'm', dec: 0, rebuild: true },
+    { k: 'v', label: p => isU(p) ? 'Speed (constant)' : 'Speed at the middle', min: 0, max: 35, step: 0.1, unit: 'm/s', dec: 1, mph: true },
+    { k: 'm', label: 'Mass of car', min: 800, max: 2500, step: 50, unit: 'kg', dec: 0 },
+  ],
+  get forces(){ return [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'N', name: 'Normal reaction from road', sym: 'N', signed: true },
+    ...(isU(this.p) ? [{ id: 'D', name: 'Driving or braking force (keeps speed constant)', sym: 'F' }] : []) ]; },
+  L0(){ return 5.5; }, thick(){ return 0.17; }, vk(){ return 5.5/16; },
+  build(r){
+    const p = this.p, R = p.R, Lc = 4.2, hc = 0.21*Lc, hump = p.type === 'hump';
+    const a0 = this.a0 = Math.min(Math.asin(Math.min(22/R, 0.99)), 0.75), ae = a0 + 0.05;
+    if (this.alpha > a0 || this.alpha < -a0) this.alpha = -a0;
+    let C, Rs, r1, r2, q1, q2, amid;
+    if (hump){ C = new V3(0, 8 - R, 0); Rs = R - hc; r1 = Rs - 1.6; r2 = Rs; q1 = Rs; q2 = Rs + 0.9; amid = PI/2; }
+    else { C = new V3(0, hc + 0.9 + R, 0); Rs = R + hc; r1 = Rs; r2 = Rs + 1.6; q1 = Rs - 0.9; q2 = Rs; amid = -PI/2; }
+    this.C = C;
+    const xEnd = Rs*Math.sin(ae), yEnd = hump ? C.y + Rs*Math.cos(ae) : C.y - Rs*Math.cos(ae), yMid = hump ? C.y + Rs : C.y - Rs;
+    this.midY = (yEnd + yMid)/2 + 1.5; this.span = 2*xEnd;
+    ground(r, 600, 60);
+    const stone = std('#b9a88f', { roughness: 0.95 }), road = std('#41454c', { roughness: 0.9 }), wall = std('#cdbfa8', { roughness: 0.95 });
+    const dg = new THREE.ExtrudeGeometry(sector(r1, r2, amid - ae, amid + ae), { depth: 9, bevelEnabled: false, curveSegments: 96 }); dg.translate(0, 0, -4.5);
+    const deck = shadow(new THREE.Mesh(dg, [stone, road])); deck.position.copy(C); r.add(deck);
+    for (const z of [-4.5, 4.2]){
+      const pg = new THREE.ExtrudeGeometry(sector(q1, q2, amid - ae, amid + ae), { depth: 0.3, bevelEnabled: false, curveSegments: 96 }); pg.translate(0, 0, z);
+      const pm = shadow(new THREE.Mesh(pg, wall)); pm.position.copy(C); r.add(pm);
+    }
+    for (const sx of [-1, 1]){
+      const bank = shadow(new THREE.Mesh(new THREE.BoxGeometry(40, yEnd, 14), std(css('--ground'), { roughness: 1 }))); bank.position.set(sx*(xEnd + 20), yEnd/2, 0); r.add(bank);
+      const rd = shadow(new THREE.Mesh(new THREE.BoxGeometry(40, 0.12, 9), road)); rd.position.set(sx*(xEnd + 20), yEnd + 0.06, 0); r.add(rd);
+    }
+    if (hump){
+      const river = new THREE.Mesh(new THREE.PlaneGeometry(2*xEnd, 600), std('#4a86b8', { roughness: 0.3, metalness: 0.1 }));
+      river.rotation.x = -PI/2; river.position.y = 0.05; r.add(river);
+    }
+    this.car = makeCar('#2563eb', Lc); r.add(this.car);
+    this.cg = centreGroup(C, R, 'xy', 0.4);
+  },
+  env(){ const s = Math.max(this.span, 30); return { shadow: [s*0.7, new V3(0, this.midY, 0)], fog: [180, 700], clip: [0.1, 2000], dist: [4, 400] }; },
+  step(dt){ this.alpha += this.speed()/this.p.R*dt; if (this.alpha > this.a0) this.alpha = -this.a0; },
+  compute(){
+    const { R, m, type } = this.p, v = this.speed(), a = this.alpha, s = Math.sin(a), co = Math.cos(a), C = this.C;
+    let pos, u, t;
+    if (type === 'hump'){ pos = new V3(C.x + R*s, C.y + R*co, 0); u = new V3(-s, -co, 0); t = new V3(co, -s, 0); }
+    else { pos = new V3(C.x + R*s, C.y - R*co, 0); u = new V3(-s, co, 0); t = new V3(co, s, 0); }
+    const nDir = type === 'hump' ? u.clone().negate() : u.clone();
+    const W = new V3(0, -m*g, 0);
+    const N = m*v*v/R*u.dot(nDir) - W.dot(nDir);
+    const c = { pos, u, t, nDir, v, m, R, C, F: { W, N: nDir.clone().multiplyScalar(N) }, S: { W: m*g, N } };
+    if (isU(this.p)){ const D = -W.dot(t); c.F.D = t.clone().multiplyScalar(D); c.S.D = D; }
+    if (N < 0) c.warn = `N would be negative: weight alone can't provide mv²/r, so the car leaves the road. Top speed over the crest is √(gr) = ${Math.sqrt(g*R).toFixed(1)} m/s (${(Math.sqrt(g*R)*2.237).toFixed(0)} mph).`;
+    return c;
+  },
+  pose(c){ this.car.position.copy(c.pos); orient(this.car, c.t, c.nDir); updRadius(this.cg, c.C, c.pos); },
+  views: [
+    { id: 'orbit', label: '3D', fn(){ const b = S.bridge, sp = Math.max(b.span, 24); cam(new V3(sp*0.45, b.midY + sp*0.28, sp*0.95 + 8), new V3(0, b.midY, 0)); } },
+    { id: 'side', label: 'Side-on', fn(){ const b = S.bridge, sp = Math.max(b.span, 24); cam(new V3(0, b.midY, sp*1.2 + 12), new V3(0, b.midY, 0)); } },
+    { id: 'close', label: 'Close up', fn(c){ cam(c.pos.clone().add(new V3(3, 3, 17)), c.pos); } },
+  ],
+  presets: [ { label: 'Middle', alpha: 0 } ],
+  readout(c){
+    const { R, m, type } = this.p, res = sumF(c), hump = type === 'hump';
+    return rows([
+      [hump ? 'Angle from the crest' : 'Angle from the lowest point', deg(Math.abs(this.alpha)).toFixed(0) + '°'],
+      ['Speed, v', `${c.v.toFixed(1)} m/s <span class="muted">(${(c.v*2.237).toFixed(0)} mph)</span>`, 'v'],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Normal reaction, N', fmtF(c.S.N), 'N', c.S.N < 0],
+      ['Occupants feel N ÷ mg', (c.S.N/(m*g)).toFixed(2) + ' g', null, c.S.N < 0],
+      ...dRow(c),
+      ['Resultant, ΣF', fmtF(res.length()), 'R'],
+      ['ΣF towards the centre', fmtF(res.dot(c.u)), 'Fc'],
+      ['ΣF along the road', fmtF(Math.abs(res.dot(c.t))), 'Ft'],
+      ['mv²/r', fmtF(m*c.v*c.v/R)],
+    ]) + (hump
+      ? eq('Towards centre: mg cos α − N = mv²/r', 'At the crest: N = mg − mv²/r, so the car feels lighter.', `Leaves the road at the crest if v > √(gr) = ${Math.sqrt(g*R).toFixed(1)} m/s`)
+      : eq('Towards centre: N − mg cos α = mv²/r', 'At the lowest point: N = mg + mv²/r, so the car feels heavier.', 'Suspension and tyres take the biggest load here.'));
+  },
+  get note(){ return (isU(this.p)
+      ? `<p>The speed is constant, so the resultant always points exactly at the centre of the circle and has size mv²/r. The driving or braking force cancels the component of weight along the slope (air resistance ignored).</p>`
+      : `<p>Realistic: the car coasts with no engine or brakes, so the component of weight along the road changes its speed. ${this.p.type === 'hump' ? 'It is slowest at the crest.' : 'It is fastest at the lowest point.'} ΣF only points at the centre in the middle.</p>`) + this._note; },
+  _note: `<p>On the hump the centre is below the road, so weight must be bigger than N. On the dip the centre is above the road, so N must be bigger than weight.</p>
+`
+};
+
+S.banked = {
+  id: 'banked', name: 'Banked track', icon: '🏎️', tag: 'Horizontal circle: N, friction, weight',
+  p: { R: 50, theta: 20, v: 15, mu: 0.6, m: 1200 }, psi: 0.6,
+  params: [
+    { k: 'R', label: 'Radius of bend, r', min: 20, max: 120, step: 1, unit: 'm', dec: 0, rebuild: true },
+    { k: 'theta', label: 'Banking angle, θ', min: 0, max: 45, step: 0.5, unit: '°', dec: 1, rebuild: true },
+    { k: 'v', label: 'Speed (constant)', min: 0, max: 45, step: 0.1, unit: 'm/s', dec: 1, mph: true },
+    { k: 'mu', label: 'Coefficient of friction, μ', min: 0, max: 1.2, step: 0.01, unit: '', dec: 2 },
+    { k: 'm', label: 'Mass of car', min: 800, max: 2500, step: 50, unit: 'kg', dec: 0 },
+    { type: 'button', label: 'Set the speed where no friction is needed', action(s){ const p = s.p; p.v = Math.round(Math.sqrt(p.R*g*Math.tan(p.theta*PI/180))*10)/10; } },
+  ],
+  forces: [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'N', name: 'Normal reaction from track', sym: 'N' }, { id: 'F', name: 'Friction (sideways, along the slope)', sym: 'F' } ],
+  L0(){ return 6; }, thick(){ return 0.19; }, vk(){ return 6/18; },
+  build(r){
+    const { R, theta } = this.p, th = theta*PI/180, w = 8, tn = Math.tan(th), H = 2*w*tn, b = 0.15;
+    const Lc = 4.2, hc = 0.21*Lc, Rs = R + hc*Math.sin(th);
+    this.Cy = b + (Rs - (R - w))*tn + hc*Math.cos(th);
+    ground(r, R*8 + 300, 0);
+    const road = std('#41454c', { roughness: 0.9, side: THREE.DoubleSide }), wall = std('#b8b2a7', { roughness: 0.95, side: THREE.DoubleSide });
+    r.add(shadow(new THREE.Mesh(new THREE.LatheGeometry([new V2(R - w, b), new V2(R + w, b + H)], 200), road)));
+    r.add(shadow(new THREE.Mesh(new THREE.LatheGeometry([new V2(R + w, b + H), new V2(R + w, b + H + 1), new V2(R + w + 0.6, b + H + 1), new V2(R + w + 0.6 + (H + 1.15)*1.3, 0)], 200), wall)));
+    const inf = new THREE.Mesh(new THREE.CircleGeometry(R - w, 120), std('#6f9a5c', { roughness: 1 })); inf.rotation.x = -PI/2; inf.position.y = 0.05; inf.receiveShadow = true; r.add(inf);
+    const white = std('#f1f5f9', { roughness: 0.6 });
+    for (const [rr, lw] of [[R, 0.12], [R - w + 0.6, 0.18], [R + w - 0.6, 0.18]]){
+      const ln = new THREE.Mesh(new THREE.TorusGeometry(rr, lw, 6, 300), white); ln.rotation.x = PI/2; ln.position.y = b + (rr - (R - w))*tn + 0.05; r.add(ln);
+    }
+    const pole = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 8, 12), std('#e5e7eb'))); pole.position.y = 4; r.add(pole);
+    this.car = makeCar('#2563eb', Lc); r.add(this.car);
+    this.cg = centreGroup(new V3(0, this.Cy, 0), R, 'xz', 0.55);
+  },
+  env(p){ const s = p.R + 30; return { shadow: [s, new V3(0, 0, 0)], fog: [p.R*3, p.R*12 + 200], clip: [0.3, 4000], dist: [5, p.R*6] }; },
+  step(dt){ this.psi += this.p.v/this.p.R*dt; },
+  compute(){
+    const { R, theta, v, m, mu } = this.p, th = theta*PI/180, cs = Math.cos(this.psi), sn = Math.sin(this.psi);
+    const u = new V3(-cs, 0, -sn), t = new V3(-sn, 0, cs);
+    const n = new V3().addScaledVector(Y, Math.cos(th)).addScaledVector(u, Math.sin(th));
+    const d = new V3().addScaledVector(u, Math.cos(th)).addScaledVector(Y, -Math.sin(th));   // down the slope
+    const a = v*v/R, N = m*(g*Math.cos(th) + a*Math.sin(th)), F = m*(a*Math.cos(th) - g*Math.sin(th));
+    const c = { pos: new V3(R*cs, this.Cy, R*sn), u, t, n, d, v, m, R, th, C: new V3(0, this.Cy, 0),
+      F: { W: new V3(0, -m*g, 0), N: n.clone().multiplyScalar(N), F: d.clone().multiplyScalar(F) }, S: { W: m*g, N, F } };
+    if (Math.abs(F) > mu*N + 1e-6) c.warn = F > 0
+      ? `Friction needed (${fmtF(Math.abs(F))}) is more than μN (${fmtF(mu*N)}). The car is too fast for this bend and slides up the bank.`
+      : `Friction needed (${fmtF(Math.abs(F))}) is more than μN (${fmtF(mu*N)}). The car is too slow for this banking and slides down the bank.`;
+    return c;
+  },
+  pose(c){ this.car.position.copy(c.pos); orient(this.car, c.t, c.n); updRadius(this.cg, c.C, c.pos); },
+  views: [
+    { id: 'cross', label: 'Cross-section', track: true, fn(c){ cam(c.pos.clone().addScaledVector(c.t, -15).addScaledVector(c.u, -4).addScaledVector(Y, 2.2), c.pos); } },
+    { id: 'orbit', label: 'Whole track', fn(){ const R = S.banked.p.R; cam(new V3(R*1.05, R*0.9, R*1.4), new V3(0, 0, 0)); } },
+  ],
+  presets: [],
+  readout(c){
+    const { R, m, mu, theta } = this.p, res = sumF(c), v0 = Math.sqrt(R*g*Math.tan(theta*PI/180));
+    const F = c.S.F, need = c.S.N > 0 ? Math.abs(F)/c.S.N : 0;
+    return rows([
+      ['Speed, v', `${c.v.toFixed(1)} m/s <span class="muted">(${(c.v*2.237).toFixed(0)} mph)</span>`, 'v'],
+      ['No-friction speed, √(rg tan θ)', `${v0.toFixed(1)} m/s`],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Normal reaction, N', fmtF(c.S.N), 'N'],
+      [Math.abs(F) < 1 ? 'Friction needed' : F > 0 ? 'Friction needed (down the slope)' : 'Friction needed (up the slope)', fmtF(Math.abs(F)), 'F', !!c.warn],
+      ['μ needed = F ÷ N', `${need.toFixed(2)} <span class="muted">of ${mu.toFixed(2)}</span>`, null, !!c.warn],
+      ['Resultant, ΣF (horizontal)', fmtF(res.length()), 'R'],
+      ['mv²/r', fmtF(m*c.v*c.v/R), 'Fc'],
+    ]) + eq('Horizontal: N sin θ + F cos θ = mv²/r',
+            'Vertical: N cos θ − F sin θ = mg',
+            'With no friction: tan θ = v² ÷ rg');
+  },
+  note: `<p>The resultant is horizontal and points at the centre of the circle. It does not point down the slope. The car's circle is flat, so its acceleration is flat too.</p>
+         <p>At the no-friction speed, the horizontal part of N alone provides mv²/r. Go faster and friction must act down the slope; go slower and it acts up the slope.</p>
+         <p>Turn on “Resolve N and F” and use the cross-section view to see the vertical parts cancel the weight.</p>`
+};
+
+
+S.disc = {
+  id: 'disc', name: 'Mass on a turntable', icon: '💿', tag: 'Horizontal circle: friction alone',
+  p: { w: 4, mu: 0.4, r: 0.15, m: 0.1 }, psi: 0,
+  params: [
+    { k: 'w', label: 'Angular velocity of disc, ω', min: 0, max: 12, step: 0.05, unit: 'rad/s', dec: 2, rpm: true },
+    { k: 'mu', label: 'Coefficient of friction, μ', min: 0.05, max: 1, step: 0.01, unit: '', dec: 2 },
+    { k: 'r', label: 'Distance from centre, r', min: 0.02, max: 0.24, step: 0.005, unit: 'm', dec: 3, rebuild: true, reset: true },
+    { k: 'm', label: 'Mass', min: 0.02, max: 0.5, step: 0.01, unit: 'kg', dec: 2 },
+  ],
+  get forces(){ return [ { id: 'W', name: 'Weight', sym: 'W' }, { id: 'N', name: 'Normal reaction from disc', sym: 'N' }, { id: 'F', name: 'Friction from disc', sym: 'F' } ]; },
+  L0(){ return 0.075; }, thick(){ return 0.0032; }, vk(){ return 0.07; },
+  size(){ return 0.022 + 0.02*Math.cbrt(this.p.m); },
+  hh(){ return 0.3*this.size(); },
+  resetMass(){ this.ms = { state: 'stick', r: this.p.r, a: this.psi, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }; this.place(); },
+  place(){
+    const M = this.ms, w = this.p.w;
+    M.x = M.r*Math.cos(M.a); M.z = M.r*Math.sin(M.a); M.vx = -w*M.z; M.vz = w*M.x; M.vy = 0; M.y = this.top + this.hh();
+  },
+  build(r){
+    const Rd = this.Rd = 0.25, top = this.top = 0.16;
+    if (!this.ms) this.resetMass();
+    ground(r, 4, 40);
+    const dark = std('#2b3440', { metalness: 0.4, roughness: 0.4 }), metal = std('#9aa3ad', { metalness: 0.6, roughness: 0.3 });
+    const base = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.03, 48), dark)); base.position.y = 0.015; r.add(base);
+    const spindle = shadow(new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, top - 0.05, 16), metal)); spindle.position.y = 0.03 + (top - 0.05)/2; r.add(spindle);
+    this.disc = new THREE.Group(); this.disc.position.y = top; r.add(this.disc);
+    const plate = shadow(new THREE.Mesh(new THREE.CylinderGeometry(Rd, Rd, 0.02, 128), [metal, std('#2f4858', { roughness: 0.95 }), dark]));
+    plate.position.y = -0.01; this.disc.add(plate);
+    const white = new THREE.MeshBasicMaterial({ color: '#e2e8f0' });
+    for (let k = 1; k <= 4; k++){
+      const rr = k*0.05, ring = new THREE.Mesh(new THREE.RingGeometry(rr - 0.0012, rr + 0.0012, 128), white);
+      ring.rotation.x = -PI/2; ring.position.y = 0.0006; this.disc.add(ring);
+    }
+    for (let i = 0; i < 4; i++){
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(Rd*1.98, 0.0008, 0.003), white); sp.rotation.y = i*PI/4; sp.position.y = 0.0005; this.disc.add(sp);
+    }
+    const mark = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.002, 0.012), new THREE.MeshBasicMaterial({ color: '#f59e0b' })); mark.position.set(Rd - 0.02, 0.001, 0); this.disc.add(mark);
+    this.block = shadow(new THREE.Mesh(new THREE.BoxGeometry(1, 0.6, 1), std('#c08a4a', { roughness: 0.7 }))); r.add(this.block);
+    this.zoneG = new THREE.Group(); this.zoneG.position.y = top + 0.0014; r.add(this.zoneG);
+    const zg = new THREE.CircleGeometry(1, 128); zg.rotateX(-PI/2);
+    this.zone = new THREE.Mesh(zg, new THREE.MeshBasicMaterial({ color: '#22c55e', transparent: true, opacity: 0.25, depthWrite: false }));
+    const rg = new THREE.RingGeometry(0.985, 1, 160); rg.rotateX(-PI/2);
+    this.edge = new THREE.Mesh(rg, new THREE.MeshBasicMaterial({ color: '#ef4444', transparent: true, opacity: 0.9, depthWrite: false }));
+    this.zoneG.add(this.zone, this.edge);
+    this.cg = centreGroup(new V3(0, top + this.hh(), 0), this.p.r, 'xz', 0.0035);
+  },
+  env(){ return { shadow: [0.4, new V3(0, this.top, 0)], fog: [2.5, 9], clip: [0.01, 60], dist: [0.12, 3] }; },
+  step(dt){
+    const { w, mu } = this.p, n = 10, h = dt/n, M = this.ms, amax = mu*g;
+    for (let i = 0; i < n; i++){
+      this.psi += w*h;
+      if (M.state === 'stick'){
+        M.a += w*h; this.place();
+        if (w*w*M.r > amax + 1e-9) M.state = 'slip';
+      } else if (M.state === 'slip'){
+        const r = Math.hypot(M.x, M.z) || 1e-9;
+        const rx = M.vx + w*M.z, rz = M.vz - w*M.x, rl = Math.hypot(rx, rz);   // velocity relative to the disc surface
+        let ax, az;
+        if (rl < amax*h*1.5){
+          if (w*w*r <= amax){ M.state = 'stick'; M.r = r; M.a = Math.atan2(M.z, M.x); this.place(); continue; }
+          ax = -amax*M.x/r; az = -amax*M.z/r;
+        } else { ax = -amax*rx/rl; az = -amax*rz/rl; }
+        M.vx += ax*h; M.vz += az*h; M.x += M.vx*h; M.z += M.vz*h; M.y = this.top + this.hh();
+        if (Math.hypot(M.x, M.z) > this.Rd) M.state = 'fall';
+      } else if (M.state === 'fall'){
+        M.vy -= g*h; M.x += M.vx*h; M.y += M.vy*h; M.z += M.vz*h;
+        if (M.y <= this.hh()){ M.y = this.hh(); M.vx = M.vy = M.vz = 0; M.state = 'floor'; }
+      }
+    }
+  },
+  compute(){
+    const { m, w, mu } = this.p, M = this.ms;
+    const pos = new V3(M.x, M.y, M.z), r = Math.hypot(M.x, M.z);
+    const rh = r > 1e-6 ? new V3(M.x/r, 0, M.z/r) : new V3(1, 0, 0);
+    const u = rh.clone().negate(), t = new V3(-rh.z, 0, rh.x);
+    const on = M.state === 'stick' || M.state === 'slip';
+    let Fv = new V3();
+    if (M.state === 'stick') Fv = u.clone().multiplyScalar(m*w*w*r);
+    else if (M.state === 'slip'){
+      const rx = M.vx + w*M.z, rz = M.vz - w*M.x, rl = Math.hypot(rx, rz);
+      Fv = rl < 1e-3 ? u.clone().multiplyScalar(mu*m*g) : new V3(-rx/rl, 0, -rz/rl).multiplyScalar(mu*m*g);
+    }
+    const N = on ? m*g : 0, vel = new V3(M.vx, M.vy, M.vz);
+    const c = { pos, u, t, vel, v: vel.length(), m, R: r, C: new V3(0, M.y, 0), trackTarget: new V3(0, this.top, 0),
+      F: { W: new V3(0, -m*g, 0), N: new V3(0, N, 0), F: Fv }, S: { W: m*g, N, F: Fv.length() } };
+    if (M.state === 'slip') c.warn = `Friction needed to stay on the circle, mω²r = ${fmtF(m*w*w*r)}, is more than the maximum friction μmg = ${fmtF(mu*m*g)}. The mass slips.`;
+    else if (!on) c.warn = 'The mass has slid off the edge of the disc. Press “Put mass back” to try again.';
+    return c;
+  },
+  pose(c){
+    this.disc.rotation.y = -this.psi;
+    const s = this.size(), M = this.ms;
+    this.block.scale.set(s, s, s); this.block.position.copy(c.pos);
+    if (M.state === 'stick') this.block.rotation.y = -M.a;
+    const { w, mu } = this.p, rc = w > 0 ? mu*g/(w*w) : Infinity, d = Math.min(rc, this.Rd);
+    this.zone.scale.set(d, 1, d);
+    this.edge.visible = rc < this.Rd; if (rc < this.Rd) this.edge.scale.set(rc, 1, rc);
+    this.zoneG.visible = state.show.zone;
+    updRadius(this.cg, c.C, c.pos);
+  },
+  views: [
+    { id: 'orbit', label: '3D', fn(){ cam(new V3(0.38, 0.52, 0.6), new V3(0, 0.16, 0)); } },
+    { id: 'top', label: 'From above', fn(){ cam(new V3(0, 0.95, 0.06), new V3(0, 0.16, 0)); } },
+    { id: 'rot', label: 'Rotating with disc', track: true, fn(){ cam(new V3(0.38, 0.52, 0.6), new V3(0, 0.16, 0)); } },
+  ],
+  presets: [ { label: 'Put mass back', play: true, fn(s){ s.resetMass(); } } ],
+  readout(c){
+    const { m, w, mu, r: r0 } = this.p, M = this.ms, r = c.R, rc = w > 0 ? mu*g/(w*w) : Infinity;
+    const status = { stick: 'Staying put (moving with disc)', slip: 'Slipping', fall: 'Off the disc', floor: 'Off the disc' }[M.state];
+    return rows([
+      ['Status', status, null, M.state !== 'stick'],
+      ['Distance from centre now', (r*100).toFixed(1) + ' cm'],
+      ['Speed, v', c.v.toFixed(2) + ' m/s', 'v'],
+      ['Weight, W = mg', fmtF(m*g), 'W'],
+      ['Normal reaction, N', fmtF(c.S.N), 'N'],
+      ['Friction needed, mω²r', fmtF(m*w*w*r), 'Fc', M.state === 'slip'],
+      ['Maximum friction, μmg', fmtF(mu*m*g)],
+      ['Friction acting', fmtF(c.S.F), 'F'],
+      ['Resultant, ΣF', fmtF(sumF(c).length()), 'R'],
+      ['Slips beyond r = μg/ω²', rc > this.Rd ? 'beyond the edge' : (rc*100).toFixed(1) + ' cm'],
+      [`At ${(r0*100).toFixed(1)} cm, slips above ω = √(μg/r)`, Math.sqrt(mu*g/r0).toFixed(2) + ' rad/s'],
+    ]) + eq('Stays put if mω²r ≤ μmg', 'Mass cancels: r ≤ μg/ω² for any mass.', 'Friction needed ∝ r and ∝ ω².');
+  },
+  get note(){ return `<p>Friction is the only horizontal force, so here friction <em>is</em> the centripetal force. N and W cancel.</p>
+    <p>The friction needed, mω²r, grows with distance from the centre and with ω². The maximum friction, μmg, is the same everywhere, so masses further out slip first. The green zone shows where a mass would stay put, and the white rings are every 5 cm.</p>
+    <p>Mass cancels, so heavy and light objects slip at the same distance.</p>
+    <p>Once slipping, friction opposes sliding relative to the disc, so ΣF no longer points at the centre. From above, the mass heads off roughly along the tangent. In the “Rotating with disc” view it seems to be flung outwards; that outward push is an effect of the rotating viewpoint, not a real force.</p>
+    <p class="muted">Static and sliding friction are both modelled with the same μ.</p>`; }
+};
+
+/* ---------- drawing forces ---------- */
+const tmp = new V3();
+function drawForces(c){
+  const s = scen, p = s.p;
+  const k = s.L0(p)*state.arrowScale/(c.m*g), th = s.thick(p);
+  const used = new Set(), show = state.show;
+  const put = (id, vec, color, text, op = 1, thick = th, warn = false, anchor) => {
+    if (!arrow(id, color, op).set(anchor || c.pos, vec, thick)) return;
+    used.add(id);
+    if (show.labels && text){
+      const a = arrows[id];
+      placeLabel(id, text, color, _d.copy(a.tip).addScaledVector(a.dir, thick*4.5), warn);
+    }
+  };
+  for (const f of s.forces){
+    if (!state.on[f.id]) continue;
+    const val = c.S[f.id], bad = f.signed && val < 0;
+    put(f.id, tmp.copy(c.F[f.id]).multiplyScalar(k), COL[f.id], `${f.sym} = ${fmtF(f.signed ? val : Math.abs(val))}`, 1, th, bad);
+  }
+  const res = sumF(c);
+  if (show.resultant) put('R', res.clone().multiplyScalar(k), COL.R, `ΣF = ${fmtF(res.length())}`, 1, th*1.35);
+  if (show.components){
+    const fc = res.dot(c.u), ft = res.dot(c.t);
+    put('Fc', c.u.clone().multiplyScalar(fc*k), COL.Fc, `ΣF to centre = ${fmtF(fc)}`, 0.6, th*0.85);
+    put('Ft', c.t.clone().multiplyScalar(ft*k), COL.Ft, `ΣF along path = ${fmtF(Math.abs(ft))}`, 0.6, th*0.85);
+  }
+  if (show.resolve && s.id === 'banked'){
+    const N = c.S.N, F = c.S.F, cth = Math.cos(c.th), sth = Math.sin(c.th);
+    if (state.on.N){
+      put('Nh', c.u.clone().multiplyScalar(N*sth*k), COL.N, `N sin θ = ${fmtF(N*sth)}`, 0.45, th*0.75);
+      put('Nv', Y.clone().multiplyScalar(N*cth*k), COL.N, `N cos θ = ${fmtF(N*cth)}`, 0.45, th*0.75);
+    }
+    if (state.on.F){
+      put('Fh', c.u.clone().multiplyScalar(F*cth*k), COL.F, `F cos θ = ${fmtF(Math.abs(F*cth))}`, 0.45, th*0.75);
+      put('Fv', Y.clone().multiplyScalar(-F*sth*k), COL.F, `F sin θ = ${fmtF(Math.abs(F*sth))}`, 0.45, th*0.75);
+    }
+  }
+  if (show.velocity) put('v', (c.vel ? c.vel.clone() : c.t.clone().multiplyScalar(c.v)).multiplyScalar(s.vk(p)), COL.v, `v = ${c.v.toFixed(c.v < 10 ? 2 : 1)} m/s`, 1, th*0.8);
+  for (const id in arrows) if (!used.has(id)) arrows[id].group.visible = false;
+  for (const id in labels) if (!used.has(id) || !show.labels) labels[id].style.display = 'none';
+}
+
+/* ---------- scenario switching and rebuilding ---------- */
+let scen = S.loop;
+function rebuild(){
+  needsRebuild = false;
+  scene.remove(root); disposeTree(root); root = new THREE.Group(); scene.add(root);
+  overlay.remove(oRoot); disposeTree(oRoot); oRoot = new THREE.Group(); overlay.add(oRoot);
+  scen.build(root);
+  const e = scen.env(scen.p), [sz, ctr] = e.shadow, sc = sun.shadow.camera;
+  sc.left = -sz; sc.right = sz; sc.top = sz; sc.bottom = -sz; sc.near = 0.1; sc.far = sz*8; sc.updateProjectionMatrix();
+  sun.position.set(ctr.x + sz*1.1, ctr.y + sz*2.6, ctr.z + sz*1.6); sun.target.position.copy(ctr);
+  const bg = new THREE.Color(css('--scene'));
+  scene.background = bg; scene.fog = new THREE.Fog(bg, e.fog[0], e.fog[1]);
+  camera.near = e.clip[0]; camera.far = e.clip[1]; camera.updateProjectionMatrix();
+  controls.minDistance = e.dist[0]; controls.maxDistance = e.dist[1];
+  if (!state.camDirty && state.view) applyView(state.view);
+}
+function applyView(id){
+  const v = scen.views.find(x => x.id === id) || scen.views[0];
+  state.view = v.id; state.tracking = v.track || false;
+  v.fn(scen.compute());
+  controls.update(); state.camDirty = false;
+  scen._lastPsi = scen.psi;
+  document.querySelectorAll('#views .btn').forEach(b => b.classList.toggle('on', b.dataset.id === v.id));
+}
+function switchScen(id){
+  scen = S[id]; state.view = null; state.camDirty = false;
+  rebuild(); buildUI(); applyView(scen.views[0].id);
+}
+controls.addEventListener('start', () => { state.camDirty = true; });
+
+/* ---------- UI ---------- */
+const tog = (id, name, sym, color, checked) =>
+  `<label class="tog" style="--c:${color}"><input type="checkbox" id="${id}" ${checked ? 'checked' : ''}><span class="sw"></span><span class="nm">${name}</span>${sym ? `<span class="sym">${sym}</span>` : ''}</label>`;
+
+function fmtParam(pd, v){
+  let s = v.toFixed(pd.dec) + (pd.unit === '°' ? '°' : pd.unit ? ' ' + pd.unit : '');
+  if (pd.rpm) s += ` <span>(${(v*60/(2*PI)).toFixed(0)} rpm)</span>`;
+  if (pd.mph) s += ` <span>(${(v*2.237).toFixed(0)} mph)</span>`;
+  return s;
+}
+function buildParams(){
+  const el = $('#params'); el.innerHTML = '';
+  scen.params.forEach(pd => {
+    if (pd.show && !pd.show(scen.p)) return;
+    const d = document.createElement('div'); d.className = 'param';
+    if (pd.type === 'seg'){
+      d.innerHTML = `<div class="seg" role="group">${pd.options.map(([v, l]) => `<button data-v="${v}" class="${scen.p[pd.k] === v ? 'on' : ''}" aria-pressed="${scen.p[pd.k] === v}">${l}</button>`).join('')}</div>`;
+      d.querySelectorAll('button').forEach(b => b.onclick = () => {
+        scen.p[pd.k] = b.dataset.v;
+        d.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); });
+        if (pd.reset && scen.resetMass) scen.resetMass();
+        if (pd.rebuild){ needsRebuild = true; state.camDirty = false; }
+        if (pd.ui) buildUI();
+      });
+    } else if (pd.type === 'button'){
+      d.innerHTML = `<button class="act">${pd.label}</button>`;
+      d.querySelector('button').onclick = () => { pd.action(scen); buildParams(); };
+    } else {
+      const v = scen.p[pd.k];
+      d.innerHTML = `<div class="top"><label for="p_${pd.k}">${typeof pd.label === 'function' ? pd.label(scen.p) : pd.label}</label><output id="o_${pd.k}">${fmtParam(pd, v)}</output></div>
+        <input type="range" id="p_${pd.k}" min="${pd.min}" max="${pd.max}" step="${pd.step}" value="${v}">`;
+      const inp = d.querySelector('input'), out = d.querySelector('output');
+      inp.oninput = () => { scen.p[pd.k] = +inp.value; out.innerHTML = fmtParam(pd, +inp.value); if (pd.reset && scen.resetMass) scen.resetMass(); if (pd.rebuild) needsRebuild = true; };
+    }
+    el.appendChild(d);
+  });
+}
+const ANALYSIS = [
+  { k: 'resultant', label: 'Resultant force', sym: 'ΣF', color: COL.R },
+  { k: 'components', label: 'Resolve ΣF: towards centre and along the path', color: COL.Fc },
+  { k: 'resolve', label: 'Resolve N and F: horizontal and vertical', color: COL.N, only: 'banked' },
+  { k: 'velocity', label: 'Velocity', sym: 'v', color: COL.v },
+  { k: 'zone', label: 'Zone where the mass stays put', color: '#22c55e', only: 'disc' },
+  { k: 'centre', label: 'Circle, centre and radius', color: '#94a3b8' },
+  { k: 'labels', label: 'Values on arrows', color: '#94a3b8' },
+];
+function buildUI(){
+  document.querySelectorAll('#scenBtns button').forEach(b => { b.classList.toggle('on', b.dataset.id === scen.id); b.setAttribute('aria-pressed', b.dataset.id === scen.id); });
+  buildParams();
+  $('#forceList').innerHTML = scen.forces.map(f => tog('f_' + f.id, f.name, f.sym, COL[f.id], state.on[f.id])).join('');
+  scen.forces.forEach(f => $('#f_' + f.id).onchange = e => { state.on[f.id] = e.target.checked; });
+  $('#analysis').innerHTML = ANALYSIS.filter(a => !a.only || a.only === scen.id).map(a => tog('a_' + a.k, a.label, a.sym, a.color, state.show[a.k])).join('');
+  ANALYSIS.forEach(a => { const el = $('#a_' + a.k); if (el) el.onchange = e => { state.show[a.k] = e.target.checked; }; });
+  $('#note').innerHTML = scen.note;
+  const pr = $('#presets');
+  pr.innerHTML = scen.presets.length ? `<span class="cap">Jump to</span>` + scen.presets.map((x, i) => `<button class="btn" data-i="${i}">${x.label}</button>`).join('') : '';
+  pr.style.display = scen.presets.length ? '' : 'none';
+  pr.querySelectorAll('.btn').forEach(b => b.onclick = () => {
+    const x = scen.presets[+b.dataset.i];
+    if (x.fn) x.fn(scen);
+    if ('phi' in x) scen.phi = x.phi;
+    if ('alpha' in x) scen.alpha = x.alpha;
+    setPlaying(!!x.play);
+  });
+  const vw = $('#views');
+  vw.innerHTML = `<span class="cap">View</span>` + scen.views.map(v => `<button class="btn" data-id="${v.id}">${v.label}</button>`).join('');
+  vw.querySelectorAll('.btn').forEach(b => b.onclick = () => applyView(b.dataset.id));
+}
+$('#scenBtns').innerHTML = Object.values(S).filter(s => !s.hidden).map(s => `<button data-id="${s.id}"><span class="ic" aria-hidden="true">${s.icon}</span><b>${s.name}</b><small>${s.tag}</small></button>`).join('');
+document.querySelectorAll('#scenBtns button').forEach(b => b.onclick = () => { if (b.dataset.id !== scen.id) switchScen(b.dataset.id); });
+$('#allOn').onclick = () => { scen.forces.forEach(f => state.on[f.id] = true); buildUI(); };
+$('#allOff').onclick = () => { scen.forces.forEach(f => state.on[f.id] = false); buildUI(); };
+function setPlaying(v){ state.playing = v; $('#play').textContent = v ? '❚❚ Pause' : '▶ Play'; }
+$('#play').onclick = () => setPlaying(!state.playing);
+$('#time').oninput = e => { state.time = +e.target.value; $('#timeVal').textContent = state.time.toFixed(2).replace(/\.?0+$/, '') + '×'; };
+$('#ascale').oninput = e => { state.arrowScale = +e.target.value; $('#ascaleVal').textContent = state.arrowScale.toFixed(1) + '×'; };
+window.addEventListener('keydown', e => {
+  if (e.code === 'Space' && !/INPUT|BUTTON|SELECT|TEXTAREA/.test(document.activeElement.tagName)){ e.preventDefault(); setPlaying(!state.playing); }
+});
+
+function onTheme(){ needsRebuild = true; }
+try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', onTheme); } catch (e) {}
+new MutationObserver(onTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+/* ---------- main loop ---------- */
+const warnEl = $('#warn'); let lastWarn = null, lastRO = 0, last = performance.now();
+function frame(now){
+  const dt = Math.min((now - last)/1000, 0.05); last = now;
+  if (needsRebuild) rebuild();
+  if (state.playing) scen.step(dt*state.time);
+  const c = scen.compute();
+  scen.pose(c);
+  scen.cg.grp.visible = state.show.centre;
+  if (state.tracking === 'follow'){
+    const off = camera.position.clone().sub(controls.target);
+    controls.target.copy(c.pos); camera.position.copy(c.pos).add(off);
+  } else if (state.tracking){
+    const off = camera.position.clone().sub(controls.target);
+    off.applyAxisAngle(Y, -((scen.psi || 0) - (scen._lastPsi || 0)));
+    const tgt = c.trackTarget || c.pos;
+    controls.target.copy(tgt); camera.position.copy(tgt).add(off);
+  }
+  scen._lastPsi = scen.psi;
+  controls.update();
+  camera.updateMatrixWorld();
+  drawForces(c);
+  const w = c.warn || null;
+  const wk = w ? w + '|' + (c.warnKind || 'bad') : null;
+  if (wk !== lastWarn){ lastWarn = wk; warnEl.hidden = !w; warnEl.className = c.warnKind || ''; if (w) warnEl.textContent = w; }
+  if (now - lastRO > 120){ lastRO = now; $('#readout').innerHTML = scen.readout(c); }
+  renderer.clear();
+  renderer.render(scene, camera);
+  renderer.clearDepth();
+  renderer.render(overlay, camera);
+  requestAnimationFrame(frame);
+}
+resize();
+switchScen('loop');
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

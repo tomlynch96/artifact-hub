@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Small angles: sin θ ≈ θ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F3F6F4; --grid:#DCE6E1; --panel:#FFFFFF; --ink:#1B2B34; --muted:#5E707A;
+  --arc:#C2185B; --opp:#1565C0; --adj:#7A8B94; --band:rgba(21,101,192,.08); --line:#C9D6D0;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#12181C; --grid:#1D272D; --panel:#182127; --ink:#E6EEF0; --muted:#94A6AE;
+    --arc:#FF6FA5; --opp:#6FB1FF; --adj:#8FA2AB; --band:rgba(111,177,255,.10); --line:#2C3A42;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#12181C; --grid:#1D272D; --panel:#182127; --ink:#E6EEF0; --muted:#94A6AE;
+  --arc:#FF6FA5; --opp:#6FB1FF; --adj:#8FA2AB; --band:rgba(111,177,255,.10); --line:#2C3A42;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{
+  margin:0; color:var(--ink); background:var(--bg);
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:17px; line-height:1.45;
+}
+main{max-width:1180px;margin:0 auto;padding:24px 20px 40px}
+h1{font-size:clamp(1.6rem,3.2vw,2.4rem);line-height:1.15;margin:0 0 6px;font-weight:700}
+.lede{margin:0 0 20px;color:var(--muted);max-width:68ch}
+.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.layout{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+svg{display:block;width:100%;height:auto;max-width:100%}
+.controls{margin-top:14px}
+.theta-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.theta-big{font-size:2rem;font-weight:700}
+.theta-big small{font-size:1rem;color:var(--muted);font-weight:400;margin-left:8px}
+input[type=range]{width:100%;margin:10px 0 4px;accent-color:var(--arc);height:28px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.btns span{color:var(--muted);font-size:.9rem;margin-right:4px}
+button{
+  font:inherit;font-size:.95rem;padding:6px 11px;border-radius:8px;cursor:pointer;
+  border:1px solid var(--line);background:transparent;color:var(--ink);
+}
+button:hover{border-color:var(--muted)}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--opp);outline-offset:2px}
+.readout{display:grid;grid-template-columns:1fr auto;gap:6px 16px;margin:0}
+.readout dt{color:var(--muted)}
+.readout dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;text-align:right}
+.arc-c{color:var(--arc)} .opp-c{color:var(--opp)}
+.verdict{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--band);font-size:1rem}
+.bars{margin-top:16px}
+.bar{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:10px;margin:8px 0}
+.track{height:18px;border-radius:4px;background:var(--grid);overflow:hidden}
+.fill{height:100%;border-radius:4px}
+h2{font-size:1.1rem;margin:0 0 10px}
+.side{display:grid;gap:20px}
+.note{color:var(--muted);font-size:.9rem;margin:8px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <h1>Why sin θ ≈ θ for small angles</h1>
+  <p class="lede">In a circle of radius 1, the arc length is exactly θ (in radians) and the opposite side of the triangle is sin θ. Shrink the angle and watch the two become almost the same length.</p>
+
+  <div class="layout">
+    <section class="panel" aria-label="Unit circle">
+      <svg id="circle" viewBox="0 0 600 600" role="img" aria-label="Unit circle showing arc length and right-angled triangle"></svg>
+      <div class="controls">
+        <div class="theta-row">
+          <div class="theta-big" id="thetaBig">θ = 1.000 rad<small>57.3°</small></div>
+        </div>
+        <label for="slider" class="note" style="margin:0">Angle θ</label>
+        <input id="slider" type="range" min="0" max="6.2832" step="0.001" value="1">
+        <div class="btns" id="presets"><span>Jump to</span></div>
+        <div class="btns" id="zooms"><span>Zoom</span></div>
+      </div>
+    </section>
+
+    <div class="side">
+      <section class="panel" aria-label="Measurements">
+        <dl class="readout">
+          <dt>Radius r</dt><dd>1</dd>
+          <dt class="arc-c">Arc length s = rθ</dt><dd class="arc-c" id="rArc"></dd>
+          <dt class="opp-c">Opposite = sin θ</dt><dd class="opp-c" id="rSin"></dd>
+          <dt>Adjacent = cos θ</dt><dd id="rCos"></dd>
+          <dt>Difference θ − sin θ</dt><dd id="rDiff"></dd>
+          <dt>Percentage difference</dt><dd id="rPct"></dd>
+        </dl>
+        <div class="bars" aria-hidden="true">
+          <div class="bar"><span class="arc-c">arc θ</span><div class="track"><div class="fill" id="bArc" style="background:var(--arc)"></div></div></div>
+          <div class="bar"><span class="opp-c">sin θ</span><div class="track"><div class="fill" id="bSin" style="background:var(--opp)"></div></div></div>
+        </div>
+        <p class="verdict" id="verdict"></p>
+      </section>
+
+      <section class="panel" aria-label="Graph of θ and sin θ">
+        <h2>y = θ and y = sin θ</h2>
+        <svg id="graph" viewBox="0 0 420 330" role="img" aria-label="Graph comparing θ and sin θ"></svg>
+        <p class="note" id="graphNote">The shaded strip is where sin θ is within 1% of θ (θ below about 0.24 rad, or 14°).</p>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const TAU = Math.PI * 2;
+const slider = document.getElementById("slider");
+const cSvg = document.getElementById("circle");
+const gSvg = document.getElementById("graph");
+let zoom = 1;
+
+function el(tag, attrs, parent, text){
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+const fmt = (x, d=4) => (Math.abs(x) < 5e-5 ? 0 : x).toFixed(d);
+
+/* Presets and zoom buttons */
+const presets = [["0.05",0.05],["0.1",0.1],["0.2",0.2],["0.5",0.5],["1",1],["π/2",Math.PI/2],["π",Math.PI],["2π",TAU]];
+const pWrap = document.getElementById("presets");
+presets.forEach(([lab,v]) => {
+  const b = document.createElement("button"); b.type="button"; b.textContent = lab;
+  b.addEventListener("click", () => { slider.value = v; draw(); });
+  pWrap.appendChild(b);
+});
+const zWrap = document.getElementById("zooms");
+[1,3,8,20].forEach(z => {
+  const b = document.createElement("button"); b.type="button"; b.textContent = z + "×";
+  b.setAttribute("aria-pressed", z===1);
+  b.addEventListener("click", () => {
+    zoom = z;
+    zWrap.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x===b));
+    draw();
+  });
+  zWrap.appendChild(b);
+});
+
+/* Circle view */
+function drawCircle(t){
+  cSvg.innerHTML = "";
+  const W = 600, H = 600, base = 600/2.7, S = base*zoom;
+  const c = Math.cos(t), s = Math.sin(t);
+  const cx = zoom===1 ? 0 : (1+c)/2, cy = zoom===1 ? 0 : s/2;
+  const X = x => W/2 + (x-cx)*S, Y = y => H/2 - (y-cy)*S;
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const ink = css("--ink"), muted = css("--muted"), arcC = css("--arc"), oppC = css("--opp"), adjC = css("--adj"), line = css("--line");
+
+  // axes
+  el("line",{x1:0,y1:Y(0),x2:W,y2:Y(0),stroke:line,"stroke-width":1.5},cSvg);
+  el("line",{x1:X(0),y1:0,x2:X(0),y2:H,stroke:line,"stroke-width":1.5},cSvg);
+  // circle
+  el("circle",{cx:X(0),cy:Y(0),r:S,fill:"none",stroke:muted,"stroke-width":2},cSvg);
+
+  // angle marker at origin
+  if (t > 0.001){
+    const r0 = 0.18, n = 60; let d = "";
+    for (let i=0;i<=n;i++){ const a=t*i/n; d += (i?"L":"M")+X(r0*Math.cos(a))+" "+Y(r0*Math.sin(a)); }
+    el("path",{d,fill:"none",stroke:ink,"stroke-width":1.5},cSvg);
+    const la = Math.min(t/2, 0.6);
+    const lr = r0 + 0.09;
+    el("text",{x:X(lr*Math.cos(la)),y:Y(lr*Math.sin(la))+6,"font-size":18,fill:ink,"text-anchor":"middle","font-style":"italic"},cSvg,"θ");
+  }
+
+  // triangle
+  const tri = `M${X(0)} ${Y(0)} L${X(c)} ${Y(0)} L${X(c)} ${Y(s)} Z`;
+  el("path",{d:tri,fill:oppC,"fill-opacity":0.07,stroke:"none"},cSvg);
+  el("line",{x1:X(0),y1:Y(0),x2:X(c),y2:Y(0),stroke:adjC,"stroke-width":4,"stroke-linecap":"round"},cSvg);
+  el("line",{x1:X(c),y1:Y(0),x2:X(c),y2:Y(s),stroke:oppC,"stroke-width":4,"stroke-linecap":"round"},cSvg);
+  el("line",{x1:X(0),y1:Y(0),x2:X(c),y2:Y(s),stroke:ink,"stroke-width":2.5,"stroke-linecap":"round"},cSvg);
+
+  // right-angle marker
+  if (Math.abs(s) > 0.02 && Math.abs(c) > 0.02){
+    const m = 11, dx = c>0 ? -m : m, dy = s>0 ? -m : m;
+    el("path",{d:`M${X(c)+dx} ${Y(0)} L${X(c)+dx} ${Y(0)+dy} L${X(c)} ${Y(0)+dy}`,fill:"none",stroke:ink,"stroke-width":1.3},cSvg);
+  }
+
+  // arc
+  if (t > 0){
+    const n = 400; let d = "";
+    for (let i=0;i<=n;i++){ const a=t*i/n; d += (i?"L":"M")+X(Math.cos(a)).toFixed(2)+" "+Y(Math.sin(a)).toFixed(2); }
+    el("path",{d,fill:"none",stroke:arcC,"stroke-width":6,"stroke-linecap":"round","stroke-linejoin":"round"},cSvg);
+  }
+  // points
+  el("circle",{cx:X(1),cy:Y(0),r:5,fill:arcC},cSvg);
+  el("circle",{cx:X(c),cy:Y(s),r:7,fill:arcC,stroke:"var(--panel)","stroke-width":2},cSvg);
+
+  // labels (screen space, so they stay readable when zoomed)
+  const label = (x,y,txt,col,anchor="middle") => {
+    const tEl = el("text",{x,y,"font-size":19,"font-weight":700,fill:col,"text-anchor":anchor,
+      stroke:css("--panel"),"stroke-width":5,"paint-order":"stroke"},cSvg,txt);
+    return tEl;
+  };
+  const am = t/2, out = 1 + 26/S;
+  if (t > 0.002) label(X(out*Math.cos(am)), Y(out*Math.sin(am))+6, "arc = θ", arcC, Math.cos(am) >= -0.2 ? "start" : "end");
+  if (Math.abs(s) > 0.01) label(X(c) + (c>=0 ? 12 : -12), Y(s/2)+6, "sin θ", oppC, c>=0 ? "start" : "end");
+  if (Math.abs(c) > 0.05) label(X(c/2), Y(0) + (s>=0 ? 24 : -12), "cos θ", adjC);
+  if (zoom === 1 && t > 0.05){
+    const nx = -Math.sin(t), ny = Math.cos(t); const k = 16/S * (Math.cos(t) >= 0 ? 1 : -1);
+    label(X(c/2 + nx*k), Y(s/2 + ny*k)+6, "1", ink);
+  }
+}
+
+/* Graph */
+function drawGraph(t){
+  gSvg.innerHTML = "";
+  const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+  const L=40, R=405, T=12, B=298, max = Math.PI;
+  const X = v => L + (v/max)*(R-L), Y = v => B - (v/max)*(B-T);
+  const ink = css("--ink"), muted=css("--muted"), line=css("--line"), arcC=css("--arc"), oppC=css("--opp");
+  // 1% band: theta < ~0.2445
+  el("rect",{x:X(0),y:T,width:X(0.2445)-X(0),height:B-T,fill:css("--band")},gSvg);
+  // grid ticks
+  [[0,"0"],[Math.PI/4,"π/4"],[Math.PI/2,"π/2"],[3*Math.PI/4,"3π/4"],[Math.PI,"π"]].forEach(([v,l])=>{
+    el("line",{x1:X(v),y1:T,x2:X(v),y2:B,stroke:line,"stroke-width":1},gSvg);
+    el("text",{x:X(v),y:B+20,"font-size":13,fill:muted,"text-anchor":"middle"},gSvg,l);
+  });
+  [0,1,2,3].forEach(v=>{
+    el("line",{x1:L,y1:Y(v),x2:R,y2:Y(v),stroke:line,"stroke-width":1},gSvg);
+    el("text",{x:L-8,y:Y(v)+4,"font-size":13,fill:muted,"text-anchor":"end"},gSvg,v);
+  });
+  el("line",{x1:L,y1:B,x2:R,y2:B,stroke:ink,"stroke-width":1.5},gSvg);
+  el("line",{x1:L,y1:T,x2:L,y2:B,stroke:ink,"stroke-width":1.5},gSvg);
+  // curves
+  el("line",{x1:X(0),y1:Y(0),x2:X(max),y2:Y(max),stroke:arcC,"stroke-width":3},gSvg);
+  let d=""; for(let i=0;i<=200;i++){const v=max*i/200; d+=(i?"L":"M")+X(v)+" "+Y(Math.sin(v));}
+  el("path",{d,fill:"none",stroke:oppC,"stroke-width":3},gSvg);
+  el("text",{x:X(2.1),y:Y(2.1)-10,"font-size":15,"font-weight":700,fill:arcC,"text-anchor":"end"},gSvg,"y = θ");
+  el("text",{x:X(2.2),y:Y(Math.sin(2.2))-10,"font-size":15,"font-weight":700,fill:oppC},gSvg,"y = sin θ");
+  // current position
+  const note = document.getElementById("graphNote");
+  if (t <= max){
+    el("line",{x1:X(t),y1:Y(Math.sin(t)),x2:X(t),y2:Y(t),stroke:ink,"stroke-width":1.5,"stroke-dasharray":"4 3"},gSvg);
+    el("circle",{cx:X(t),cy:Y(t),r:5.5,fill:arcC},gSvg);
+    el("circle",{cx:X(t),cy:Y(Math.sin(t)),r:5.5,fill:oppC},gSvg);
+    note.textContent = "The shaded strip is where sin θ is within 1% of θ (θ below about 0.24 rad, or 14°). The dashed line is the gap θ − sin θ.";
+  } else {
+    note.textContent = "θ is beyond π, off the right of this graph. The shaded strip is where sin θ is within 1% of θ.";
+  }
+}
+
+function draw(){
+  const t = parseFloat(slider.value);
+  const s = Math.sin(t), c = Math.cos(t);
+  document.getElementById("thetaBig").innerHTML = `θ = ${t.toFixed(3)} rad<small>${(t*180/Math.PI).toFixed(1)}°</small>`;
+  slider.setAttribute("aria-valuetext", `${t.toFixed(3)} radians, ${(t*180/Math.PI).toFixed(1)} degrees`);
+  document.getElementById("rArc").textContent = fmt(t);
+  document.getElementById("rSin").textContent = fmt(s);
+  document.getElementById("rCos").textContent = fmt(c);
+  document.getElementById("rDiff").textContent = fmt(t - s);
+  const pct = t > 0 ? (t - s)/t*100 : 0;
+  document.getElementById("rPct").textContent = t > 0 ? pct.toFixed(2) + "%" : "–";
+  const m = Math.max(t, Math.abs(s), 1e-9);
+  document.getElementById("bArc").style.width = (t/m*100) + "%";
+  document.getElementById("bSin").style.width = (Math.max(s,0)/m*100) + "%";
+  const v = document.getElementById("verdict");
+  if (t === 0) v.textContent = "At θ = 0 both lengths are zero. Nudge the slider up.";
+  else if (pct < 1) v.textContent = `sin θ is within ${pct.toFixed(2)}% of θ. For this angle, sin θ ≈ θ is an excellent approximation.`;
+  else if (pct < 5) v.textContent = `sin θ is ${pct.toFixed(1)}% smaller than θ. The approximation is starting to drift.`;
+  else if (t <= Math.PI) v.textContent = `sin θ is ${pct.toFixed(0)}% smaller than θ. The arc is clearly longer than the opposite side, so sin θ ≈ θ no longer holds.`;
+  else v.textContent = "Past π the opposite side points downwards (sin θ < 0) while the arc keeps growing, all the way to 2π for a full turn.";
+  drawCircle(t); drawGraph(t);
+}
+slider.addEventListener("input", draw);
+if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", draw);
+draw();
+</script>
+</body>
+</html>

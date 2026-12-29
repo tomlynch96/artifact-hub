@@ -32,6 +32,8 @@ canvas{display:block;width:100%;height:auto;touch-action:none}
 .opts .b.bad{background:var(--bad);border-color:var(--bad);color:#fff}
 .qf{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:14px;color:var(--mut)}
 .arr{display:inline-block;font-size:20px;line-height:1}
+/* phones */
+@media(max-width:600px){.wrap{padding:12px}.seg{flex-wrap:wrap;gap:6px}.seg .b,.seg .b:first-child,.seg .b:last-child{border-radius:5px;margin:0}.b{min-height:40px;font-size:14px}.sl{width:100%;min-height:36px}.sl input{flex:1}}
 </style>
 </head>
 <body>
@@ -54,8 +56,9 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 /* ---------- drawing helpers ---------- */
 function arrowHead(x,y,ang,s=9,col=C.ink){ctx.save();ctx.translate(x,y);ctx.rotate(ang);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(s,0);ctx.lineTo(-s*.8,-s*.55);ctx.lineTo(-s*.8,s*.55);ctx.closePath();ctx.fill();ctx.restore();}
 function arrow(x1,y1,x2,y2,col=C.acc,w=4,s=12){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;ctx.strokeStyle=col;ctx.lineWidth=w;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-Math.cos(a)*s*.6,y2-Math.sin(a)*s*.6);ctx.stroke();arrowHead(x2,y2,a,s,col);}
-function text(t,x,y,size=14,col=C.ink,bold=false,align='center'){ctx.fillStyle=col;ctx.font=`${bold?'700 ':''}${size}px Arial,Helvetica,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y);}
-function tagBg(t,x,y,size,col,bold){ctx.font=`${bold?'700 ':''}${size}px Arial,Helvetica,sans-serif`;const w=ctx.measureText(t).width+10;ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(x-w/2,y-size*.7,w,size*1.4);text(t,x,y,size,col,bold);}
+const phone=size=>cv.clientWidth&&cv.clientWidth<520?(size<18?size*1.6:size*1.2):size;
+function text(t,x,y,size=14,col=C.ink,bold=false,align='center'){size=phone(size);ctx.fillStyle=col;ctx.font=`${bold?'700 ':''}${size}px Arial,Helvetica,sans-serif`;ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(t,x,y);}
+function tagBg(t,x,y,size,col,bold){ctx.font=`${bold?'700 ':''}${phone(size)}px Arial,Helvetica,sans-serif`;const w=ctx.measureText(t).width+10;ctx.fillStyle='rgba(255,255,255,.92)';ctx.fillRect(x-w/2,y-size*.7,w,size*1.4);text(t,x,y,size,col,bold);}
 function magnet(cx,cy,len,th,ang,nPlus){ // N at +axis end if nPlus
   ctx.save();ctx.translate(cx,cy);ctx.rotate(ang);
   ctx.fillStyle=nPlus?C.s:C.n;ctx.fillRect(-len/2,-th/2,len/2,th);

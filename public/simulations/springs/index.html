@@ -162,6 +162,8 @@ td input.ok{border-color:var(--ok);background:var(--okbg)}td input.bad{border-co
 <style>
 .ex{counter-reset:s}.ex ol{list-style:none;padding:0;margin:12px 0}.ex li{padding:8px 12px;border-left:3px solid var(--sup);margin-bottom:6px;background:var(--grid);border-radius:0 8px 8px 0;animation:in .3s}
 .ex li.hd{border-color:var(--acc);font-weight:600}@keyframes in{from{opacity:0;transform:translateY(4px)}}
+/* phones */
+@media(max-width:600px){html{overflow-x:clip}.nav a{padding:8px 12px}}
 </style>
 <section class="band" id="examples"><div class="sec"><h2>Worked examples</h2><p class="lead mute">Predict each step before you reveal it. Then use the same method in the challenge below.</p><div id="exs"></div></div></section>
 
@@ -304,7 +306,7 @@ function drawSim(){const [x,W,H]=fit($('#sim')),ink=css('--ink'),mute=css('--mut
  for(let i=-64;i<=64;i+=14){x.beginPath();x.moveTo(cx+i,28);x.lineTo(cx+i+10,16);x.stroke()}
  x.font='14px Inter';x.fillStyle=mute;
  if(S.mode==='spring'){const eq=H*.58,sc=Math.min(10,H*.3/8),y=eq+disp()*100*sc,top=y-30;
-  x.setLineDash([6,5]);x.strokeStyle=mute;x.lineWidth=1.2;x.beginPath();x.moveTo(30,eq);x.lineTo(W-20,eq);x.stroke();x.setLineDash([]);x.fillText('equilibrium',W-100,eq-8);
+  x.setLineDash([6,5]);x.strokeStyle=mute;x.lineWidth=1.2;x.beginPath();x.moveTo(30,eq);x.lineTo(W-20,eq);x.stroke();x.setLineDash([]);x.fillText('equilibrium',W<520?8:W-100,eq-8);
   x.strokeStyle=ink;x.lineWidth=2.5;x.beginPath();x.moveTo(cx,28);x.lineTo(cx,44);const n=14,seg=(top-54)/n;
   for(let i=0;i<n;i++)x.lineTo(cx+(i%2?-18:18),44+seg*(i+.5));x.lineTo(cx,top-10);x.lineTo(cx,top);x.stroke();
   x.fillStyle=grid;x.fillRect(cx-36,top,72,60);x.strokeRect(cx-36,top,72,60);x.fillStyle=ink;x.font='italic 18px Inter';x.textAlign='center';x.fillText(S.m+' kg',cx,top+36);x.textAlign='start';

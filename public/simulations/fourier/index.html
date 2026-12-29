@@ -1,0 +1,612 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fourier Wave Builder</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400;1,600&display=swap">
+<style>
+/* Layout concept: a lab bench. Controls strip on top, a dark oscilloscope screen with a harmonic rack beneath it, a typeset maths panel alongside. */
+:root{
+  --bg:#eef2f5; --surface:#ffffff; --surface-2:#f4f7f9; --ink:#12202b; --ink-2:#4b5d6b; --line:#d2dce3;
+  --accent:#0e6a8c; --accent-ink:#ffffff; --accent-soft:#dcecf3;
+  --mute:#b3382c; --mute-ink:#ffffff; --solo:#e3a400; --solo-ink:#1d1500;
+  --scope-bg:#0c1820; --scope-grid:#1c313d; --scope-axis:#3b5766; --scope-text:#8fa9b8;
+  --scope-ideal:#b9cbd6; --scope-sum:#ffffff; --scope-peak:#f2b84b;
+  --hl:44%;
+  --font-body:'Schibsted Grotesk',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --font-math:'STIX Two Text','Cambria Math','Times New Roman',serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e161c; --surface:#16212a; --surface-2:#1b2832; --ink:#e6edf1; --ink-2:#9db0bd; --line:#27363f;
+    --accent:#52bde0; --accent-ink:#06202b; --accent-soft:#183644;
+    --mute:#ff8b7b; --mute-ink:#2a0905; --solo:#f0b429; --solo-ink:#1d1500;
+    --scope-bg:#091219; --scope-grid:#172a35; --scope-axis:#35505f; --scope-text:#8aa4b3;
+    --hl:62%;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e161c; --surface:#16212a; --surface-2:#1b2832; --ink:#e6edf1; --ink-2:#9db0bd; --line:#27363f;
+  --accent:#52bde0; --accent-ink:#06202b; --accent-soft:#183644;
+  --mute:#ff8b7b; --mute-ink:#2a0905; --solo:#f0b429; --solo-ink:#1d1500;
+  --scope-bg:#091219; --scope-grid:#172a35; --scope-axis:#35505f; --scope-text:#8aa4b3;
+  --hl:62%;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.5}
+.wrap{max-width:1200px;margin:0 auto;padding-block:20px 48px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:16px}
+h1{font-size:clamp(1.6rem,4.5vw,2.2rem);line-height:1.1;letter-spacing:-.02em;font-weight:700;margin:0 0 6px;text-wrap:balance}
+h2{font-size:.75rem;letter-spacing:.09em;text-transform:uppercase;font-weight:600;color:var(--ink-2);margin:0}
+p{margin:0}
+.lede{color:var(--ink-2);max-width:62ch}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+
+/* controls */
+.controls{display:flex;flex-direction:column;gap:18px}
+.row-top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);padding:3px;gap:2px;max-width:100%}
+.seg button{border:0;background:transparent;border-radius:6px;padding:8px 14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);min-height:38px}
+.seg button svg{width:22px;height:16px;flex:none}
+.seg button[aria-checked="true"]{background:var(--accent);color:var(--accent-ink)}
+.seg-sm button{padding:5px 11px;min-height:32px;font-size:.875rem}
+.play{display:inline-flex;align-items:center;gap:10px;border:0;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:0 20px;min-height:44px;font-weight:600;font-size:1rem}
+.play svg{width:14px;height:14px}
+.play[aria-pressed="true"]{box-shadow:0 0 0 3px var(--accent-soft),0 0 0 4px var(--accent)}
+.sliders{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px 28px}
+.ctl{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ctl-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.ctl-head label{font-weight:600}
+.ctl-head output{font-family:var(--font-mono);font-size:.8125rem;color:var(--ink-2);text-align:right}
+.ctl-foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--accent);margin:0;height:28px}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 12px;min-height:32px;font-size:.875rem;font-weight:500}
+.ghost:hover{border-color:var(--accent)}
+.note{font-size:.8125rem;color:var(--ink-2)}
+
+/* layout */
+.layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:980px){
+  .layout{grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);align-items:start}
+  .math{position:sticky;top:16px}
+}
+
+/* scope */
+.scope{display:flex;flex-direction:column;gap:12px}
+.scope-head{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:flex-end}
+.scope-head .sub{font-size:.9375rem;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.8125rem;color:var(--ink-2);align-items:center}
+.legend label,.legend .static{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.legend .static{cursor:default}
+.legend input{accent-color:var(--accent);margin:0}
+.sw{display:inline-block;width:22px;height:0;border-top:2.5px solid var(--ink)}
+.sw.ideal{border-top:2px dashed var(--ink-2)}
+.sw.comp{height:8px;border:0;background:linear-gradient(90deg,hsl(215 70% 55%),hsl(150 70% 45%),hsl(60 80% 50%),hsl(10 80% 55%));border-radius:2px;height:4px}
+.screen{position:relative;background:var(--scope-bg);border-radius:6px;aspect-ratio:16/8;min-height:240px;max-height:380px;overflow:hidden;border:1px solid var(--scope-grid)}
+.screen canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+/* rack */
+.rack{display:flex;flex-direction:column;gap:12px}
+.rack-head{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center}
+.status{font-size:.9375rem;min-width:0;flex:1 1 260px}
+.cells-wrap{container-type:inline-size}
+.cells{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 6px}
+@container (min-width:430px){.cells{grid-template-columns:repeat(8,minmax(0,1fr))}}
+@container (min-width:640px){.cells{grid-template-columns:repeat(12,minmax(0,1fr))}}
+.cell{display:flex;flex-direction:column;gap:3px;text-align:center;min-width:0;--c:hsl(var(--hue) 68% var(--hl))}
+.bar{height:64px;border:1px solid var(--line);border-radius:4px;background:var(--surface-2);display:flex;align-items:flex-end;overflow:hidden}
+.bar i{display:block;width:100%;height:0;background:var(--c);transition:height .12s,opacity .12s}
+.kk{font:600 .8125rem var(--font-mono);display:flex;align-items:center;justify-content:center;gap:4px}
+.kk::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.hz{font:.6875rem var(--font-mono);color:var(--ink-2)}
+.cell button{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:5px;height:28px;font-weight:600;font-size:.75rem;padding:0}
+.cell button:hover:not(:disabled){border-color:var(--ink-2)}
+.cell button:disabled{opacity:.35;cursor:default}
+.cell button.m[aria-pressed="true"]{background:var(--mute);color:var(--mute-ink);border-color:var(--mute)}
+.cell button.s[aria-pressed="true"]{background:var(--solo);color:var(--solo-ink);border-color:var(--solo)}
+.cell.silent .bar i{opacity:.25}
+.cell.silent .kk{color:var(--ink-2)}
+.cell.zero{opacity:.55}
+
+/* maths */
+.math{display:flex;flex-direction:column;gap:16px}
+.math section{display:flex;flex-direction:column;gap:8px}
+.fx{font-family:var(--font-math);font-style:italic;font-size:1.4rem;display:flex;flex-wrap:wrap;align-items:center;gap:.3em;overflow-x:auto;max-width:100%}
+.fx.sm{font-size:1.1rem}
+.fx sub,.fx sup{font-size:.65em}
+.rm{font-style:normal}
+.frac{display:inline-flex;flex-direction:column;align-items:center;line-height:1.15}
+.frac>.n{padding:0 .25em .06em;border-bottom:1.5px solid currentColor}
+.frac>.d{padding:.06em .25em 0}
+.sigma{display:inline-flex;flex-direction:column;align-items:center;line-height:1;font-style:normal}
+.sigma .sym{font-size:1.9em;line-height:1}
+.sigma .lim{font-size:.58em;font-style:italic}
+.terms{display:flex;flex-wrap:wrap;gap:6px}
+.term{font:.8125rem var(--font-mono);border:1px solid var(--line);background:var(--surface-2);border-radius:6px;padding:3px 8px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.term::before{content:"";width:8px;height:8px;border-radius:50%;background:hsl(var(--hue) 68% var(--hl))}
+.term.is-muted{text-decoration:line-through;opacity:.5}
+.more{font-size:.8125rem;color:var(--ink-2);align-self:center}
+dl.metrics{margin:0;display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:.9375rem}
+dl.metrics dt{color:var(--ink-2)}
+dl.metrics dd{margin:0;font-family:var(--font-mono);text-align:right}
+.callout{font-size:.9375rem;color:var(--ink-2);border-top:1px solid var(--line);padding-top:12px}
+.callout b{color:var(--ink);font-weight:600}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+/* phones */
+@media(max-width:480px){.seg:not(.seg-sm){display:flex;width:100%}.seg:not(.seg-sm) button{flex:1;justify-content:center;padding:8px 6px}.seg button svg{display:none}.play{width:100%;justify-content:center}.cell button{height:36px}.legend label{min-height:32px}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Fourier Wave Builder</h1>
+    <p class="lede">Square, sawtooth and triangle waves are all sums of sine waves. Add the harmonics one at a time, read the series, and listen to every term on its own.</p>
+  </header>
+
+  <section class="panel controls" aria-label="Controls">
+    <div class="row-top">
+      <div class="seg" role="radiogroup" aria-label="Waveform" id="waveSeg">
+        <button type="button" role="radio" aria-checked="true" data-wave="square"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M1 12V4h9v8h11V4"/></svg>Square</button>
+        <button type="button" role="radio" aria-checked="false" data-wave="saw"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M1 12 10 3v9l11-9"/></svg>Sawtooth</button>
+        <button type="button" role="radio" aria-checked="false" data-wave="tri"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M1 12 6 4l10 8 5-8"/></svg>Triangle</button>
+      </div>
+      <button type="button" class="play" id="playBtn" aria-pressed="false">
+        <svg viewBox="0 0 14 14" aria-hidden="true" id="playIcon"><path d="M2 1v12l11-6z" fill="currentColor"/></svg>
+        <span id="playLabel">Play sound</span>
+      </button>
+    </div>
+
+    <div class="sliders">
+      <div class="ctl">
+        <div class="ctl-head"><label for="nRange">Harmonics</label><output id="nOut" for="nRange">N = 5</output></div>
+        <input type="range" id="nRange" min="1" max="24" step="1" value="5">
+        <div class="ctl-foot">
+          <div class="seg seg-sm" role="radiogroup" aria-label="What you hear" id="modeSeg">
+            <button type="button" role="radio" aria-checked="true" data-mode="n">First N</button>
+            <button type="button" role="radio" aria-checked="false" data-mode="full">Full wave</button>
+          </div>
+          <button type="button" class="ghost" id="buildBtn">Build up</button>
+        </div>
+      </div>
+      <div class="ctl">
+        <div class="ctl-head"><label for="fRange">Pitch</label><output id="fOut" for="fRange">220 Hz</output></div>
+        <input type="range" id="fRange" min="80" max="660" step="1" value="220">
+        <p class="note" id="fNote">Period 4.55 ms</p>
+      </div>
+      <div class="ctl">
+        <div class="ctl-head"><label for="vRange">Volume</label><output id="vOut" for="vRange">60%</output></div>
+        <input type="range" id="vRange" min="0" max="100" step="1" value="60">
+        <p class="note" id="audioNote">Keep the volume low at first. Sound starts when you press Play.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="stack">
+      <section class="panel scope" aria-label="Waveform plot">
+        <div class="scope-head">
+          <div>
+            <h2>Waveform</h2>
+            <p class="sub" id="scopeSub">First 5 harmonics</p>
+          </div>
+          <div class="legend">
+            <span class="static"><span class="sw"></span>Sum you hear</span>
+            <label><input type="checkbox" id="tIdeal" checked><span class="sw ideal"></span>Ideal wave</label>
+            <label><input type="checkbox" id="tComp" checked><span class="sw comp"></span>Each harmonic</label>
+          </div>
+        </div>
+        <div class="screen"><canvas id="cv" role="img" aria-label="Plot of the waveform"></canvas></div>
+      </section>
+
+      <section class="panel rack" aria-label="Harmonic rack">
+        <div class="rack-head">
+          <div class="status" id="status"></div>
+          <button type="button" class="ghost" id="resetMS">Clear mute and solo</button>
+        </div>
+        <div class="cells-wrap"><div class="cells" id="cells"></div></div>
+        <p class="note">Bar height is each harmonic's amplitude. The number under it is its frequency in Hz. M mutes a harmonic. S solos it, and solo overrides the harmonic count.</p>
+      </section>
+    </div>
+
+    <aside class="panel math" aria-label="The maths">
+      <section>
+        <h2>Fourier series</h2>
+        <div class="fx" id="series"></div>
+        <div class="fx sm" id="ampForm"></div>
+      </section>
+      <section>
+        <h2 id="partialTitle">Partial sum</h2>
+        <div class="terms" id="terms"></div>
+      </section>
+      <section>
+        <h2>How close is it?</h2>
+        <dl class="metrics">
+          <dt>Peak of the sum (ideal 1)</dt><dd id="mPeak">-</dd>
+          <dt>RMS error against ideal</dt><dd id="mErr">-</dd>
+          <dt>Harmonics sounding</dt><dd id="mCount">-</dd>
+        </dl>
+      </section>
+      <p class="callout" id="why"></p>
+      <p class="callout" id="gibbs"></p>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var PI=Math.PI, TAU=2*PI;
+var RACK=24, HMAX=100, TOP_HZ=19000;
+var $=function(id){return document.getElementById(id);};
+
+var state={wave:'square',mode:'n',N:5,f0:220,vol:0.6,muted:new Set(),solo:new Set(),showComp:true,showIdeal:true};
+
+/* ---------- maths ---------- */
+function coef(k,w){
+  w=w||state.wave;
+  if(w==='square') return (k%2)?4/(PI*k):0;
+  if(w==='saw') return ((k%2)?1:-1)*2/(PI*k);
+  if(!(k%2)) return 0;
+  var s=(((k-1)/2)%2===0)?1:-1;
+  return s*8/(PI*PI*k*k);
+}
+function wrap(t){t=(t+PI)%TAU;if(t<0)t+=TAU;return t-PI;}
+function ideal(w,t){
+  if(w==='square') return Math.sin(t)>=0?1:-1;
+  var u=wrap(t);
+  if(w==='saw') return u/PI;
+  if(u>PI/2) return (PI-u)/(PI/2);
+  if(u<-PI/2) return (-PI-u)/(PI/2);
+  return u/(PI/2);
+}
+function idealPoly(w){
+  if(w==='square') return [[-2*PI,1],[-PI,1],[-PI,-1],[0,-1],[0,1],[PI,1],[PI,-1],[2*PI,-1]];
+  if(w==='saw') return [[-2*PI,0],[-PI,1],[-PI,-1],[PI,1],[PI,-1],[2*PI,0]];
+  return [[-2*PI,0],[-1.5*PI,1],[-0.5*PI,-1],[0.5*PI,1],[1.5*PI,-1],[2*PI,0]];
+}
+function limitH(){return Math.min(HMAX,Math.floor(TOP_HZ/state.f0));}
+function effN(){return state.mode==='full'?limitH():Math.min(state.N,limitH());}
+function audible(k){
+  if(k>limitH()||coef(k)===0) return false;
+  if(state.solo.size) return state.solo.has(k);
+  if(k>effN()) return false;
+  return !state.muted.has(k);
+}
+function hue(k){return Math.round(215-(Math.min(k,RACK)-1)/(RACK-1)*205);}
+function terms(){var out=[];for(var k=1;k<=HMAX;k++){if(audible(k))out.push([k,coef(k)]);}return out;}
+
+var frac=function(n,d){return '<span class="frac"><span class="n">'+n+'</span><span class="d">'+d+'</span></span>';};
+var sigma=function(top,bot){return '<span class="sigma"><span class="lim">'+top+'</span><span class="sym">Σ</span><span class="lim">'+bot+'</span></span>';};
+var rm=function(t){return '<span class="rm">'+t+'</span>';};
+
+var WAVES={
+  square:{
+    series:'f(θ) = '+frac('4','π')+sigma('∞','k odd')+frac(rm('sin')+' kθ','k'),
+    amp:'a<sub>k</sub> = '+frac('4','πk')+' for odd k, 0 for even k',
+    why:'<b>Odd harmonics only</b>, each 1/k as strong as the fundamental. The sharp edges need a long tail of harmonics, which gives the hollow, reedy tone of a clarinet.',
+    gibbs:'Near each jump the sum overshoots the ideal level by about 9% of the jump height, and adding terms only squeezes the overshoot closer to the edge. This is the Gibbs phenomenon.'
+  },
+  saw:{
+    series:'f(θ) = '+frac('2','π')+sigma('∞','k = 1')+frac('(−1)<sup>k+1</sup> '+rm('sin')+' kθ','k'),
+    amp:'a<sub>k</sub> = (−1)<sup>k+1</sup> '+frac('2','πk')+' for every k',
+    why:'<b>Every harmonic is present</b>, falling off as 1/k, with alternate terms flipped in sign. All those upper harmonics make a bright, buzzy tone like a bowed string.',
+    gibbs:'The ramp has one jump per cycle, so the same Gibbs overshoot of about 9% of the jump appears next to it however many harmonics you add.'
+  },
+  tri:{
+    series:'f(θ) = '+frac('8','π<sup>2</sup>')+sigma('∞','k odd')+frac('(−1)<sup>(k−1)/2</sup> '+rm('sin')+' kθ','k<sup>2</sup>'),
+    amp:'a<sub>k</sub> = ±'+frac('8','π<sup>2</sup>k<sup>2</sup>')+' for odd k, 0 for even k',
+    why:'<b>Odd harmonics only</b>, falling off as 1/k². The upper harmonics are tiny, so a triangle sounds like a softer square wave, close to a pure sine.',
+    gibbs:'A triangle has no jumps, so there is no overshoot. The peak sits at 1 and the error drops quickly as you add harmonics.'
+  }
+};
+
+/* ---------- plot ---------- */
+var cv=$('cv'), g=cv.getContext('2d');
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+var metrics={peak:0,err:0,count:0};
+
+function computeMetrics(T){
+  var M=1024,peak=-1e9,se=0,w=state.wave;
+  for(var i=0;i<M;i++){
+    var t=-PI+(i+0.5)*TAU/M,s=0;
+    for(var j=0;j<T.length;j++) s+=T[j][1]*Math.sin(T[j][0]*t);
+    if(s>peak)peak=s;
+    var d=s-ideal(w,t);se+=d*d;
+  }
+  metrics.peak=T.length?peak:0;
+  metrics.err=Math.sqrt(se/M);
+  metrics.count=T.length;
+}
+
+function sizeCanvas(){
+  var dpr=window.devicePixelRatio||1;
+  var w=cv.clientWidth,h=cv.clientHeight;
+  if(!w||!h)return false;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);}
+  g.setTransform(dpr,0,0,dpr,0,0);
+  return true;
+}
+
+function draw(){
+  if(!sizeCanvas())return;
+  var W=cv.clientWidth,H=cv.clientHeight;
+  var L=38,R=28,Tm=14,B=40,pw=W-L-R,ph=H-Tm-B,YR=1.45;
+  var X=function(t){return L+(t+TAU)/(2*TAU)*pw;};
+  var Y=function(v){return Tm+(YR-v)/(2*YR)*ph;};
+  var gridC=css('--scope-grid'),axisC=css('--scope-axis'),textC=css('--scope-text');
+  g.fillStyle=css('--scope-bg');g.fillRect(0,0,W,H);
+
+  g.lineWidth=1;
+  for(var i=-4;i<=4;i++){
+    var tx=X(i*PI/2);
+    g.strokeStyle=(i%2===0)?axisC:gridC;
+    g.globalAlpha=(i%2===0)?0.55:1;
+    g.beginPath();g.moveTo(Math.round(tx)+.5,Tm);g.lineTo(Math.round(tx)+.5,Tm+ph);g.stroke();
+  }
+  g.globalAlpha=1;
+  [-1,-0.5,0,0.5,1].forEach(function(v){
+    g.strokeStyle=(v===0)?axisC:gridC;
+    g.setLineDash((v===1||v===-1)?[2,4]:[]);
+    g.beginPath();g.moveTo(L,Math.round(Y(v))+.5);g.lineTo(L+pw,Math.round(Y(v))+.5);g.stroke();
+  });
+  g.setLineDash([]);
+
+  g.font='11px "JetBrains Mono",ui-monospace,monospace';g.fillStyle=textC;
+  g.textAlign='right';g.textBaseline='middle';
+  [-1,0,1].forEach(function(v){g.fillText(v<0?'−1':String(v),L-7,Y(v));});
+  g.textAlign='center';g.textBaseline='top';
+  for(var j=-2;j<=2;j++){
+    var lab=j===0?'0':(j===1?'π':(j===-1?'−π':(j<0?'−'+(-j)+'π':j+'π')));
+    g.fillStyle=textC;g.fillText(lab,X(j*PI),Tm+ph+7);
+    var ms=(j*500/state.f0).toFixed(2).replace('-','−');
+    g.globalAlpha=.7;g.fillText(ms+' ms',X(j*PI),Tm+ph+22);g.globalAlpha=1;
+  }
+
+  /* ideal */
+  if(state.showIdeal){
+    var poly=idealPoly(state.wave);
+    g.strokeStyle=css('--scope-ideal');g.globalAlpha=.7;g.lineWidth=1.3;g.setLineDash([6,5]);
+    g.beginPath();
+    poly.forEach(function(p,ix){if(ix===0)g.moveTo(X(p[0]),Y(p[1]));else g.lineTo(X(p[0]),Y(p[1]));});
+    g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  }
+
+  /* waves */
+  var T=terms();
+  var n=Math.max(300,Math.round(pw*1.5));
+  var th=new Float32Array(n+1);
+  for(var a=0;a<=n;a++)th[a]=-TAU+a*(2*TAU)/n;
+  var sum=new Float32Array(n+1);
+  var comps=[];
+  for(var q=0;q<T.length;q++){
+    var k=T[q][0],c=T[q][1];
+    var arr=(state.showComp&&k<=RACK)?new Float32Array(n+1):null;
+    for(var b=0;b<=n;b++){var v=c*Math.sin(k*th[b]);sum[b]+=v;if(arr)arr[b]=v;}
+    if(arr)comps.push([k,arr]);
+  }
+  g.lineJoin='round';
+  comps.forEach(function(cp){
+    g.strokeStyle='hsl('+hue(cp[0])+' 75% 66% / '+(comps.length>10?0.5:0.65)+')';
+    g.lineWidth=1.3;g.beginPath();
+    for(var m=0;m<=n;m++){var px=X(th[m]),py=Y(cp[1][m]);if(m===0)g.moveTo(px,py);else g.lineTo(px,py);}
+    g.stroke();
+  });
+  if(T.length){
+    g.strokeStyle=css('--scope-sum');g.lineWidth=2.6;g.beginPath();
+    for(var m2=0;m2<=n;m2++){var px2=X(th[m2]),py2=Y(sum[m2]);if(m2===0)g.moveTo(px2,py2);else g.lineTo(px2,py2);}
+    g.stroke();
+  }
+
+  /* peak marker */
+  if(metrics.peak>1.02&&metrics.peak<YR){
+    var py3=Y(metrics.peak);
+    g.strokeStyle=css('--scope-peak');g.lineWidth=1;g.setLineDash([2,3]);
+    g.beginPath();g.moveTo(L,py3);g.lineTo(L+pw,py3);g.stroke();g.setLineDash([]);
+    g.fillStyle=css('--scope-peak');g.textAlign='right';g.textBaseline='bottom';
+    g.fillText('peak '+metrics.peak.toFixed(3),L+pw-4,py3-3);
+  }
+}
+
+/* ---------- rack ---------- */
+var cellsEl=$('cells'),cellEls=[];
+(function build(){
+  for(var k=1;k<=RACK;k++){
+    var d=document.createElement('div');
+    d.className='cell';d.dataset.k=k;d.style.setProperty('--hue',hue(k));
+    d.innerHTML='<div class="bar"><i></i></div><div class="kk">'+k+'</div><div class="hz"></div>'+
+      '<button type="button" class="m" aria-pressed="false" aria-label="Mute harmonic '+k+'">M</button>'+
+      '<button type="button" class="s" aria-pressed="false" aria-label="Solo harmonic '+k+'">S</button>';
+    cellsEl.appendChild(d);
+    cellEls.push({el:d,bar:d.querySelector('i'),hz:d.querySelector('.hz'),m:d.querySelector('.m'),s:d.querySelector('.s')});
+  }
+})();
+function fmtHz(h){return h>=1000?(h/1000).toFixed(1)+'k':String(Math.round(h));}
+
+function updateRack(){
+  cellEls.forEach(function(ce,ix){
+    var k=ix+1,c=coef(k),zero=(c===0);
+    ce.bar.style.height=zero?'0%':Math.max(1.5,Math.abs(c)/1.3*100)+'%';
+    ce.hz.textContent=fmtHz(k*state.f0);
+    ce.el.classList.toggle('zero',zero);
+    ce.el.classList.toggle('silent',!zero&&!audible(k));
+    ce.m.disabled=zero;ce.s.disabled=zero;
+    ce.m.setAttribute('aria-pressed',state.muted.has(k)?'true':'false');
+    ce.s.setAttribute('aria-pressed',state.solo.has(k)?'true':'false');
+    ce.el.title='Harmonic '+k+': '+Math.round(k*state.f0)+' Hz, amplitude '+(zero?'0 (absent)':c.toFixed(3));
+  });
+  var ks=terms().map(function(t){return t[0];});
+  var st=$('status');
+  if(state.solo.size){
+    st.innerHTML='<b>Solo:</b> harmonic'+(state.solo.size>1?'s ':' ')+Array.from(state.solo).sort(function(a,b){return a-b;}).join(', ')+'. Everything else is silent.';
+  }else if(!ks.length){
+    st.innerHTML='<b>Silent.</b> Every harmonic is muted or excluded.';
+  }else{
+    var shown=ks.slice(0,12).join(', ')+(ks.length>12?', …':'');
+    st.innerHTML='<b>Sounding '+ks.length+' harmonic'+(ks.length>1?'s':'')+':</b> '+shown;
+  }
+}
+
+/* ---------- maths panel ---------- */
+function updateMath(){
+  var w=WAVES[state.wave];
+  $('series').innerHTML=w.series;
+  $('ampForm').innerHTML=w.amp;
+  var n=effN();
+  var nTxt=state.mode==='full'?'<i>N</i> = '+n:'<i>N</i> = '+n;
+  $('partialTitle').innerHTML=state.solo.size?'Soloed terms':'Partial sum up to harmonic '+n;
+  var ks=[];
+  if(state.solo.size){ks=Array.from(state.solo).sort(function(a,b){return a-b;}).filter(function(k){return coef(k)!==0;});}
+  else{for(var k=1;k<=n;k++){if(coef(k)!==0)ks.push(k);}}
+  var html='',max=8;
+  ks.slice(0,max).forEach(function(k,ix){
+    var c=coef(k),a=Math.abs(c).toFixed(3);
+    var lead=ix===0?(c<0?'−':''):(c<0?'− ':'+ ');
+    var muted=!state.solo.size&&state.muted.has(k);
+    html+='<span class="term'+(muted?' is-muted':'')+'" style="--hue:'+hue(k)+'">'+lead+a+' sin '+(k===1?'':k)+'θ</span>';
+  });
+  if(ks.length>max)html+='<span class="more">… and '+(ks.length-max)+' more up to k = '+ks[ks.length-1]+'</span>';
+  if(!ks.length)html='<span class="more">No terms.</span>';
+  $('terms').innerHTML=html;
+  $('mPeak').textContent=metrics.count?metrics.peak.toFixed(3):'0';
+  $('mErr').textContent=metrics.err.toFixed(3);
+  $('mCount').textContent=String(metrics.count);
+  $('why').innerHTML=w.why;
+  $('gibbs').textContent=w.gibbs;
+}
+
+/* ---------- ui sync ---------- */
+var NOTES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+function noteName(f){var n=Math.round(12*Math.log2(f/440)+69);return NOTES[((n%12)+12)%12]+(Math.floor(n/12)-1);}
+var NAMES={square:'square',saw:'sawtooth',tri:'triangle'};
+
+function syncUI(){
+  document.querySelectorAll('#waveSeg button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.wave===state.wave?'true':'false');});
+  document.querySelectorAll('#modeSeg button').forEach(function(b){b.setAttribute('aria-checked',b.dataset.mode===state.mode?'true':'false');});
+  $('nRange').value=state.N;
+  $('nOut').textContent=state.mode==='full'?'all ('+limitH()+')':'N = '+effN();
+  $('fOut').textContent=state.f0+' Hz · ≈ '+noteName(state.f0);
+  $('fNote').textContent='Period '+(1000/state.f0).toFixed(2)+' ms';
+  $('vOut').textContent=Math.round(state.vol*100)+'%';
+  var n=effN(),sub;
+  if(state.solo.size)sub='Soloing '+state.solo.size+' harmonic'+(state.solo.size>1?'s':'');
+  else if(state.mode==='full')sub='Full wave, '+limitH()+' harmonics';
+  else sub='First '+n+' harmonic'+(n>1?'s':'');
+  if(!state.solo.size&&state.muted.size)sub+=', '+state.muted.size+' muted';
+  $('scopeSub').textContent=NAMES[state.wave].charAt(0).toUpperCase()+NAMES[state.wave].slice(1)+' wave · '+sub;
+  cv.setAttribute('aria-label','Plot of a '+NAMES[state.wave]+' wave built from '+metrics.count+' sine harmonics');
+}
+
+/* ---------- audio ---------- */
+var actx=null,master=null,oscs=[],gains=[],audioOn=false;
+function applyAudio(){
+  if(!audioOn)return;
+  var t=actx.currentTime;
+  for(var k=1;k<=HMAX;k++){
+    oscs[k-1].frequency.setTargetAtTime(k*state.f0,t,0.02);
+    gains[k-1].gain.setTargetAtTime(audible(k)?coef(k)*0.3:0,t,0.02);
+  }
+  master.gain.setTargetAtTime(state.vol*state.vol,t,0.03);
+}
+function setPlayUI(){
+  var p=audioOn;
+  $('playBtn').setAttribute('aria-pressed',p?'true':'false');
+  $('playLabel').textContent=p?'Stop':'Play sound';
+  $('playIcon').innerHTML=p?'<rect x="2" y="2" width="10" height="10" rx="1" fill="currentColor"/>':'<path d="M2 1v12l11-6z" fill="currentColor"/>';
+}
+function startAudio(){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC){$('audioNote').textContent='This browser has no Web Audio support.';return;}
+  if(!actx){actx=new AC();master=actx.createGain();master.gain.value=0;master.connect(actx.destination);}
+  if(actx.state==='suspended'&&actx.resume)actx.resume();
+  oscs=[];gains=[];
+  for(var k=1;k<=HMAX;k++){
+    var o=actx.createOscillator(),gn=actx.createGain();
+    o.type='sine';o.frequency.value=k*state.f0;gn.gain.value=0;
+    o.connect(gn);gn.connect(master);o.start();
+    oscs.push(o);gains.push(gn);
+  }
+  audioOn=true;setPlayUI();applyAudio();
+}
+function stopAudio(){
+  if(!audioOn)return;
+  audioOn=false;setPlayUI();
+  var t=actx.currentTime,old=oscs,og=gains;
+  master.gain.setTargetAtTime(0,t,0.03);
+  og.forEach(function(x){x.gain.setTargetAtTime(0,t,0.02);});
+  old.forEach(function(o){try{o.stop(t+0.3);}catch(e){}});
+  oscs=[];gains=[];
+}
+
+/* ---------- build-up ---------- */
+var buildTimer=null;
+function stopBuild(){
+  if(buildTimer){clearInterval(buildTimer);buildTimer=null;}
+  $('buildBtn').textContent='Build up';
+}
+function startBuild(){
+  state.mode='n';state.N=1;$('buildBtn').textContent='Stop';
+  update();
+  buildTimer=setInterval(function(){
+    if(state.N>=RACK){stopBuild();return;}
+    state.N++;update();
+  },650);
+}
+
+/* ---------- update loop ---------- */
+var pending=false;
+function update(){
+  computeMetrics(terms());
+  syncUI();updateRack();updateMath();draw();applyAudio();
+}
+function schedule(){
+  if(pending)return;pending=true;
+  requestAnimationFrame(function(){pending=false;update();});
+}
+
+/* ---------- events ---------- */
+$('waveSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-wave]');if(!b)return;
+  state.wave=b.dataset.wave;update();
+});
+$('modeSeg').addEventListener('click',function(e){
+  var b=e.target.closest('button[data-mode]');if(!b)return;
+  stopBuild();state.mode=b.dataset.mode;update();
+});
+$('nRange').addEventListener('input',function(e){
+  stopBuild();state.N=+e.target.value;state.mode='n';schedule();
+});
+$('fRange').addEventListener('input',function(e){state.f0=+e.target.value;schedule();});
+$('vRange').addEventListener('input',function(e){state.vol=+e.target.value/100;schedule();});
+$('playBtn').addEventListener('click',function(){if(audioOn)stopAudio();else startAudio();});
+$('buildBtn').addEventListener('click',function(){if(buildTimer)stopBuild();else startBuild();});
+$('tComp').addEventListener('change',function(e){state.showComp=e.target.checked;update();});
+$('tIdeal').addEventListener('change',function(e){state.showIdeal=e.target.checked;update();});
+$('resetMS').addEventListener('click',function(){state.muted.clear();state.solo.clear();update();});
+cellsEl.addEventListener('click',function(e){
+  var b=e.target.closest('button');if(!b||b.disabled)return;
+  var cell=b.closest('.cell');if(!cell)return;
+  var k=+cell.dataset.k;
+  var set=b.classList.contains('m')?state.muted:state.solo;
+  if(set.has(k))set.delete(k);else set.add(k);
+  update();
+});
+document.addEventListener('visibilitychange',function(){if(document.hidden)stopAudio();});
+
+if(window.ResizeObserver){new ResizeObserver(function(){draw();}).observe(cv.parentElement);}
+else window.addEventListener('resize',draw);
+try{
+  var mq=window.matchMedia('(prefers-color-scheme: dark)');
+  if(mq.addEventListener)mq.addEventListener('change',draw);
+}catch(e){}
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+
+update();
+})();
+</script>
+
+</body></html>

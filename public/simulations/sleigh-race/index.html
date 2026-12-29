@@ -69,6 +69,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){.steal .card,.steal svg{animation:none}}
 @media(prefers-reduced-motion:reduce){.pop{transition:none}}
 .sets{display:inline-flex;gap:6px;align-items:center;margin-right:10px;font-weight:700}.sets button.on{background:#f6c945;color:#161a24}
+/* phones */
+.swipe{display:none}@media(max-width:700px){.score,main.asking .score{grid-template-columns:1fr}.mapwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:14px}.board .mapwrap svg{width:880px;max-width:none}.swipe{display:block;margin:6px 4px 0;font-size:14px;color:var(--soft);text-align:center}}
 </style>
 </head>
 <body>
@@ -80,7 +82,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 <main id="main">
   <section>
     <div class="board" id="board">
-      <svg id="map" viewBox="0 0 1000 540" overflow="hidden" role="img" aria-label="World map race track"></svg>
+      <div class="mapwrap" id="mapwrap"><svg id="map" viewBox="0 0 1000 540" overflow="hidden" role="img" aria-label="World map race track"></svg></div><p class="swipe">Swipe the map to see more cities</p>
       <div class="pop" id="pop"></div>
       <div class="steal" id="steal" hidden><div class="card"><svg id="stealG" viewBox="-26 -30 52 52" aria-hidden="true"></svg><h2>Stolen!</h2><p id="stealP"></p><div class="gifts" id="stealN"></div><p id="stealR" style="font-size:19px;font-weight:700;opacity:.9"></p><p style="font-size:14px;opacity:.7;font-weight:600">Click to carry on</p></div></div><div class="win" id="win" hidden><div><h2 id="winT"></h2><p id="winP" style="font-size:19px"></p><button id="again" type="button">Play again</button></div></div>
     </div>
@@ -256,9 +258,10 @@ function draw(){
  $('prev').disabled=!asking||st.qi===0;$('skip').disabled=!asking;$('undo').disabled=!st.hist.length;
  $('ask').hidden=!asking;$('main').classList.toggle('asking',asking);$('turn').hidden=asking;
  if(!asking){$('turnT').textContent=who==='s'?'Santa\u2019s move':'Grinch\u2019s move';
-  $('turnP').textContent=st.left>0?`Click a glowing city next to ${name(cur)}. ${st.left} step${st.left>1?'s':''} left.`:`No steps left. ${who==='s'?'Hand over to the Grinch.':'Finish the move to check for a catch.'}`;
+  $('turnP').textContent=st.left>0?`Choose a glowing city next to ${name(cur)}. ${st.left} step${st.left>1?'s':''} left.`:`No steps left. ${who==='s'?'Hand over to the Grinch.':'Finish the move to check for a catch.'}`;
   $('done').textContent=who==='s'?'End Santa\u2019s move':'End Grinch\u2019s move';$('turn').className='moves '+who}
  $('log').innerHTML=st.log.slice(-12).reverse().map(l=>`<p>${l}</p>`).join('');
+ {const w=$('mapwrap'),at=P[cur<0?st.sp:cur];if(w.scrollWidth>w.clientWidth)w.scrollLeft=at[0]/1000*w.scrollWidth-w.clientWidth/2}
  $('go').disabled=st.over;
  $('win').hidden=!st.over;
  if(st.over){$('winT').textContent=st.win==='s'?'Santa saves Christmas!':st.win==='g'?'The Grinch steals Christmas!':'Time\u2019s up!';

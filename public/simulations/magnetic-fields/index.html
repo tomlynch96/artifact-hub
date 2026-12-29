@@ -322,7 +322,10 @@ function needle(x, y, len, w, B, fat) {
   ctx.fillStyle = fat ? C.soft : C.soft; ctx.beginPath(); ctx.moveTo(x - ux * len, y - uy * len); ctx.lineTo(x - uy * w, y + ux * w); ctx.lineTo(x + uy * w, y - ux * w); ctx.closePath(); ctx.fill();
 }
 function text(t, x, y, size, col, weight = 700, align = 'center') {
-  ctx.font = `${weight} ${size}px Arial, Helvetica, sans-serif`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(t, x, y);
+  const phone = cv.clientWidth < 520 && size < 26; if (phone) size *= 1.65;
+  ctx.font = `${weight} ${size}px Arial, Helvetica, sans-serif`; ctx.fillStyle = col; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (phone) { const w = ctx.measureText(t).width, l = align === 'left' ? 0 : w / 2; x = Math.max(8 + l, Math.min(992 - (w - l), x)); }
+  ctx.fillText(t, x, y);
 }
 function drawBarMagnet() {
   const nLeft = !S.bar.flip;

@@ -69,6 +69,23 @@ h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:.01em}
 .step-btn{width:2.9rem;height:2.9rem;border-radius:50%;border:.18rem solid var(--b);background:#fff;color:var(--b);font:700 1.7rem var(--font);cursor:pointer;line-height:1}
 .step-btn:disabled{opacity:.35;cursor:not-allowed}
 .tab:focus-visible,.big:focus-visible,.small:focus-visible,.seg-btn:focus-visible,.step-btn:focus-visible{outline:.25rem solid var(--ink);outline-offset:.2rem}
+/* phones */
+@media (max-width:700px),(max-height:500px){
+  html{font-size:13px;height:auto;overflow:visible}
+  body{height:auto;overflow:visible}
+  main{height:auto;padding:12px 14px 24px;gap:12px}
+  header{flex-wrap:wrap;gap:10px}
+  h1{font-size:1.6rem}
+  .tabs{width:100%}.tab{flex:1;font-size:1.15rem;min-height:44px;padding:.35rem .7rem}
+  .stage{flex:none;height:calc((100vw - 28px)*.38)}
+  .rowA{grid-template-columns:1fr 1fr}
+  .rowA .tile:last-child{grid-column:1/-1}
+  .btns{grid-template-columns:1fr;gap:8px}
+  .cards{grid-template-columns:1fr}
+  .card .say{min-height:0;font-size:1.2rem}
+  .foot{flex-wrap:wrap}.small{min-height:40px}
+  .lab{font-size:.95rem}
+}
 </style>
 </head>
 <body>
@@ -202,6 +219,7 @@ h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:.01em}
   }
 
   function pill(txt, cx, cy, fill, stroke, color, fs) {
+    if (c.clientWidth < 520) fs = Math.round(fs * 1.4);
     ctx.font = '700 ' + fs + 'px Lexend, system-ui, sans-serif';
     var w = ctx.measureText(txt).width + 30, h = fs + 18;
     rr(cx - w / 2, cy - h / 2, w, h, h / 2);
@@ -323,7 +341,7 @@ h1{margin:0;font-size:1.4rem;font-weight:700;letter-spacing:.01em}
     }
 
     /* direction */
-    ctx.fillStyle = INK; ctx.font = '700 20px Lexend, system-ui, sans-serif';
+    ctx.fillStyle = INK; ctx.font = '700 ' + (c.clientWidth < 520 ? 28 : 20) + 'px Lexend, system-ui, sans-serif';
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.fillText('waves travel →', 18, 364);
 

@@ -158,7 +158,7 @@ const fmt=(x,u)=>{const a=Math.abs(x);let s=a>=100?x.toFixed(0):a>=10?x.toFixed(
 /* ---------- canvas sizing ---------- */
 function setup(cv,h){const ctx=cv.getContext('2d');const fit=()=>{const w=cv.clientWidth||W,d=devicePixelRatio||1;cv.width=w*d;cv.height=w*h/W*d;cv.style.height=(w*h/W)+'px';ctx.setTransform(cv.width/W,0,0,cv.width/W,0,0)};fit();new ResizeObserver(fit).observe(cv);return ctx}
 function ln(c,pts,col,w){c.strokeStyle=col;c.lineWidth=w||2.5;c.lineJoin='round';c.lineCap='round';c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke()}
-function txt(c,s,x,y,o={}){c.fillStyle=o.col||INK;c.font=(o.b?'bold ':'')+(o.s||20)+'px Arial,Helvetica,sans-serif';c.textAlign=o.a||'center';c.textBaseline='middle';c.fillText(s,x,y)}
+function txt(c,s,x,y,o={}){c.fillStyle=o.col||INK;c.font=(o.b?'bold ':'')+(o.s||20)*(c.canvas.clientWidth<520?1.3:1)+'px Arial,Helvetica,sans-serif';c.textAlign=o.a||'center';c.textBaseline='middle';if(c.canvas.clientWidth<520){const w=c.measureText(s).width,l=o.a==='left'?0:o.a==='right'?w:w/2;x=Math.max(8+l,Math.min(W-8-(w-l),x))}c.fillText(s,x,y)}
 function arrow(c,x1,y1,x2,y2,col,w){const a=Math.atan2(y2-y1,x2-x1),L=Math.hypot(x2-x1,y2-y1);if(L<2)return;const h=Math.min(14,L*.6);ln(c,[[x1,y1],[x2-h*.6*Math.cos(a),y2-h*.6*Math.sin(a)]],col,w);c.fillStyle=col;c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45));c.lineTo(x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45));c.fill()}
 function acSym(c,x,y,r,dc){c.fillStyle='#fff';c.beginPath();c.arc(x,y,r,0,TAU);c.fill();c.strokeStyle=BLUE;c.lineWidth=2.5;c.stroke();if(dc){ln(c,[[x-12,y-6],[x+12,y-6]],BLUE,3);ln(c,[[x-6,y+6],[x+6,y+6]],BLUE,3);txt(c,'+',x+17,y-14,{s:15})}else{c.beginPath();for(let i=0;i<=20;i++){const u=i/20;c.lineTo(x-13+26*u,y-9*Math.sin(u*TAU))}c.stroke()}}
 function dots(c,path,off,col){// dots spaced along a polyline, shifted by off
@@ -207,7 +207,7 @@ function trFrame(dt){const c=T.c,v=trVals();T.t+=dt;const t=T.t,w=TAU*0.4;
   txt(c,'primary coil',360,408);txt(c,'Nₚ = '+v.np,360,430,{s:16});txt(c,'secondary coil',540,408);txt(c,'Nₛ = '+v.ns,540,430,{s:16});
   // primary circuit
   const P1=[[320,130],[170,130],[170,310],[320,310]];ln(c,P1,BLUE);acSym(c,170,220,26,!T.ac);dots(c,P1,T.o1,SKY);
-  txt(c,'Vₚ = '+v.vp+' V',95,220,{s:18});
+  txt(c,'Vₚ = '+v.vp+' V',c.canvas.clientWidth<520?70:95,220,{s:18});
   // secondary circuit with lamp
   const P2=[[580,130],[730,130],[730,310],[580,310]];ln(c,P2,BLUE);dots(c,P2,T.o2,SKY);
   const glow=Math.min(1,Math.abs(vout)*Math.min(1,v.vs*v.is/30));
@@ -245,7 +245,7 @@ function lsFrame(dt){const c=L.c,f=+$('ls-f').value,A=+$('ls-a').value/100;if(!L
   ln(c,[[X(160)+x,268],[X(160)+x,395],[X(185),395]],BLUE,2);ln(c,[[X(172)+x,268],[X(172)+x,372],[X(207),372],[X(207),373]],BLUE,2);acSym(c,X(207),397,20,false);
   txt(c,'a.c. supply',X(240),400,{s:16,a:'left'});
   txt(c,'permanent magnet',130,80,{s:18});txt(c,'coil',X(110),156,{s:16});txt(c,'cone',X(330),60,{s:18});
-  txt(c,'red × = current into page, red • = out of page',30,432,{s:15,col:RED,a:'left'});
+  txt(c,'red × = current into page, red • = out of page',30,(c.canvas.clientWidth<520?426:432),{s:15,col:RED,a:'left'});
   scope(L.s,L.buf,[['a',BLUE],['b',OR]])}
 
 /* ================= MICROPHONE ================= */

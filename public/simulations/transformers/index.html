@@ -160,10 +160,11 @@ function drawDia(){
   c.fillStyle=C.ink;c.font=fs+'px Arial';c.textAlign='center';
   c.fillText(st.mode==='AC'?'AC supply':'Battery',sx,Math.max(yB,sy+34)+34);
   c.fillText('Lamp',lx,Math.max(yB2,ly+34)+34);
-  c.fillText(`Primary coil (${p.np} turns)`,X0+T/2,Y1+30);
-  c.fillText(`Secondary coil (${p.ns} turns)`,X1-T/2,Y1+30);
+  const slim=sc<.6;
+  if(slim){c.fillText('Primary coil',X0+T/2-20,Y1+34);c.fillText(p.np+' turns',X0+T/2-20,Y1+66);c.fillText('Secondary coil',X1-T/2+20,Y1+34);c.fillText(p.ns+' turns',X1-T/2+20,Y1+66)}
+  else{c.fillText(`Primary coil (${p.np} turns)`,X0+T/2,Y1+30);c.fillText(`Secondary coil (${p.ns} turns)`,X1-T/2,Y1+30)}
   c.fillText('Iron core',(X0+X1)/2,Y0-14);
-  c.fillStyle=C.blue;c.font=Math.round(fs*0.85)+'px Arial';c.fillText('Magnetic field lines',(X0+X1)/2,(Y0+Y1)/2+6);
+  c.fillStyle=C.blue;c.font=Math.round(fs*0.85)+'px Arial';if(slim){c.fillText('Magnetic',(X0+X1)/2,(Y0+Y1)/2-8);c.fillText('field lines',(X0+X1)/2,(Y0+Y1)/2+24)}else c.fillText('Magnetic field lines',(X0+X1)/2,(Y0+Y1)/2+6);
 }
 
 function drawTr(){
