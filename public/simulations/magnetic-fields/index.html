@@ -74,6 +74,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--blue)}
 <ul>
 <li>Field lines come out of the north pole and go into the south pole</li>
 <li>The lines are closest together at the poles, so the field is strongest there</li>
+<li>A stronger magnet has the same pattern with more lines, so they are closer together</li>
 <li>The compass needle’s north end lines up with the field line; far from the magnet it points north, along Earth’s field</li>
 </ul>
 </div>
@@ -136,7 +137,7 @@ const S = {
   bar: { flip: false, str: 2, lines: true, arrows: true, grid: false, shade: false },
   em: { on: true, turns: 30, cur: 2, core: false, rev: false, lines: true, arrows: true, grid: false, shade: false }
 };
-const comp = { bar: { x: 820, y: 170 }, em: { x: 790, y: 300 } };
+const comp = { bar: { x: 820, y: 170 }, em: { x: 830, y: 170 } };
 let C = {};
 function readCols() {
   const cs = getComputedStyle(document.documentElement);
@@ -145,30 +146,30 @@ function readCols() {
 
 /* ---------- bar magnet model ---------- */
 const MX = 500, MY = 360, MHL = 150, MHH = 36;
+const POLE = MHL - 28;
 function barCharges() {
-  const nX = S.bar.flip ? MX + MHL - 8 : MX - MHL + 8, sX = S.bar.flip ? MX - MHL + 8 : MX + MHL - 8;
-  const k = [0.5, 1, 2][S.bar.str - 1], out = [];
-  for (let j = 0; j < 5; j++) { const y = MY - 24 + j * 12; out.push([nX, y, k / 5], [sX, y, -k / 5]); }
-  return out;
+  const nX = S.bar.flip ? MX + POLE : MX - POLE, sX = 2 * MX - nX, k = [0.5, 1, 2][S.bar.str - 1];
+  return [[nX, MY, k], [sX, MY, -k]];
 }
 let barQ = barCharges();
 function Bbar(x, y) {
   let bx = 0, by = 0;
-  for (const [qx, qy, q] of barQ) { const dx = x - qx, dy = y - qy, r2 = dx * dx + dy * dy + 1; const f = q / (r2 * Math.sqrt(r2)); bx += f * dx; by += f * dy; }
-  return [bx * 1e5, by * 1e5];
+  for (const [qx, qy, q] of barQ) { const dx = x - qx, dy = y - qy, r2 = dx * dx + dy * dy + 1; bx += q * dx / r2; by += q * dy / r2; }
+  return [bx * 1e3, by * 1e3];
 }
 const inMagnet = (x, y) => Math.abs(x - MX) < MHL && Math.abs(y - MY) < MHH;
 
 /* ---------- electromagnet model ---------- */
-const CX = 470, CY = 290, HL = 125, R = 58;
+const CX = 500, CY = 290, HL = 135, R = 64, BENCH = 646;
 let wires = [], soft = 4;
 function emCurrent() { return S.em.on ? S.em.cur : 0; }
 function coreK() { return S.em.core ? 5 : 1; }
 function buildWires() {
   wires = [];
-  const N = S.em.turns, I = emCurrent() * (S.em.rev ? -1 : 1);
+  // the same total current, slightly stronger at the ends so a short coil behaves like the long one in textbooks
+  const N = 50, I = emCurrent() * (S.em.rev ? -1 : 1) * S.em.turns / N;
   soft = 4 + 0.5 * Math.pow(2 * HL / N, 2);
-  for (let i = 0; i < N; i++) { const y = CY - HL + (i + 0.5) * 2 * HL / N; wires.push([CX - R, y, I], [CX + R, y, -I]); }
+  for (let i = 0; i < N; i++) { const t = (2 * i + 1) / N - 1, y = CY + t * HL, w = I * (1 + 2.2 * Math.pow(t, 8)); wires.push([CX - R, y, w], [CX + R, y, -w]); }
 }
 function Bem(x, y) {
   let bx = 0, by = 0;
@@ -181,76 +182,69 @@ function clipsHeld() { return Math.min(20, Math.floor(strengthEM() / 25)); }
 /* ---------- field line tracing ---------- */
 function trace(B, x0, y0, dir, stop) {
   const pts = [[x0, y0]], h = 4; let x = x0, y = y0, len = 0;
-  for (let i = 0; i < 1600; i++) {
+  for (let i = 0; i < 2400; i++) {
     let [bx, by] = B(x, y), m = Math.hypot(bx, by); if (!m) break;
     const mx = x + dir * bx / m * h / 2, my = y + dir * by / m * h / 2;
     [bx, by] = B(mx, my); m = Math.hypot(bx, by); if (!m) break;
     x += dir * bx / m * h; y += dir * by / m * h; len += h; pts.push([x, y]);
-    if (x < -60 || x > LW + 60 || y < -60 || y > LH + 60) break;
+    if (x < -400 || x > LW + 400 || y < -400 || y > LH + 400) break;
     const s = stop(x, y, len, x0, y0); if (s) { if (s === 2) pts.push([x0, y0]); break; }
   }
   return pts;
 }
-/* nested seed positions: the first n are always kept when n grows */
-function seeds(n) {
-  const f = [0.5];
-  for (let L = 2; f.length < n; L++) {
-    const c = 1 << (L - 2), bits = L - 2;
-    for (let j = 0; j < c && f.length < n; j++) {
-      let r = 0; for (let b = 0; b < bits; b++) if ((j >> b) & 1) r |= 1 << (bits - 1 - b);
-      const a = (2 * r + 1) / (1 << L); f.push(a, 1 - a);
-    }
-  }
-  return f.slice(0, n);
-}
+/* The field between two equal and opposite poles is a set of circular arcs. Seeding them at equal
+   angles round the pole gives equal flux between lines, so closer lines really do mean a stronger field. */
+function poleLines(nx,ny,sx,sy,count,reach){
+  const cx=(nx+sx)/2,cy=(ny+sy)/2,d=Math.hypot(nx-sx,ny-sy)/2,ux=(nx-sx)/2/d,uy=(ny-sy)/2/d,at=(a,b)=>[cx+a*ux-b*uy,cy+a*uy+b*ux],out=[];
+  out.push([at(d,0),at(d+reach,0)],[at(-d-reach,0),at(-d,0)]);
+  for(let i=1;i<count/2;i++){const a=2*Math.PI*i/count,r=d/Math.sin(a),k=d/Math.tan(a),t0=Math.atan2(-k,d),t1=Math.PI-t0,n=Math.ceil(r*(t1-t0)/5);
+    for(const s of[1,-1]){const p=[];for(let j=0;j<=n;j++){const t=t0+(t1-t0)*j/n;p.push(at(r*Math.cos(t),s*(k+r*Math.sin(t))));}p.top=k+r;out.push(p);}}
+  return out;}
 let lines = [], arrows = [];
-function makeArrows() {
-  arrows = [];
-  for (const p of lines) {
-    let acc = 0, next = 70;
-    for (let i = 1; i < p.length; i++) {
-      const dx = p[i][0] - p[i - 1][0], dy = p[i][1] - p[i - 1][1], d = Math.hypot(dx, dy); acc += d;
-      if (acc >= next) { const [x, y] = p[i]; if (x > 0 && x < LW && y > 0 && y < LH) arrows.push([x, y, dx / d, dy / d]); next += 150; }
-    }
-  }
+const onStage = (x, y) => x > 14 && x < LW - 14 && y > 14 && y < (mode === 'bar' ? LH - 14 : BENCH - 14);
+function arrowAt(p, i) {
+  const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], m = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  if (onStage(...p[i])) arrows.push([p[i][0], p[i][1], (b[0] - a[0]) / m, (b[1] - a[1]) / m]);
+}
+/* one arrow where a line leaves a pole's neighbourhood, one where it arrives at the other */
+function arrowsAtRange(p, from, to, dist) {
+  const i = p.findIndex(q => Math.hypot(q[0] - from[0], q[1] - from[1]) > dist); if (i > 0) arrowAt(p, i);
+  let j = p.length - 1; while (j > 0 && Math.hypot(p[j][0] - to[0], p[j][1] - to[1]) <= dist) j--; if (j > 0 && j < p.length - 1) arrowAt(p, j);
 }
 function buildBar() {
-  barQ = barCharges();
-  lines = [];
-  const fr = seeds([5, 11, 19][S.bar.str - 1]), n = fr.length, nX = S.bar.flip ? MX + MHL : MX - MHL, out = S.bar.flip ? 1 : -1;
-  const sX = S.bar.flip ? MX - MHL : MX + MHL;
-  const out2 = (p) => { const [x, y] = p[p.length - 1]; return x < -50 || x > LW + 50 || y < -50 || y > LH + 50; };
-  for (let i = 0; i < n; i++) {
-    const a = (-0.5 + fr[i]) * Math.PI * 1.3;
-    const x0 = nX + out * 52 * Math.cos(a), y0 = MY + 52 * Math.sin(a);
-    const p = trace(Bbar, x0, y0, 1, (x, y, len) => len > 20 && inMagnet(x, y) ? 1 : 0);
-    p.unshift([nX - out * 2, MY + Math.max(-30, Math.min(30, (y0 - MY) * 0.6))]);
-    lines.push(p);
-    if (out2(p)) {
-      // the matching line that arrives at the south pole from off-screen
-      const xs = sX - out * 52 * Math.cos(a), ys = MY + 52 * Math.sin(a);
-      const q = trace(Bbar, xs, ys, -1, (x, y, len) => len > 20 && inMagnet(x, y) ? 1 : 0).reverse();
-      q.push([sX + out * 2, MY + Math.max(-30, Math.min(30, (ys - MY) * 0.6))]);
-      lines.push(q);
+  barQ = barCharges(); arrows = [];
+  const [[nX], [sX]] = barQ, all = poleLines(nX, MY, sX, MY, [8, 16, 24][S.bar.str - 1], 700);
+  lines = all.filter(p => p.top === undefined || p.top > MHH + 10);
+  for (const p of lines) {
+    if (p.top === undefined) { // the straight line along the axis
+      const out = p[0][0] === nX, x = out ? nX + Math.sign(nX - sX) * 190 : sX + Math.sign(sX - nX) * 190;
+      arrows.push([x, MY, Math.sign(nX - sX), 0]); continue;
     }
+    const mid = p.length >> 1;
+    if (onStage(...p[mid])) arrowAt(p, mid); else arrowsAtRange(p, [nX, MY], [sX, MY], 190);
   }
-  makeArrows(); shadeDirty = true;
+  shadeDirty = true;
 }
 function buildEM() {
-  buildWires(); lines = [];
-  const S0 = strengthEM();
-  const fr = S0 <= 0 ? [] : seeds(1 + 2 * Math.min(15, Math.round(0.42 * Math.sqrt(S0)))), n = fr.length;
-  const nearWire = (x, y) => wires.some(([wx, wy]) => Math.abs(x - wx) < 3 && Math.abs(y - wy) < 3);
-  const stop = (x, y, len, x0, y0) => (len > 80 && Math.hypot(x - x0, y - y0) < 6) ? 2 : (nearWire(x, y) ? 1 : 0);
+  buildWires(); lines = []; arrows = [];
+  const S0 = strengthEM(), n = S0 <= 0 ? 0 : 1 + 2 * Math.max(1, Math.round(10 * Math.pow(S0 / 1250, 0.35)));
+  const stop = (x, y, len, x0, y0) => (len > 80 && Math.hypot(x - x0, y - y0) < 6) ? 2 : 0;
+  const up = n && Bem(CX, CY)[1] < 0, N = [CX, CY + (up ? -HL : HL)], So = [CX, CY + (up ? HL : -HL)], every = Math.ceil(20 / (2 * R / Math.max(1, n)));
   for (let i = 0; i < n; i++) {
-    const x0 = CX - R * 0.85 + 2 * R * 0.85 * fr[i];
-    const f = trace(Bem, x0, CY, 1, stop);
-    const closed = f.length > 2 && f[f.length - 1][0] === x0 && f[f.length - 1][1] === CY;
-    if (closed) { lines.push(f); continue; }
-    const b = trace(Bem, x0, CY, -1, stop).reverse();
-    lines.push(b.concat(f.slice(1)));
+    const x0 = CX + 0.86 * R * (2 * i + 1 - n) / n;
+    let p = trace(Bem, x0, CY, 1, stop);
+    const closed = p.length > 2 && p[p.length - 1][0] === x0 && p[p.length - 1][1] === CY;
+    if (!closed) p = trace(Bem, x0, CY, -1, stop).reverse().concat(p.slice(1));
+    lines.push(p);
+    if ((i - (n - 1) / 2) % every === 0) arrows.push([x0, CY, 0, up ? -1 : 1]);
+    const side = p.findIndex((q, j) => j && (q[1] - CY) * (p[j - 1][1] - CY) <= 0 && Math.abs(q[0] - CX) > R + 20);
+    if (side > 0 && onStage(...p[side])) arrowAt(p, side); else arrowsAtRange(closed ? p : p.slice(p.findIndex(q => Math.hypot(q[0] - x0, q[1] - CY) < 3)), N, [1e6, 0], HL + 60), arrivals(p, So);
   }
-  makeArrows(); shadeDirty = true;
+  shadeDirty = true;
+}
+function arrivals(p, So) {
+  const j = p.findIndex((q, i) => i && Math.hypot(q[0] - So[0], q[1] - So[1]) <= HL + 60 && Math.hypot(p[i - 1][0] - So[0], p[i - 1][1] - So[1]) > HL + 60 && Math.abs(q[1] - CY) > HL);
+  if (j > 0) arrowAt(p, j);
 }
 function rebuild() { mode === 'bar' ? buildBar() : buildEM(); updateReadouts(); describe(); }
 
@@ -264,13 +258,13 @@ function refs() {
   S.em.turns = 5; S.em.cur = 0.5; S.em.on = true; S.em.core = false; buildWires(); refEM = Math.hypot(...Bem(CX, CY)) / 30;
   S.em.turns = kt; S.em.cur = kc; S.em.on = ko; S.em.core = kk; buildWires();
 }
-function earth() { return mode === 'bar' ? refBar * 0.6 : refEM * 3; }
+function earth() { return mode === 'bar' ? refBar * 0.3 : refEM * 3; }
 function buildShade() {
   const img = octx.createImageData(100, 72), B = mode === 'bar' ? Bbar : Bem, ref = mode === 'bar' ? refBar : refEM;
   const rgb = C.blue.match(/[0-9a-f]{2}/gi).map(h => parseInt(h, 16));
   for (let j = 0; j < 72; j++) for (let i = 0; i < 100; i++) {
     const m = Math.hypot(...B(i * 10 + 5, j * 10 + 5));
-    const a = m > 0 ? Math.max(0, Math.min(1, Math.log10(m / ref) / 3.2)) : 0;
+    const a = m > 0 ? Math.max(0, Math.min(1, Math.log10(m / ref) / (mode === 'bar' ? 2.1 : 3.2))) : 0;
     const o = (j * 100 + i) * 4; img.data[o] = rgb[0]; img.data[o + 1] = rgb[1]; img.data[o + 2] = rgb[2]; img.data[o + 3] = a * 150;
   }
   octx.putImageData(img, 0, 0); shadeDirty = false;
@@ -341,40 +335,53 @@ function drawCoil(front) {
   ctx.strokeStyle = C.copper; ctx.lineWidth = Math.max(2, Math.min(5, 140 / N));
   for (let i = 0; i < N; i++) {
     const y = CY - HL + (i + 0.5) * 2 * HL / N;
-    ctx.globalAlpha = front ? 1 : 0.45;
+    ctx.globalAlpha = front ? 0.5 : 0.22;
     ctx.beginPath(); ctx.ellipse(CX, y, R, 11, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); ctx.stroke();
   }
   ctx.globalAlpha = 1;
 }
-function drawEM() {
-  const I = emCurrent(), dir = S.em.rev ? -1 : 1;
-  // leads and power supply
-  const yTop = CY - HL;
-  ctx.strokeStyle = C.copper; ctx.lineWidth = 3;
-  ctx.beginPath(); ctx.moveTo(CX - R, yTop + 2); ctx.lineTo(CX - R, 70); ctx.lineTo(CX - 70, 70); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(CX + R, CY + HL - 2); ctx.lineTo(CX + R + 26, CY + HL - 2); ctx.lineTo(CX + R + 26, 70); ctx.lineTo(CX + 70, 70); ctx.stroke();
-  ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.fillRect(CX - 70, 40, 140, 60); ctx.strokeRect(CX - 70, 40, 140, 60);
-  text(I > 0 ? I.toFixed(1) + ' A' : 'Off', CX, 70, 26, I > 0 ? C.ink : C.soft);
-  text('Power supply', CX, 22, 18, C.soft, 400);
+/* the coil is drawn see-through, underneath the field lines, so the field inside shows */
+function drawEMunder() {
   drawCoil(false);
   if (S.em.core) {
-    ctx.fillStyle = C.core; ctx.fillRect(CX - R + 12, yTop - 16, 2 * R - 24, 2 * HL + 16 + 18);
-    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(CX - R + 12, yTop - 16, 2 * R - 24, 2 * HL + 16 + 18);
-    text('iron core', CX + R + 36, yTop - 8, 16, C.soft, 400, 'left');
+    const y = CY - HL - 16, w = 2 * R - 24, hh = 2 * HL + 34;
+    ctx.globalAlpha = 0.55; ctx.fillStyle = C.core; ctx.fillRect(CX - R + 12, y, w, hh); ctx.globalAlpha = 1;
+    ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(CX - R + 12, y, w, hh);
   }
   drawCoil(true);
+}
+function tag(t, x, y, size) {
+  ctx.font = `400 ${size * (cv.clientWidth < 520 ? 1.65 : 1)}px Arial, Helvetica, sans-serif`; const w = ctx.measureText(t).width + 12, hh = size * (cv.clientWidth < 520 ? 1.65 : 1) + 8;
+  ctx.fillStyle = C.bg; ctx.fillRect(x - w / 2, y - hh / 2, w, hh); text(t, x, y, size, C.soft, 400);
+}
+function wire(pts) {
+  for (const [col, w] of [[C.bg, 11], [C.copper, 4]]) { ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...p) : ctx.moveTo(...p)); ctx.stroke(); }
+}
+function drawEM() {
+  const I = emCurrent(), dir = S.em.rev ? -1 : 1, yTop = CY - HL, yBot = CY + HL, N = S.em.turns;
+  // the edges of the coil, solid, so its shape stays clear
+  ctx.fillStyle = C.copper;
+  for (let i = 0; i < N; i++) { const y = yTop + (i + 0.5) * 2 * HL / N, r = Math.max(2.2, Math.min(6, 110 / N)); for (const x of [CX - R, CX + R]) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); } }
+  // leads and power supply, clear of the coil
+  const y1 = yTop + HL / N, y2 = yBot - HL / N;
+  wire([[CX - R, y1], [80, y1], [80, 540]]); wire([[CX - R, y2], [160, y2], [160, 540]]);
+  ctx.fillStyle = C.bg; ctx.strokeStyle = C.ink; ctx.lineWidth = 3; ctx.fillRect(50, 530, 140, 60); ctx.strokeRect(50, 530, 140, 60);
+  text(I > 0 ? I.toFixed(1) + ' A' : 'Off', 120, 561, 26, I > 0 ? C.ink : C.soft);
+  tag('Power supply', 120, 612, 18);
+  if (S.em.core) tag('iron core', CX, yTop - 46, 16);
   if (I > 0) {
-    for (const k of [0.15, 0.5, 0.85]) { const y = CY - HL + k * 2 * HL + 11; head(CX + dir * 8, y, dir, 0, 9, C.ink); }
-    text('current', CX + R + 64, CY - HL + 0.15 * 2 * HL + 11, 16, C.soft, 400);
-    // poles
+    head(250, y1, dir, 0, 12, C.ink); head(290, y2, -dir, 0, 12, C.ink); tag('current', 250, y1 - 28, 16);
+    for (const k of [0.25, 0.75]) { const i = Math.floor(k * N), y = yTop + (i + 0.5) * 2 * HL / N + 11 * Math.sqrt(1 - 0.36); head(CX + 0.6 * R + dir * 4, y, dir, 0, 9, C.ink); }
     const up = Bem(CX, CY)[1] < 0;
-    const lab = (t, y) => { ctx.fillStyle = t === 'N' ? C.orange : C.blue; ctx.beginPath(); ctx.arc(CX - R - 52, y, 22, 0, 7); ctx.fill(); text(t, CX - R - 52, y + 1, 26, '#ffffff'); };
-    lab(up ? 'N' : 'S', yTop + 6); lab(up ? 'S' : 'N', CY + HL - 6);
+    const lab = (t, y) => { ctx.fillStyle = t === 'N' ? C.orange : C.blue; ctx.beginPath(); ctx.arc(CX + R + 46, y, 24, 0, 7); ctx.fill(); text(t, CX + R + 46, y + 1, 26, '#ffffff'); };
+    lab(up ? 'N' : 'S', yTop + 2); lab(up ? 'S' : 'N', yBot - 2);
   }
-  ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(CX - 210, 702); ctx.lineTo(CX + 210, 702); ctx.stroke();
-  text('paperclips', CX + 260, 690, 16, C.soft, 400, 'left');
+  // bench: field lines stop here so they don't run through the paperclips
+  ctx.fillStyle = C.bg; ctx.fillRect(0, BENCH, LW, LH - BENCH);
+  ctx.strokeStyle = C.line; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, BENCH); ctx.lineTo(LW, BENCH); ctx.stroke();
+  text('paperclips', CX + 200, 682, 16, C.soft, 400, 'left');
   clips.forEach(drawClip);
-  if (I <= 0) text('Switch the current on to make a magnetic field', 500, 560, 22, C.soft, 400);
+  if (I <= 0) text('Switch the current on to make a magnetic field', 500, 610, 22, C.soft, 400);
 }
 function drawCompass(B) {
   const c = comp[mode];
@@ -389,6 +396,7 @@ function draw() {
   const k = cv.width / LW; ctx.setTransform(k, 0, 0, k, 0, 0);
   const live = mode === 'bar' || emCurrent() > 0;
   if (st.shade && live) { if (shadeDirty) buildShade(); ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, LW, LH); }
+  if (mode === 'em') drawEMunder();
   if (st.lines && live) {
     ctx.strokeStyle = C.blue; ctx.lineWidth = 2.2; ctx.lineJoin = 'round';
     for (const p of lines) { ctx.beginPath(); ctx.moveTo(p[0][0], p[0][1]); for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]); ctx.stroke(); }
@@ -399,7 +407,7 @@ function draw() {
     for (let y = 45; y < LH; y += 60) for (let x = 40; x < LW; x += 60) {
       if (mode === 'bar' && Math.abs(x - MX) < MHL + 16 && Math.abs(y - MY) < MHH + 16) continue;
       if (mode === 'em' && Math.abs(x - CX) < R + 16 && Math.abs(y - CY) < HL + 30) continue;
-      if (mode === 'em' && y > 640) continue;
+      if (mode === 'em' && (y > 630 || (x < 210 && y > 510))) continue;
       needle(x, y, 13, 4, B, false);
     }
   }

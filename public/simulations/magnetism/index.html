@@ -213,30 +213,40 @@ const T1={A:{nRight:true},o:{type:'magnet',x:470,v:0,nLeft:true},drag:null,hold:
 /* =========================================================
    2. MAGNETIC FIELDS
    ========================================================= */
+/* The field between two equal and opposite poles is a set of circular arcs. Seeding them at equal
+   angles round the pole gives equal flux between lines, so closer lines really do mean a stronger field. */
+function poleLines(nx,ny,sx,sy,count,reach){
+  const cx=(nx+sx)/2,cy=(ny+sy)/2,d=Math.hypot(nx-sx,ny-sy)/2,ux=(nx-sx)/2/d,uy=(ny-sy)/2/d,at=(a,b)=>[cx+a*ux-b*uy,cy+a*uy+b*ux],out=[];
+  out.push([at(d,0),at(d+reach,0)],[at(-d-reach,0),at(-d,0)]);
+  for(let i=1;i<count/2;i++){const a=2*Math.PI*i/count,r=d/Math.sin(a),k=d/Math.tan(a),t0=Math.atan2(-k,d),t1=Math.PI-t0,n=Math.ceil(r*(t1-t0)/5);
+    for(const s of[1,-1]){const p=[];for(let j=0;j<=n;j++){const t=t0+(t1-t0)*j/n;p.push(at(r*Math.cos(t),s*(k+r*Math.sin(t))));}p.top=k+r;out.push(p);}}
+  return out;}
+const inView=(x,y)=>x>12&&x<W-12&&y>12&&y<H-12;
+function lineArrow(p,i){const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];if(p[i]&&inView(...p[i]))arrowHead(p[i][0],p[i][1],Math.atan2(b[1]-a[1],b[0]-a[0]),6.5,C.fl);}
+const strokeLine=p=>{ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();};
 const T2={src:'bar',m:{x:380,y:210,ang:0},comp:{x:600,y:110},showLines:true,grid:false,hide:{},marks:null,qc:null,lines:null,key:'',drag:null,
   reset(){this.hide={};this.marks=null;this.qc=null;this.showLines=true;},
   charges(){if(this.src==='earth')return[{x:380,y:240,q:1},{x:380,y:180,q:-1}];
     const d=58,c=Math.cos(this.m.ang),s=Math.sin(this.m.ang);return[{x:this.m.x+c*d,y:this.m.y+s*d,q:1},{x:this.m.x-c*d,y:this.m.y-s*d,q:-1}];},
-  B(x,y){let bx=0,by=0;for(const c of this.charges()){const dx=x-c.x,dy=y-c.y,r2=dx*dx+dy*dy+30,r3=r2*Math.sqrt(r2);bx+=c.q*dx/r3;by+=c.q*dy/r3;}return[bx,by];},
+  B(x,y){let bx=0,by=0;for(const c of this.charges()){const dx=x-c.x,dy=y-c.y,r2=dx*dx+dy*dy+30;bx+=c.q*dx/r2;by+=c.q*dy/r2;}return[bx,by];},
   inside(x,y){if(this.src==='earth')return Math.hypot(x-380,y-210)<92;const c=Math.cos(this.m.ang),s=Math.sin(this.m.ang),dx=x-this.m.x,dy=y-this.m.y;return Math.abs(dx*c+dy*s)<84&&Math.abs(-dx*s+dy*c)<28;},
-  trace(){const k=this.src+this.m.x+','+this.m.y+','+this.m.ang;if(k===this.key)return;this.key=k;const ch=this.charges(),N=ch[0],S=ch[1],out=[];const n=16;
-    for(let i=0;i<n;i++){const a=(i+.5)/n*2*Math.PI;let x=N.x+Math.cos(a)*5,y=N.y+Math.sin(a)*5;const pts=[[x,y]];
-      for(let st=0;st<4000;st++){const[bx,by]=this.B(x,y),m=Math.hypot(bx,by)||1;x+=bx/m*3;y+=by/m*3;pts.push([x,y]);
-        if(Math.hypot(x-S.x,y-S.y)<5||x<-900||x>W+900||y<-900||y>H+900)break;}
-      out.push(pts);}this.lines=out;},
+  trace(){const k=this.src+this.m.x+','+this.m.y+','+this.m.ang;if(k===this.key)return;this.key=k;const[N,S]=this.charges(),earth=this.src==='earth';
+    this.lines=poleLines(N.x,N.y,S.x,S.y,earth?48:16,1200).filter(p=>p.top===undefined||p.top>(earth?100:36));},
   update(){this.trace();},
   draw(){
-    if(this.showLines&&!this.hide.lines){ctx.strokeStyle=C.fl;ctx.lineWidth=1.3;
-      for(const L of this.lines){ctx.beginPath();L.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke();
-        // arrow at first visible point outside body far enough
-        let len=0,target=null;for(let i=1;i<L.length;i++){len+=3;const [x,y]=L[i];if(len>70&&!this.inside(x,y)&&x>10&&x<W-10&&y>10&&y<H-10){target=i;break;}}
-        if(target){const[a,b]=[L[target-1],L[target]];arrowHead(b[0],b[1],Math.atan2(b[1]-a[1],b[0]-a[0]),6,C.fl);}}}
+    if(this.showLines&&!this.hide.lines){ctx.strokeStyle=C.fl;ctx.lineWidth=1.5;const[N,S]=this.charges(),D=this.src==='earth'?125:120;
+      for(const L of this.lines){strokeLine(L);
+        // one arrow half way round if that is in view, otherwise one leaving and one arriving
+        if(L.top===undefined){const q=L[0],r=L[1],out=Math.hypot(q[0]-N.x,q[1]-N.y)<1,f=D/Math.hypot(r[0]-q[0],r[1]-q[1]),x=out?q[0]+(r[0]-q[0])*f:r[0]-(r[0]-q[0])*f,y=out?q[1]+(r[1]-q[1])*f:r[1]-(r[1]-q[1])*f;
+          if(inView(x,y))arrowHead(x,y,Math.atan2(r[1]-q[1],r[0]-q[0]),6.5,C.fl);continue;}
+        const mid=L.length>>1;if(inView(...L[mid])){lineArrow(L,mid);continue;}
+        lineArrow(L,L.findIndex(q=>Math.hypot(q[0]-N.x,q[1]-N.y)>D));let j=L.length-1;while(j>0&&Math.hypot(L[j][0]-S.x,L[j][1]-S.y)<=D)j--;lineArrow(L,j);}}
     if(this.grid){for(let x=30;x<W;x+=50)for(let y=30;y<H;y+=50){if(this.inside(x,y)||Math.hypot(x-this.m.x,y-this.m.y)<0)continue;const[bx,by]=this.B(x,y);compass(x,y,9,Math.atan2(by,bx));}}
-    if(this.src==='earth'){ctx.globalAlpha=.88;ctx.fillStyle='#cfe0f0';ctx.beginPath();ctx.arc(380,210,90,0,7);ctx.fill();ctx.globalAlpha=1;
+    if(this.src==='earth'){ctx.fillStyle='#d5e4f2';ctx.beginPath();ctx.arc(380,210,90,0,7);ctx.fill();ctx.globalAlpha=1;
       ctx.fillStyle='#9fb98f';const blobs=[[350,170,26,34],[410,190,24,40],[372,250,30,14]];blobs.forEach(b=>{ctx.beginPath();ctx.ellipse(b[0],b[1],b[2],b[3],0.3,0,7);ctx.fill();});
       ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(380,210,90,0,7);ctx.stroke();
       ctx.setLineDash([4,4]);ctx.strokeStyle=C.mut;ctx.beginPath();ctx.moveTo(380,108);ctx.lineTo(380,312);ctx.stroke();ctx.setLineDash([]);
-      tagBg('geographic north',380,100,12,C.mut);tagBg('geographic south',380,322,12,C.mut);}
+      text('geographic',380,141,12,C.ink);text('north',380,phone(12)+142,12,C.ink);text('geographic',380,277-phone(12),12,C.ink);text('south',380,278,12,C.ink);}
     else magnet(this.m.x,this.m.y,168,56,this.m.ang,true);
     if(this.marks){this.marks.forEach(m=>{ctx.fillStyle=C.acc;ctx.beginPath();ctx.arc(m.x,m.y,5,0,7);ctx.fill();text(m.l,m.x+13,m.y-12,16,C.acc,true);});}
     if(this.qc){const[bx,by]=this.B(this.qc.x,this.qc.y);compass(this.qc.x,this.qc.y,22,Math.atan2(by,bx),this.qc.hidden);}
@@ -267,6 +277,11 @@ const T2={src:'bar',m:{x:380,y:210,ang:0},comp:{x:600,y:110},showLines:true,grid
 const T3={sub:'wire',w:{out:true,I:.6},comp:{x:540,y:140},s:{n:6,I:.6,plusLeft:true,core:false},hide:{},drag:null,shown:0,
   reset(){this.hide={};},
   str(){const s=this.s;return clamp(s.n/12*s.I*(s.core?2.5:1)/2.5*2.2,0,1);},
+  /* the field of a tightly wound coil, worked out from the current in every turn */
+  solLines(m,nR){const k=m+(nR?'r':'l');if(this.solKey===k)return this.sol;this.solKey=k;const x0=235,x1=510,cy=190,R=58,n=46,sg=nR?1:-1,xm=(x0+x1)/2;
+    const F=(x,y)=>{let bx=0,by=0;for(let i=0;i<n;i++){const wx=x0+(i+.5)*(x1-x0)/n;for(const s of[1,-1]){const dx=x-wx,dy=y-(cy-s*R),r2=dx*dx+dy*dy+18,c=s*sg*(1+2.2*((2*i+1)/n-1)**8);bx+=c*dy/r2;by-=c*dx/r2;}}const q=Math.hypot(bx,by)||1;return[bx/q,by/q];};
+    const run=(x,y,d)=>{const x00=x,y00=y,p=[[x,y]];for(let i=0;i<1600;i++){const a=F(x,y),b=F(x+d*a[0]*2,y+d*a[1]*2);x+=d*b[0]*4;y+=d*b[1]*4;p.push([x,y]);if(i>20&&Math.hypot(x-x00,y-y00)<5){p.push([x00,y00]);p.closed=true;break;}if(x<-500||x>W+500||y<-500||y>H+500)break;}return p;};
+    this.sol=[];for(let i=0;i<m;i++){const y=cy+.86*R*(2*i+1-m)/m,f=run(xm,y,1);if(f.closed)this.sol.push(f);else this.sol.push(run(xm,y,-1).reverse().concat(f.slice(1)));}return this.sol;},
   update(dt){this.shown+=(this.str()-this.shown)*Math.min(1,dt*5);},
   draw(){this.sub==='wire'?this.drawWire():this.drawSol();},
   drawWire(){const cx=380,cy=210,I=this.w.I,out=this.w.out;
@@ -277,22 +292,19 @@ const T3={sub:'wire',w:{out:true,I:.6},comp:{x:540,y:140},s:{n:6,I:.6,plusLeft:t
   drawSol(){const s=this.s,x0=250,x1=510,cy=190,R=58,str=this.shown,nR=s.plusLeft;
     if(s.core){ctx.fillStyle='#c7c9cc';ctx.fillRect(x0-22,cy-24,x1-x0+44,48);ctx.strokeStyle='#888';ctx.lineWidth=1;ctx.strokeRect(x0-22,cy-24,x1-x0+44,48);}
     helix(x0,x1,cy,R,s.n,false,'#a0a0a0',2);
-    if(s.I>0.02){const m=1+Math.round(str*5),xl=x0-26,xr=x1+26,xm=(x0+x1)/2;ctx.strokeStyle=C.fl;ctx.lineWidth=1.3;
-      const offs=[];for(let i=0;i<m;i++)offs.push(m===1?0:-(R-22)+i*(2*(R-22))/(m-1));
-      for(const yo of offs){const y=cy+yo;ctx.beginPath();ctx.moveTo(xl,y);ctx.lineTo(xr,y);ctx.stroke();
-        if(!this.hide.arrows&&Math.abs(yo)>=1)arrowHead(frontMid(x0,x1,s.n,Math.floor(s.n/2))+(x1-x0)/s.n/2,y,nR?0:Math.PI,6,C.fl);
-        if(Math.abs(yo)<1){ctx.beginPath();ctx.moveTo(20,y);ctx.lineTo(xl,y);ctx.moveTo(xr,y);ctx.lineTo(W-20,y);ctx.stroke();if(!this.hide.arrows){arrowHead(70,y,nR?0:Math.PI,6,C.fl);arrowHead(W-70,y,nR?0:Math.PI,6,C.fl);}continue;}
-        const sg=Math.sign(yo),d=R-Math.abs(yo),ap=cy+sg*(R+22+d*1.9),c1=30+d*1.5,c2=(xr-xl)/2+40;
-        ctx.beginPath();ctx.moveTo(xr,y);ctx.bezierCurveTo(xr+c1,y,xm+c2,ap,xm,ap);ctx.bezierCurveTo(xm-c2,ap,xl-c1,y,xl,y);ctx.stroke();
-        if(!this.hide.arrows)arrowHead(xm,ap,nR?Math.PI:0,6,C.fl);}}
+    if(s.I>0.02){ctx.strokeStyle=C.fl;ctx.lineWidth=1.5;const xm=(x0+x1)/2,ax=frontMid(x0,x1,s.n,Math.floor(s.n/2))+(x1-x0)/s.n/2;
+      for(const L of this.solLines(3+2*Math.round(str*3),nR)){strokeLine(L);if(this.hide.arrows)continue;
+        const cross=(X,ok)=>L.findIndex((q,i)=>i&&(q[0]-X)*(L[i-1][0]-X)<=0&&ok(q[1]));
+        const a=cross(ax,y=>Math.abs(y-cy)<R);if(a>0)lineArrow(L,a);
+        const o=cross(xm,y=>Math.abs(y-cy)>R+8);if(o>0&&inView(...L[o]))lineArrow(L,o);else{const l=cross(x0-120,()=>true),r=cross(x1+120,()=>true);if(l>0)lineArrow(L,l);if(r>0)lineArrow(L,r);}}}
     helix(x0,x1,cy,R,s.n,true,C.ink,2.6);
     if(s.I>0.02)for(let k=0;k<s.n;k++){const x=frontMid(x0,x1,s.n,k);arrowHead(x,cy,nR?Math.PI/2:-Math.PI/2,7,C.ink);}
     // leads & terminals
     const p=(x1-x0)/s.n,ls=x0-p/2-16,le=x1+16,ty=cy+R+48;ctx.strokeStyle=C.ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x0-p/2,cy-R);ctx.lineTo(ls,cy-R);ctx.lineTo(ls,ty);ctx.moveTo(x1-p/2,cy-R);ctx.lineTo(le,cy-R);ctx.lineTo(le,ty);ctx.stroke();
-    [[ls,s.plusLeft?'+':'−'],[le,s.plusLeft?'−':'+']].forEach(([x,l])=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,ty+6,6,0,7);ctx.fill();ctx.stroke();text(l,x,ty+26,20,C.ink,true);});
+    [[ls,s.plusLeft?'+':'−'],[le,s.plusLeft?'−':'+']].forEach(([x,l])=>{ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,ty+6,6,0,7);ctx.fill();ctx.stroke();tagBg(l,x,ty+27,20,C.ink,true);});
     if(s.I>0.02&&!this.hide.poles){tagBg(nR?'S':'N',x0-(x1-x0)/s.n/2-58,cy,26,nR?C.s:C.n,true);tagBg(nR?'N':'S',x1+58,cy,26,nR?C.n:C.s,true);}
     // strength meter
-    const mx=700,my=60,mh=220;ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.strokeRect(mx,my,22,mh);ctx.fillStyle=C.acc;const h=mh*(s.I>0.02?str:0);ctx.fillRect(mx+1,my+mh-h,20,h);text('B',mx+11,my+mh+16,15,C.ink,true);
+    const mx=700,my=60,mh=220;ctx.fillStyle='#fff';ctx.fillRect(mx-10,my-10,W-mx+10,mh+40);ctx.strokeStyle=C.ink;ctx.lineWidth=1.5;ctx.strokeRect(mx,my,22,mh);ctx.fillStyle=C.acc;const h=mh*(s.I>0.02?str:0);ctx.fillRect(mx+1,my+mh-h,20,h);text('B',mx+11,my+mh+16,15,C.ink,true);
   },
   down(p){if(this.sub!=='wire'||Q.on)return false;if(Math.hypot(p.x-this.comp.x,p.y-this.comp.y)<26){this.drag={dx:p.x-this.comp.x,dy:p.y-this.comp.y};return true;}return false;},
   move(p){if(!this.drag)return;this.comp.x=clamp(p.x-this.drag.dx,24,W-24);this.comp.y=clamp(p.y-this.drag.dy,24,H-24);if(Math.hypot(this.comp.x-380,this.comp.y-210)<44){const a=Math.atan2(this.comp.y-210,this.comp.x-380);this.comp.x=380+Math.cos(a)*44;this.comp.y=210+Math.sin(a)*44;}},
