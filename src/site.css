@@ -172,7 +172,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 
 .panel { position: relative; isolation: isolate; padding: clamp(26px, 4.4vw, 58px) clamp(18px, 4.6vw, 62px); }
 
-.subscribe { display: flex; justify-content: center; }
+.subscribe { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
 
 /* Homepage projects */
 .project { display: flex; align-items: center; gap: 28px 56px; }
