@@ -111,7 +111,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 /* Homepage menu, one doodle for each project */
 .menu {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px 22px;
   padding-top: 26px;
   font-family: 'Patrick Hand', 'Comic Neue', cursive;
@@ -204,6 +204,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 /* Animations, driven by films.js */
 .film video { aspect-ratio: 4 / 3; background: #fff; }
 .film video.wide { aspect-ratio: 3 / 2; }
+.film video.slides { aspect-ratio: 16 / 9; }
 .film-controls { display: flex; justify-content: flex-end; padding-top: 20px; }
 
 .film-toggle {
