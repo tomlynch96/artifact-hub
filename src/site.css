@@ -228,6 +228,7 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 .step-flip { flex-wrap: wrap-reverse; }
 .step-text { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
 .step-text p { max-width: 44ch; font-size: 19px; line-height: 1.5; }
+.step-text .button { align-self: flex-start; }
 .step-media { flex: 1.5 1 min(460px, 100%); min-width: 0; }
 .screens { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; }
 .explain { display: flex; flex-direction: column; gap: 40px; }
