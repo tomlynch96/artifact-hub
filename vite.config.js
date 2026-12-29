@@ -17,7 +17,11 @@ export default defineConfig({
   plugins: [drawings],
   build: {
     rollupOptions: {
-      input: ['index.html', 'lessons/index.html', 'recall-quiz/index.html', 'recall-starters/index.html', 'simulations/index.html'],
+      input: ['src/analytics.js', 'index.html', 'lessons/index.html', 'recall-quiz/index.html', 'recall-starters/index.html', 'simulations/index.html'],
+      output: {
+        entryFileNames: ({ facadeModuleId }) =>
+          facadeModuleId?.endsWith('/src/analytics.js') ? 'analytics.js' : 'assets/[name]-[hash].js',
+      },
     },
   },
 })
