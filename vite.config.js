@@ -17,7 +17,7 @@ export default defineConfig({
   plugins: [drawings],
   build: {
     rollupOptions: {
-      input: ['index.html', 'recall-starters/index.html', 'simulations/index.html'],
+      input: ['index.html', 'recall-quiz/index.html', 'recall-starters/index.html', 'simulations/index.html'],
     },
   },
 })
