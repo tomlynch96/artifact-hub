@@ -138,12 +138,12 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 /* Homepage opening, with Tom standing on the pen line */
 .opening { margin-top: -46px; }
 .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
-.hero-text { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 34px 0 44px; }
+.hero-text { position: relative; z-index: 1; flex: 1 1 0; display: flex; flex-direction: column; gap: 24px; padding: 34px 0 44px; }
 .hero-tom { flex: 0 0 clamp(170px, 27vw, 340px); margin-bottom: -3px; }
 
 @media (max-width: 760px) {
   .hero { flex-direction: column; align-items: stretch; gap: 0; }
-  .hero-text { gap: 14px; padding: 28px 0 18px; }
+  .hero-text { gap: 14px; padding: 28px 0 0; }
   .hero-tom { flex: none; align-self: flex-end; width: 175px; margin-right: 10px; }
   .menu { grid-template-columns: repeat(3, minmax(0, 1fr)); font-size: 22px; }
   .patch-wide { display: none; }
@@ -171,6 +171,8 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 .pink { --accent: #a3264a; --patch: #f9d9df; --cover: #f3bfca; }
 
 .panel { position: relative; isolation: isolate; padding: clamp(26px, 4.4vw, 58px) clamp(18px, 4.6vw, 62px); }
+
+.subscribe { display: flex; justify-content: center; }
 
 /* Homepage projects */
 .project { display: flex; align-items: center; gap: 28px 56px; }
