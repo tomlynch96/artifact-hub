@@ -42,6 +42,7 @@ img, video { display: block; width: 100%; box-sizing: border-box; }
 .site-header nav a, footer a:not(.button) { padding: 11px 0; }
 .brand { padding: 4px 0; }
 footer { padding-top: 24px; gap: 16px 32px; }
+.contact { flex: 1 0 100%; min-width: 0; margin: 0; font-size: 19px; line-height: 1.45; text-align: center; }
 
 .intro {
   padding: clamp(28px, 5vw, 72px) 0 clamp(20px, 3vw, 44px);
@@ -297,3 +298,6 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 @media (max-width: 760px) {
   .sheet-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Pen drawings can poke past the edge on very small phones */
+#top { overflow-x: clip; }
