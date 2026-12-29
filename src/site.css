@@ -263,3 +263,10 @@ h3 { font-size: 24px; letter-spacing: -.02em; font-weight: 800; }
 .card { display: flex; flex-direction: column; gap: 14px; text-decoration: none; }
 .card-title { padding-top: 4px; font-size: 23px; line-height: 1.15; font-weight: 800; letter-spacing: -.02em; }
 .card-text { font-size: 17px; line-height: 1.45; }
+
+/* Recall Starters: list of later fixes */
+.fixes { padding: clamp(24px, 4vw, 48px) 0; }
+.fixes ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 28px 48px; margin: 28px 0 0; padding: 0; list-style: none; }
+.fixes li { padding-top: 14px; border-top: 4px solid var(--cover); }
+.fixes h3 { margin: 0 0 6px; font-size: 21px; }
+.fixes p { margin: 0; font-size: 18px; line-height: 1.5; }
